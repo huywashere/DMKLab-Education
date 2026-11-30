@@ -1,6 +1,9 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState } from "react";
+import type { Lesson } from "@/types";
 import {
   BookOpen,
   Search,
@@ -8,11 +11,7 @@ import {
   Clock,
   User,
   ArrowRight,
-  Tag,
-  Share2,
-  Sparkles,
   ChevronLeft,
-  CheckCircle2,
   ThumbsUp,
 } from "lucide-react";
 
@@ -133,17 +132,12 @@ const SAMPLE_ARTICLES: Article[] = [
 
 interface ArticlesPageProps {
   onBackToHome: () => void;
-  onOpenLesson?: (lesson: any) => void;
+  onOpenLesson?: (lesson: Lesson) => void;
   onOpenContact?: () => void;
   onOpenAbout?: () => void;
 }
 
-export const ArticlesPage: React.FC<ArticlesPageProps> = ({
-  onBackToHome,
-  onOpenLesson,
-  onOpenContact,
-  onOpenAbout,
-}) => {
+export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
@@ -262,11 +256,13 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = ({
             </div>
 
             <div className="lg:col-span-5 relative">
-              <img
+              <Image
                 src={SAMPLE_ARTICLES[0].image}
                 alt={SAMPLE_ARTICLES[0].title}
                 className="w-full rounded-2xl shadow-md object-cover border border-slate-200 group-hover:scale-102 transition duration-300"
                 style={{ aspectRatio: "16/10" }}
+                width={1000}
+                height={625}
               />
             </div>
           </div>
@@ -282,11 +278,13 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = ({
             >
               <div>
                 <div className="relative overflow-hidden">
-                  <img
+                  <Image
                     src={art.image}
                     alt={art.title}
                     className="w-full object-cover transition duration-300 group-hover:scale-105"
                     style={{ aspectRatio: "16/9" }}
+                    width={1000}
+                    height={625}
                   />
                   <div className="absolute top-3 left-3 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-[#1865F2] dark:text-blue-400 shadow-2xs">
                     {art.categoryLabel}
@@ -342,7 +340,8 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = ({
             <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
             <p className="text-sm font-bold text-slate-700">Không tìm thấy bài viết nào phù hợp</p>
             <p className="text-xs text-slate-500">
-              Hãy thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục "Tất Cả Bài Viết".
+              Hãy thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục &quot;Tất Cả Bài
+              Viết&quot;.
             </p>
           </div>
         )}
@@ -390,11 +389,13 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = ({
                 </div>
               </div>
 
-              <img
+              <Image
                 src={selectedArticle.image}
                 alt={selectedArticle.title}
                 className="w-full rounded-2xl shadow-md border border-slate-200 object-cover"
                 style={{ aspectRatio: "16/9" }}
+                width={1000}
+                height={625}
               />
 
               <div className="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">

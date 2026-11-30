@@ -1,13 +1,9 @@
 "use client";
 
+import Image from "next/image";
+
 import React from "react";
-import {
-  Sparkles,
-  BookOpen,
-  Award,
-  CheckCircle2,
-  Users,
-} from "lucide-react";
+import { Sparkles, BookOpen, Award, CheckCircle2, Users } from "lucide-react";
 import { FaLightbulb, FaShieldHalved } from "react-icons/fa6";
 import { TbTargetArrow } from "react-icons/tb";
 import { RiRobot2Fill } from "react-icons/ri";
@@ -87,10 +83,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 relative z-10">
           <div className="flex justify-center mb-1">
             <div className="px-5 py-2.5 bg-white rounded-2xl shadow-sm border border-slate-200 inline-flex items-center justify-center">
-              <img
+              <Image
                 src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
                 alt="DMKLab"
                 className="h-10 w-auto object-contain"
+                width={793}
+                height={315}
               />
             </div>
           </div>
@@ -185,7 +183,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </div>
 
           <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0A2540] leading-snug">
-            Chuyển dịch từ "Học để thi" sang "Học để thấu hiểu và ứng dụng"
+            Chuyển dịch từ &quot;Học để thi&quot; sang &quot;Học để thấu hiểu và ứng dụng&quot;
           </h2>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -216,11 +214,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 
         <div className="relative">
           <div className="relative mx-auto max-w-md">
-            <img
+            <Image
               src="/img-web/background-hoc-tap-001.webp"
               alt="Môi trường học tập DMKLab"
               className="w-full rounded-3xl shadow-2xl border border-slate-200 object-cover"
               style={{ aspectRatio: "4/3" }}
+              width={1000}
+              height={625}
             />
             <div className="absolute -bottom-6 -right-6 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 max-w-xs flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1865F2] flex items-center justify-center shrink-0">
@@ -245,7 +245,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               4 Trụ Cột Tạo Nên Sự Khác Biệt
             </h2>
             <p className="text-sm sm:text-base text-slate-500">
-              Kiến trúc hệ thống được xây dựng để phục vụ trực tiếp cho hiệu quả tiếp thu kiến thức của học viên
+              Kiến trúc hệ thống được xây dựng để phục vụ trực tiếp cho hiệu quả tiếp thu kiến thức
+              của học viên
             </p>
           </div>
 
@@ -259,9 +260,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
                   {val.icon}
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  {val.title}
-                </h3>
+                <h3 className="text-lg font-bold text-slate-900">{val.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{val.desc}</p>
               </SpotlightCard>
             ))}
@@ -290,10 +289,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               key={idx}
               className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs text-center space-y-4 hover:shadow-md transition"
             >
-              <img
+              <Image
                 src={member.avatar}
                 alt={member.name}
                 className="w-20 h-20 rounded-full mx-auto bg-slate-50 border-2 border-slate-200 object-cover"
+                width={96}
+                height={96}
+                unoptimized
               />
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">{member.name}</h3>
@@ -315,7 +317,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               Sẵn sàng trải nghiệm phương pháp học tập tương lai?
             </h2>
             <p className="text-sm sm:text-base text-blue-100 max-w-2xl mx-auto leading-relaxed">
-              Đăng ký tài khoản hoàn toàn miễn phí và bắt đầu bài học đầu tiên ngay hôm nay cùng DMK AI Tutor!
+              Đăng ký tài khoản hoàn toàn miễn phí và bắt đầu bài học đầu tiên ngay hôm nay cùng DMK
+              AI Tutor!
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-3">
               <ShimmerButton

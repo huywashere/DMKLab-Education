@@ -63,11 +63,12 @@ public class UserService {
 
         UserRole role = UserRole.STUDENT;
         if (req.getRole() != null && !req.getRole().isBlank()) {
-            try {
-                role = UserRole.valueOf(req.getRole().toUpperCase());
-            } catch (IllegalArgumentException ignored) {
-                role = UserRole.STUDENT;
-            }
+            role = switch (req.getRole().toUpperCase()) {
+                case "STUDENT" -> UserRole.STUDENT;
+                case "TEACHER" -> UserRole.TEACHER;
+                case "PARENT" -> UserRole.PARENT;
+                default -> throw new IllegalArgumentException("Vai trò đăng ký không hợp lệ");
+            };
         }
 
         String defaultAvatar = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + req.getUsername();

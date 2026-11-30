@@ -12,7 +12,6 @@ import {
   Search,
   FolderHeart,
   ChevronRight,
-  Sparkles,
 } from "lucide-react";
 
 interface BookmarksModalProps {
@@ -173,7 +172,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
                 <Bookmark className="w-10 h-10 mx-auto opacity-30" />
                 <p className="text-xs font-medium">Chưa có bài học nào được đánh dấu.</p>
                 <p className="text-[11px] text-slate-500">
-                  Hãy nhấn nút "Lưu bài học" khi đang xem bài giảng để xem lại sau!
+                  Hãy nhấn nút &quot;Lưu bài học&quot; khi đang xem bài giảng để xem lại sau!
                 </p>
               </div>
             )
@@ -226,7 +225,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
               <FileText className="w-10 h-10 mx-auto opacity-30" />
               <p className="text-xs font-medium">Bạn chưa ghi chú cho bài học nào.</p>
               <p className="text-[11px] text-slate-500">
-                Mở bài học và vào tab "Ghi chú cá nhân" để lưu kiến thức quan trọng nhé!
+                Mở bài học và vào tab &quot;Ghi chú cá nhân&quot; để lưu kiến thức quan trọng nhé!
               </p>
             </div>
           )}

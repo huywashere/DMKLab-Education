@@ -1,8 +1,11 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState, useEffect } from "react";
-import { User, UserRole } from "@/types";
+import { User } from "@/types";
 import { api } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 import {
   Eye,
   EyeOff,
@@ -15,7 +18,6 @@ import {
   GraduationCap,
   Briefcase,
   Heart,
-  Check,
   Clock,
   ShieldAlert,
 } from "lucide-react";
@@ -100,22 +102,24 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         role: selectedRole,
       });
       onSuccess(user);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = getErrorMessage(
+        err,
+        "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin."
+      );
       const newAttempts = submitAttempts + 1;
       setSubmitAttempts(newAttempts);
 
-      if (err.message && err.message.includes("429")) {
+      if (message.includes("429")) {
         setCooldownSec(180); // 3 phút nếu backend trả 429
-        setErrorMessage(err.message);
+        setErrorMessage(message);
       } else if (newAttempts >= 3) {
         setCooldownSec(60); // 1 phút cooldown sau 3 lần thử
         setErrorMessage(
           "Bạn đã gửi yêu cầu quá nhiều lần. Vui lòng đợi 60 giây trước khi thử lại."
         );
       } else {
-        setErrorMessage(
-          err.message || "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin."
-        );
+        setErrorMessage(message);
       }
     } finally {
       setIsLoading(false);
@@ -147,10 +151,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         {/* Title & Brand */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-3">
-            <img
+            <Image
               src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
               alt="DMKLab"
               className="h-11 w-auto object-contain"
+              width={793}
+              height={315}
             />
           </div>
           <h1 className="text-2xl font-black text-[#0A2540] tracking-tight">

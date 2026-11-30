@@ -1,24 +1,20 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { User, UserRole, Grade, Lesson } from "@/types";
-import { MOCK_USERS, MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
+import { MOCK_USERS, MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { StudentDashboard } from "@/features/student/StudentDashboard";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
-import {
-  GraduationCap,
-  Users,
-  ShieldCheck,
-  HeartHandshake,
-  ArrowLeft,
-  Sparkles,
-} from "lucide-react";
+import { GraduationCap, Users, ShieldCheck, HeartHandshake, ArrowLeft } from "lucide-react";
 
 export default function DedicatedDashboardPage() {
+  const router = useRouter();
   const [currentUser, setCurrentUser] = useState<User>(MOCK_USERS.student);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
@@ -47,7 +43,7 @@ export default function DedicatedDashboardPage() {
   }, []);
 
   const handleOpenLesson = (lesson: Lesson) => {
-    window.location.href = `/?lessonId=${lesson.id}`;
+    router.push(`/?lessonId=${lesson.id}`);
   };
 
   return (
@@ -68,25 +64,25 @@ export default function DedicatedDashboardPage() {
         }}
         activeView="dashboard"
         onChangeView={(v) => {
-          if (v === "student") window.location.href = "/";
-          else if (v === "admin") window.location.href = "/admin";
-          else if (v === "profile") window.location.href = "/";
+          if (v === "student") router.push("/");
+          else if (v === "admin") router.push("/admin");
+          else if (v === "profile") router.push("/");
         }}
         selectedGrade={selectedGrade}
         onSelectGrade={setSelectedGrade}
         onOpenAiChat={() => setIsAiChatOpen(true)}
         onOpenLogin={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onOpenRegister={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onOpenProfile={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onLogout={() => {
           api.clearToken();
-          window.location.href = "/";
+          router.push("/");
         }}
       />
 
@@ -160,7 +156,7 @@ export default function DedicatedDashboardPage() {
 
             <button
               onClick={() => {
-                window.location.href = "/admin";
+                router.push("/admin");
               }}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40"
               title="Mở Cổng Quản Trị Hệ Thống Riêng Biệt (/admin)"

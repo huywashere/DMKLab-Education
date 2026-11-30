@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import React, { useState, useEffect } from "react";
 import { User, UserRole, Grade, Lesson } from "@/types";
 import { MOCK_USERS, MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
@@ -61,6 +63,7 @@ const BookReaderPage = dynamic(
 );
 
 export default function HomePage() {
+  const router = useRouter();
   const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]); // Lớp 5
   const [activeView, setActiveView] = useState<
@@ -198,7 +201,7 @@ export default function HomePage() {
         }
         onChangeView={(v) => {
           if (v === "admin") {
-            window.location.href = "/admin";
+            router.push("/admin");
           } else if (v === "dashboard") setActiveView("dashboard");
           else if (v === "login") setActiveView("login");
           else if (v === "register") setActiveView("register");

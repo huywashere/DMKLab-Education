@@ -1,28 +1,25 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState, useEffect } from "react";
 import {
-  Mail,
   Phone,
-  MapPin,
   Clock,
   Send,
-  MessageSquare,
   HelpCircle,
   CheckCircle2,
-  AlertCircle,
   Building2,
   Sparkles,
   ChevronDown,
-  User,
-  GraduationCap,
   ShieldCheck,
   ShieldAlert,
 } from "lucide-react";
 import { FaPhoneVolume, FaEnvelopeOpenText, FaLocationDot } from "react-icons/fa6";
-import { RiCustomerService2Fill, RiMailSendFill, RiMapPin2Fill, RiTimeFill } from "react-icons/ri";
-import { TbHeadset, TbClockHour4 } from "react-icons/tb";
+
+import { TbClockHour4 } from "react-icons/tb";
 import { api } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 
 interface ContactPageProps {
   onBackToHome: () => void;
@@ -86,12 +83,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
       setIsSubmitted(true);
       setCooldownSec(120); // 2 phút cooldown giữa các lần gửi
-    } catch (err: any) {
-      setRateLimitError(
-        err.message ||
-          "Gửi tin nhắn không thành công do vi phạm tốc độ (Rate Limit). Vui lòng thử lại sau."
-      );
-      if (err.message && err.message.includes("429")) {
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, "Gửi tin nhắn không thành công. Vui lòng thử lại sau.");
+      setRateLimitError(message);
+      if (message.includes("429")) {
         setCooldownSec(60);
       }
     } finally {
@@ -126,10 +121,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         <div className="relative max-w-5xl mx-auto text-center space-y-4">
           <div className="flex justify-center mb-1">
             <div className="px-4 py-2 bg-white rounded-2xl shadow-md inline-flex items-center justify-center border border-slate-200">
-              <img
+              <Image
                 src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
                 alt="DMKLab"
                 className="h-9 w-auto object-contain"
+                width={793}
+                height={315}
               />
             </div>
           </div>

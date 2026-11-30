@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import React, { useState, useEffect } from "react";
 import { User, Grade } from "@/types";
 import { MOCK_USERS, MOCK_GRADES } from "@/lib/mock-data";
@@ -10,6 +12,7 @@ import { ArticlesPage } from "@/features/articles/ArticlesPage";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedArticlesPage() {
+  const router = useRouter();
   const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
@@ -30,39 +33,39 @@ export default function DedicatedArticlesPage() {
         onSwitchUser={() => {}}
         activeView="articles"
         onChangeView={(v) => {
-          if (v === "about") window.location.href = "/about";
-          else if (v === "contact") window.location.href = "/contact";
-          else if (v === "dashboard") window.location.href = "/dashboard";
-          else window.location.href = "/";
+          if (v === "about") router.push("/about");
+          else if (v === "contact") router.push("/contact");
+          else if (v === "dashboard") router.push("/dashboard");
+          else router.push("/");
         }}
         selectedGrade={selectedGrade}
         onSelectGrade={setSelectedGrade}
         onOpenAiChat={() => setIsAiChatOpen(true)}
         onOpenLogin={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onOpenRegister={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onOpenProfile={() => {
-          window.location.href = "/";
+          router.push("/");
         }}
         onLogout={() => {
           api.clearToken();
-          window.location.href = "/";
+          router.push("/");
         }}
       />
 
       <main className="flex-1">
         <ArticlesPage
           onBackToHome={() => {
-            window.location.href = "/";
+            router.push("/");
           }}
           onOpenContact={() => {
-            window.location.href = "/contact";
+            router.push("/contact");
           }}
           onOpenAbout={() => {
-            window.location.href = "/about";
+            router.push("/about");
           }}
         />
       </main>
@@ -76,11 +79,11 @@ export default function DedicatedArticlesPage() {
 
       <Footer
         onOpenAbout={() => {
-          window.location.href = "/about";
+          router.push("/about");
         }}
         onOpenArticles={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         onOpenContact={() => {
-          window.location.href = "/contact";
+          router.push("/contact");
         }}
       />
     </div>

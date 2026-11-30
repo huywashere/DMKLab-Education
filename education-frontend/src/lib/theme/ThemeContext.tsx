@@ -15,39 +15,27 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const STORAGE_KEY = "dmklab_theme";
 
+const applyTheme = (theme: Theme) => {
+  const root = document.documentElement;
+  root.classList.toggle("dark", theme === "dark");
+  root.style.colorScheme = theme;
+};
+
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
-
   useEffect(() => {
-    setMounted(true);
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      if (saved === "light" || saved === "dark") {
-        setThemeState(saved);
-        applyTheme(saved);
-      } else {
-        // Default to Khan Academy signature light theme unless user explicitly chose dark
-        setThemeState("light");
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const initialTheme: Theme = saved === "dark" ? "dark" : "light";
+        setThemeState(initialTheme);
+        applyTheme(initialTheme);
+      } catch {
         applyTheme("light");
       }
-    } catch {
-      // fallback
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
-
-  const applyTheme = (t: Theme) => {
-    if (typeof document !== "undefined") {
-      const root = document.documentElement;
-      if (t === "dark") {
-        root.classList.add("dark");
-        root.style.colorScheme = "dark";
-      } else {
-        root.classList.remove("dark");
-        root.style.colorScheme = "light";
-      }
-    }
-  };
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
