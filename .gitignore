@@ -74,6 +74,7 @@ scratch/
 *.sql.gz
 
 # Python
+reference-docs/
 __pycache__/
 *.py[cod]
 *$py.class
