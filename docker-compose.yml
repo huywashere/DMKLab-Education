@@ -72,7 +72,9 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-https://media.dmklab.edu.vn}
       S3_ENDPOINT: http://minio:9000
-      JWT_SECRET: KhanAcademySecureJWTSecretKeyWithHighEntropy2026SuperStrongHMACSHA512KeyDMKLabPlatform
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-mock-key}
     ports:
       - "8080:8080"
@@ -106,6 +108,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 8085
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       REDIS_ADDR: redis:6379
       REDIS_PASSWORD: ""
       REDIS_QUEUE: queue:video:transcode
@@ -153,6 +156,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 8087
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       REDIS_ADDR: redis:6379
       REDIS_PASSWORD: ""
       FLUSH_INTERVAL_SECONDS: 60

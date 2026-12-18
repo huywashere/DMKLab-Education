@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { FaLinkedinIn, FaFacebookF, FaInstagram, FaYoutube } from "react-icons/fa6";
@@ -20,7 +22,7 @@ export const Footer: React.FC<FooterProps> = ({
   onGetStarted,
   showPreFooter = true,
 }) => {
-  const { lang, setLang, toggleLang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const [showLangMenu, setShowLangMenu] = useState(false);
 
   const isVi = lang === "vi";
@@ -69,12 +71,14 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Khan Academy Mascot Graphic resting seamlessly flush on black bottom */}
           <div className="mt-8 sm:mt-12 flex justify-center w-full px-2">
-            <img
+            <Image
               src="/img-web/75eaf31453137fba-pre_footer_graphic_desktop@2x.webp"
               alt="Strengthen every classroom - Khan Academy"
               className="w-full max-w-4xl lg:max-w-5xl h-auto object-contain select-none pointer-events-none -mb-1 block mx-auto"
               loading="lazy"
               decoding="async"
+              width={2880}
+              height={734}
             />
           </div>
         </section>
@@ -178,7 +182,9 @@ export const Footer: React.FC<FooterProps> = ({
                     </svg>
                     <div className="flex flex-col text-left leading-none">
                       <span className="text-[8px] text-slate-300 font-normal">Download on the</span>
-                      <span className="text-[12px] font-semibold text-white tracking-tight mt-0.5">App Store</span>
+                      <span className="text-[12px] font-semibold text-white tracking-tight mt-0.5">
+                        App Store
+                      </span>
                     </div>
                   </a>
 
@@ -190,14 +196,30 @@ export const Footer: React.FC<FooterProps> = ({
                     className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black border border-white/30 hover:border-white text-white transition-all w-36 shadow-xs group"
                   >
                     <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M3.6 1.9L13.8 12 3.6 22.1c-.4-.4-.6-.9-.6-1.6V3.5c0-.7.2-1.2.6-1.6z"/>
-                      <path fill="#FBBC04" d="M17.3 8.6L13.8 12l3.5 3.4 4-2.3c.7-.4.7-1.8 0-2.2l-4-2.3z"/>
-                      <path fill="#EA4335" d="M3.6 22.1l10.2-10.1 3.5 3.4-11.8 6.8c-.7.4-1.5.3-1.9-.1z"/>
-                      <path fill="#34A853" d="M17.3 8.6L13.8 12 3.6 1.9C4 1.5 4.8 1.4 5.5 1.8l11.8 6.8z"/>
+                      <path
+                        fill="#4285F4"
+                        d="M3.6 1.9L13.8 12 3.6 22.1c-.4-.4-.6-.9-.6-1.6V3.5c0-.7.2-1.2.6-1.6z"
+                      />
+                      <path
+                        fill="#FBBC04"
+                        d="M17.3 8.6L13.8 12l3.5 3.4 4-2.3c.7-.4.7-1.8 0-2.2l-4-2.3z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M3.6 22.1l10.2-10.1 3.5 3.4-11.8 6.8c-.7.4-1.5.3-1.9-.1z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M17.3 8.6L13.8 12 3.6 1.9C4 1.5 4.8 1.4 5.5 1.8l11.8 6.8z"
+                      />
                     </svg>
                     <div className="flex flex-col text-left leading-none">
-                      <span className="text-[8px] text-slate-300 font-normal uppercase tracking-wider">GET IT ON</span>
-                      <span className="text-[12px] font-semibold text-white tracking-tight mt-0.5">Google Play</span>
+                      <span className="text-[8px] text-slate-300 font-normal uppercase tracking-wider">
+                        GET IT ON
+                      </span>
+                      <span className="text-[12px] font-semibold text-white tracking-tight mt-0.5">
+                        Google Play
+                      </span>
                     </div>
                   </a>
                 </div>
@@ -319,8 +341,14 @@ export const Footer: React.FC<FooterProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-[#14BF96] flex items-center justify-center shrink-0 shadow-xs">
                   <svg className="w-5 h-5 text-white fill-current" viewBox="0 0 24 24">
                     <path d="M12 2C9.5 4.5 8 8 8 11.5c0 2.2 1.8 4 4 4s4-1.8 4-4C16 8 14.5 4.5 12 2z" />
-                    <path d="M8.5 11c-1.8 0-3.5 1.5-3.5 3.5 0 1.8 1.5 3.5 3.5 3.5 1 0 2.2-.4 3-1-.6-2-1.8-4.5-3-6z" opacity="0.85" />
-                    <path d="M15.5 11c1.8 0 3.5 1.5 3.5 3.5 0 1.8-1.5 3.5-3.5 3.5-1 0-2.2-.4-3-1 .6-2 1.8-4.5 3-6z" opacity="0.85" />
+                    <path
+                      d="M8.5 11c-1.8 0-3.5 1.5-3.5 3.5 0 1.8 1.5 3.5 3.5 3.5 1 0 2.2-.4 3-1-.6-2-1.8-4.5-3-6z"
+                      opacity="0.85"
+                    />
+                    <path
+                      d="M15.5 11c1.8 0 3.5 1.5 3.5 3.5 0 1.8-1.5 3.5-3.5 3.5-1 0-2.2-.4-3-1 .6-2 1.8-4.5 3-6z"
+                      opacity="0.85"
+                    />
                   </svg>
                 </div>
                 <span className="text-xl font-bold tracking-tight text-white">Khan Academy</span>
@@ -377,7 +405,9 @@ export const Footer: React.FC<FooterProps> = ({
                   className="inline-flex items-center gap-1 text-white font-medium hover:underline cursor-pointer py-1"
                 >
                   <span>{isVi ? "Tiếng Việt" : "English"}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showLangMenu ? "rotate-180" : ""}`} />
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${showLangMenu ? "rotate-180" : ""}`}
+                  />
                 </button>
 
                 {showLangMenu && (
@@ -389,7 +419,9 @@ export const Footer: React.FC<FooterProps> = ({
                         setShowLangMenu(false);
                       }}
                       className={`w-full text-left px-3 py-1.5 text-xs transition cursor-pointer ${
-                        !isVi ? "bg-blue-600 text-white font-bold" : "text-slate-300 hover:bg-white/10 hover:text-white"
+                        !isVi
+                          ? "bg-blue-600 text-white font-bold"
+                          : "text-slate-300 hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       English
@@ -401,7 +433,9 @@ export const Footer: React.FC<FooterProps> = ({
                         setShowLangMenu(false);
                       }}
                       className={`w-full text-left px-3 py-1.5 text-xs transition cursor-pointer ${
-                        isVi ? "bg-blue-600 text-white font-bold" : "text-slate-300 hover:bg-white/10 hover:text-white"
+                        isVi
+                          ? "bg-blue-600 text-white font-bold"
+                          : "text-slate-300 hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       Tiếng Việt

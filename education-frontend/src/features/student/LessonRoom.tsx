@@ -102,6 +102,12 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [masteryState, setMasteryState] = useState(activeLesson.masteryLevel);
 
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  };
+
   // 1. Heartbeat tiến độ xem video (Mục 8.4 trong PDF - gửi mỗi 10-15s)
   useEffect(() => {
     const interval = setInterval(() => {
@@ -118,12 +124,6 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
     return () => clearInterval(interval);
   }, [isPlaying, activeLesson.id, activeLesson.durationSeconds]);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
-  };
 
   // 2. Xử lý Quiz & Kiểm tra đáp án
   const handleSelectOption = (questionId: string, optionId: string) => {

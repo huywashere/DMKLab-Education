@@ -155,6 +155,7 @@ func (a *HeartbeatAggregator) sendBatchToBackend(ctx context.Context, batch []He
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Internal-Api-Key", a.cfg.InternalAPIKey)
 	req.Header.Set("User-Agent", "DMKLab-LiveGateway/1.0")
 
 	resp, err := a.httpClient.Do(req)

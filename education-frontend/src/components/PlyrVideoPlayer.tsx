@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
 import "plyr/dist/plyr.css";
 
+type PlyrInstance = InstanceType<typeof import("plyr").default>;
+
 export interface PlyrChapter {
   time: number;
   title: string;
@@ -15,7 +17,7 @@ export interface PlyrPlayerHandle {
   getCurrentTime: () => number;
   getDuration: () => number;
   getIsPlaying: () => boolean;
-  rawPlayer: any;
+  rawPlayer: PlyrInstance | null;
 }
 
 export interface PlyrVideoPlayerProps {
@@ -30,7 +32,7 @@ export interface PlyrVideoPlayerProps {
   onPlay?: () => void;
   onPause?: () => void;
   onEnded?: () => void;
-  onReady?: (player: any) => void;
+  onReady?: (player: PlyrInstance) => void;
   className?: string;
 }
 
@@ -115,9 +117,30 @@ export const PlyrVideoPlayer = forwardRef<PlyrPlayerHandle, PlyrVideoPlayerProps
     ref
   ) => {
     const videoRef = useRef<HTMLVideoElement | null>(null);
-    const playerInstanceRef = useRef<any>(null);
+    const playerInstanceRef = useRef<PlyrInstance | null>(null);
+    const latestOptions = useRef({
+      chapters,
+      initialTime,
+      onReady,
+      onTimeUpdate,
+      onPlay,
+      onPause,
+      onEnded,
+    });
     const [isClient, setIsClient] = useState(false);
     const [subtitlesBlobUrl, setSubtitlesBlobUrl] = useState<string | null>(null);
+
+    useEffect(() => {
+      latestOptions.current = {
+        chapters,
+        initialTime,
+        onReady,
+        onTimeUpdate,
+        onPlay,
+        onPause,
+        onEnded,
+      };
+    });
 
     // Chuẩn bị phụ đề WebVTT cục bộ nếu không có URL ngoài
     useEffect(() => {
@@ -185,7 +208,7 @@ export const PlyrVideoPlayer = forwardRef<PlyrPlayerHandle, PlyrVideoPlayerProps
     useEffect(() => {
       if (!isClient || !videoRef.current) return;
 
-      let player: any = null;
+      let player: PlyrInstance | null = null;
       let isMounted = true;
 
       const initPlyr = async () => {
@@ -194,7 +217,7 @@ export const PlyrVideoPlayer = forwardRef<PlyrPlayerHandle, PlyrVideoPlayerProps
           if (!isMounted || !videoRef.current) return;
 
           // Danh sách mốc chapter cho thanh tiến độ
-          const markerPoints = chapters
+          const markerPoints = latestOptions.current.chapters
             .filter((c) => c.time >= 0)
             .map((c) => ({
               time: c.time,
@@ -251,31 +274,33 @@ export const PlyrVideoPlayer = forwardRef<PlyrPlayerHandle, PlyrVideoPlayerProps
           });
 
           playerInstanceRef.current = player;
+          const activePlayer = player;
 
           // Đăng ký các sự kiện Plyr
-          player.on("ready", () => {
-            if (initialTime > 0 && player.currentTime === 0) {
-              player.currentTime = initialTime;
+          activePlayer.on("ready", () => {
+            if (latestOptions.current.initialTime > 0 && activePlayer.currentTime === 0) {
+              activePlayer.currentTime = latestOptions.current.initialTime;
             }
-            if (onReady) onReady(player);
+            latestOptions.current.onReady?.(activePlayer);
           });
 
-          player.on("timeupdate", () => {
-            if (onTimeUpdate) {
-              onTimeUpdate(player.currentTime, player.duration || 0);
-            }
+          activePlayer.on("timeupdate", () => {
+            latestOptions.current.onTimeUpdate?.(
+              activePlayer.currentTime,
+              activePlayer.duration || 0
+            );
           });
 
-          player.on("play", () => {
-            if (onPlay) onPlay();
+          activePlayer.on("play", () => {
+            latestOptions.current.onPlay?.();
           });
 
-          player.on("pause", () => {
-            if (onPause) onPause();
+          activePlayer.on("pause", () => {
+            latestOptions.current.onPause?.();
           });
 
-          player.on("ended", () => {
-            if (onEnded) onEnded();
+          activePlayer.on("ended", () => {
+            latestOptions.current.onEnded?.();
           });
         } catch (error) {
           console.error("Lỗi khi khởi tạo Plyr player:", error);

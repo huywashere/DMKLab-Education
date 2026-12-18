@@ -1,38 +1,27 @@
 "use client";
 
+import Image from "next/image";
+
+import { useRouter } from "next/navigation";
+
 import React, { useState } from "react";
-import { User, UserRole, Grade } from "@/types";
+import { User, UserRole, Grade, Lesson } from "@/types";
 import {
-  Search,
   ChevronDown,
   Sparkles,
-  Flame,
-  LayoutDashboard,
-  GraduationCap,
-  UserCheck,
-  ShieldCheck,
   BookOpen,
-  Compass,
-  Calculator,
   Atom,
   Globe,
   User as UserIcon,
-  LogOut,
-  Key,
-  LogIn,
-  UserPlus,
   Bell,
   PlayCircle,
   CheckCircle,
-  BookMarked,
   Bookmark,
   Sliders,
   Settings,
   Mail,
   MessageSquare,
   Check,
-  HelpCircle,
-  Filter,
   Home,
   Menu,
   X,
@@ -52,11 +41,8 @@ import {
 import {
   RiSparklingFill,
   RiTranslate2,
-  RiNotification3Line,
   RiDashboardFill,
   RiSearchLine,
-  RiAtomLine,
-  RiBookOpenLine,
   RiRobot2Fill,
   RiBookOpenFill,
 } from "react-icons/ri";
@@ -101,7 +87,7 @@ interface HeaderProps {
   onOpenRegister: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
-  onSelectLesson?: (lesson: any) => void;
+  onSelectLesson?: (lesson: Lesson) => void;
   onOpenAbout?: () => void;
   onOpenArticles?: () => void;
   onOpenContact?: () => void;
@@ -120,12 +106,10 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onLogout,
   onSelectLesson,
-  onOpenAbout,
-  onOpenArticles,
-  onOpenContact,
 }) => {
+  const router = useRouter();
   const { lang, setLang, t } = useLanguage();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
   const [activeDropdown, setActiveDropdown] = useState<"products" | "resources" | null>(null);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -354,7 +338,9 @@ export const Header: React.FC<HeaderProps> = ({
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-[#7433FF] dark:group-hover:text-purple-400 transition-colors">
-                          {lang === "en" ? "Coding & Artificial Intelligence" : "Lập trình & Trí Tuệ Nhân Tạo"}
+                          {lang === "en"
+                            ? "Coding & Artificial Intelligence"
+                            : "Lập trình & Trí Tuệ Nhân Tạo"}
                         </p>
                         <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
                           {lang === "en"
@@ -428,7 +414,9 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setActiveDropdown(activeDropdown === "resources" ? null : "resources")}
+                onClick={() =>
+                  setActiveDropdown(activeDropdown === "resources" ? null : "resources")
+                }
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
                   activeDropdown === "resources"
                     ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-2xs"
@@ -438,7 +426,9 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>{lang === "en" ? "Resources" : "Tài nguyên"}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                    activeDropdown === "resources" ? "rotate-180 text-slate-900 dark:text-white" : ""
+                    activeDropdown === "resources"
+                      ? "rotate-180 text-slate-900 dark:text-white"
+                      : ""
                   }`}
                 />
               </button>
@@ -622,7 +612,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {searchResults.length === 0 ? (
                 <div className="p-4 text-center text-slate-400">
-                  Không tìm thấy bài học nào phù hợp với "{searchTerm}"
+                  Không tìm thấy bài học nào phù hợp với &quot;{searchTerm}&quot;
                 </div>
               ) : (
                 <div className="max-h-64 overflow-y-auto space-y-1">
@@ -749,7 +739,7 @@ export const Header: React.FC<HeaderProps> = ({
                     ].map((cat) => (
                       <button
                         key={cat.key}
-                        onClick={() => setNotifCategory(cat.key as any)}
+                        onClick={() => setNotifCategory(cat.key as typeof notifCategory)}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap transition cursor-pointer ${
                           notifCategory === cat.key
                             ? "bg-[#1865F2] text-white shadow-2xs"
@@ -916,7 +906,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 onClick={() => {
                   if (currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN") {
-                    window.location.href = "/admin";
+                    router.push("/admin");
                   } else {
                     onChangeView(activeView === "dashboard" ? "student" : "dashboard");
                   }
@@ -947,10 +937,13 @@ export const Header: React.FC<HeaderProps> = ({
                   className="flex items-center p-0.5 rounded-full ring-2 ring-slate-200 dark:ring-slate-700 hover:ring-[#1865F2] dark:hover:ring-blue-400 transition cursor-pointer"
                   title={currentUser.fullName}
                 >
-                  <img
+                  <Image
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
                     className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    width={96}
+                    height={96}
+                    unoptimized
                   />
                 </button>
 
@@ -975,7 +968,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         onClick={() => {
                           if (currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN") {
-                            window.location.href = "/admin";
+                            router.push("/admin");
                           } else {
                             onChangeView("dashboard");
                           }
@@ -1241,10 +1234,12 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
-                  <img
+                  <Image
                     src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
                     alt="DMKLab"
                     className="h-7 w-auto object-contain"
+                    width={793}
+                    height={315}
                   />
                   <span className="text-xs font-black text-[#1865F2] dark:text-blue-400 uppercase tracking-wider">
                     DMKLab K-12
@@ -1340,7 +1335,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <button
                   onClick={() => {
-                    window.location.href = "/admin";
+                    router.push("/admin");
                   }}
                   className="w-full text-left px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 flex items-center justify-between text-slate-800 dark:text-slate-200 transition font-bold cursor-pointer"
                 >

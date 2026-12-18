@@ -17,7 +17,7 @@
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.56.0",
-    "next": "16.4.0",
+    "next": "16.4.6",
     "plyr": "^3.8.5",
     "prisma": "6.4.0",
     "react": "19.3.0",
@@ -31,7 +31,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.4.6",
     "prettier": "^3.9.10",
     "tailwindcss": "^4",
     "typescript": "^5"

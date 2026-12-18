@@ -14,18 +14,13 @@ import {
   HelpCircle,
   CheckCircle2,
   XCircle,
-  ShieldCheck,
   AlertTriangle,
   RotateCcw,
   Check,
-  ArrowRight,
   BookmarkCheck,
   ChevronDown,
-  Layers,
   Cpu,
-  WifiOff,
   Wifi,
-  Coins,
   ShieldAlert,
   Clock,
   AlertCircle,
@@ -33,6 +28,9 @@ import {
 import { RiSparklingFill, RiRobot2Fill } from "react-icons/ri";
 import { FaShieldHalved } from "react-icons/fa6";
 import confetti from "canvas-confetti";
+import { getErrorMessage } from "@/lib/utils";
+
+const createMessageId = () => crypto.randomUUID();
 import { api, SocraticChatResponse, InteractiveQuizData, CitationData } from "@/lib/api";
 
 export type TutorMode =
@@ -86,7 +84,6 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   onClose,
   onOpen,
   activeLessonTitle = "Khái niệm Phân số và Các tính chất cơ bản",
-  onNavigateToLesson,
 }) => {
   const [selectedMode, setSelectedMode] = useState<TutorMode>("SOCRATIC");
   const [selectedGrade, setSelectedGrade] = useState<number>(currentUser.gradeLevel || 5);
@@ -116,7 +113,6 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   const [estimatedCostUsd, setEstimatedCostUsd] = useState(0.007);
   const [cooldownSec, setCooldownSec] = useState(0);
   const [rateLimitAlert, setRateLimitAlert] = useState<string | null>(null);
-  const [isAiMonitorOpen, setIsAiMonitorOpen] = useState(true);
 
   // 2. Chống lạm dụng AI: Theo dõi hành vi bất thường (Prompt Injection / Jailbreak)
   const [abnormalAlert, setAbnormalAlert] = useState<string | null>(null);
@@ -134,7 +130,6 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
 
   const maxQuota = 30; // Daily quota chuẩn Khanmigo K-12
   const maxTokens = 10000; // Giới hạn token học sinh/ngày
-  const maxDailyCost = 0.05; // $0.05 USD / học sinh / ngày
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -208,7 +203,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     const currentMode = customMode || selectedMode;
 
     const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
+      id: `msg-${createMessageId()}`,
       role: "user",
       content: text,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -260,7 +255,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         }
 
         const botMsg: ChatMessage = {
-          id: `msg-${Date.now() + 1}`,
+          id: `msg-${createMessageId()}`,
           role: "assistant",
           content: res.reply,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -277,17 +272,14 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         setIsTyping(false);
         return;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, "Không thể kết nối AI");
       if (
-        err?.message &&
-        (err.message.includes("429") ||
-          err.message.toLowerCase().includes("rate limit") ||
-          err.message.includes("quá nhanh"))
+        message.includes("429") ||
+        message.toLowerCase().includes("rate limit") ||
+        message.includes("quá nhanh")
       ) {
-        setRateLimitAlert(
-          err.message ||
-            "Giới hạn tốc độ: Bạn đang gửi câu hỏi quá nhanh. Vui lòng đợi 15 giây trước khi hỏi tiếp."
-        );
+        setRateLimitAlert(message);
         setCooldownSec(15);
         setIsTyping(false);
         return;
@@ -372,7 +364,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
       reply = `Tuyệt vời! Sau khi xem lý thuyết bài "${lesson}", thầy đã tạo sẵn câu hỏi luyện tập trắc nghiệm dành cho Lớp ${grade} để em thử sức ngay:`;
       if (grade <= 5) {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question:
             "Một chiếc bánh pizza được chia đều thành 8 miếng. Bạn Minh ăn 3 miếng. Phân số chỉ số phần bánh Minh đã ăn là bao nhiêu?",
           options: ["A. 3/8", "B. 8/3", "C. 5/8", "D. 3/5"],
@@ -383,7 +375,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         };
       } else if (grade <= 9) {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question: "Mẫu số chung nhỏ nhất của hai phân số 5/12 và 7/18 là số nào?",
           options: ["A. 216", "B. 72", "C. 36", "D. 48"],
           correctAnswer: "C. 36",
@@ -393,7 +385,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         };
       } else {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question: "Tập xác định của hàm phân thức y = (2x - 3) / (x² - 9) là:",
           options: ["A. D = R", "B. D = R \\ {3}", "C. D = R \\ {-3; 3}", "D. D = (-3; 3)"],
           correctAnswer: "C. D = R \\ {-3; 3}",
@@ -432,7 +424,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     }
 
     return {
-      id: `msg-${Date.now() + 1}`,
+      id: `msg-${createMessageId()}`,
       role: "assistant",
       content: reply,
       timestamp: timeNow,

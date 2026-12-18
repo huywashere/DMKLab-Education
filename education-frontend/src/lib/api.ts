@@ -1,5 +1,5 @@
 import { Grade, Subject, Lesson, Question, User } from "@/types";
-import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS, MOCK_USERS } from "./mock-data";
+import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS } from "./mock-data";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 const TOKEN_KEY = "khan_k12_jwt_token";
@@ -852,7 +852,7 @@ export const api = {
     userId?: string;
     userName?: string;
     lessonId?: string;
-    onMessage?: (msg: any) => void;
+    onMessage?: (msg: unknown) => void;
     onOpen?: () => void;
     onClose?: () => void;
   }) {

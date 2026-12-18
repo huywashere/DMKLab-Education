@@ -48,8 +48,9 @@ public class AiController {
     @GetMapping("/sessions/{sessionId}/history")
     @Operation(summary = "Lấy lịch sử tin nhắn của một phiên hội thoại AI", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<AiChatDto.MessageItem>>> getHistory(
-            @PathVariable UUID sessionId) {
+            @PathVariable UUID sessionId,
+            @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(
-                aiService.getSessionHistory(sessionId)));
+                aiService.getSessionHistory(sessionId, principal.getId())));
     }
 }

@@ -131,7 +131,12 @@ public class AiService {
                 .build();
     }
 
-    public List<AiChatDto.MessageItem> getSessionHistory(UUID sessionId) {
+    public List<AiChatDto.MessageItem> getSessionHistory(UUID sessionId, UUID userId) {
+        ChatSession session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+        if (!session.getUserId().equals(userId)) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
         return messageRepository.findBySessionIdOrderByCreatedAtAsc(sessionId).stream()
                 .map(m -> AiChatDto.MessageItem.builder()
                         .id(m.getId())

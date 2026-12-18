@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap");
 @import "tailwindcss";
 
 .font-editorial {
@@ -371,10 +371,13 @@ html.text-size-xlarge {
 }
 
 @keyframes shiny-text {
-  0%, 90%, 100% {
+  0%,
+  90%,
+  100% {
     background-position: calc(-100% - var(--shiny-width, 100px)) 0;
   }
-  30%, 60% {
+  30%,
+  60% {
     background-position: calc(100% + var(--shiny-width, 100px)) 0;
   }
 }
@@ -389,10 +392,12 @@ html.text-size-xlarge {
   0% {
     transform: translateZ(0) rotate(0);
   }
-  15%, 35% {
+  15%,
+  35% {
     transform: translateZ(0) rotate(90deg);
   }
-  65%, 85% {
+  65%,
+  85% {
     transform: translateZ(0) rotate(270deg);
   }
   100% {

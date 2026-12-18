@@ -54,7 +54,7 @@ jobs:
       - name: Install PNPM Package Manager
         uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10.4.1
           run_install: false
 
       - name: Set up Node.js 22 LTS
@@ -68,6 +68,9 @@ jobs:
 
       - name: Validate Prettier Code Formatting
         run: pnpm format:check
+
+      - name: Lint frontend
+        run: pnpm lint
 
       - name: Build Next.js Production Standalone Bundle
         run: pnpm --filter education-frontend build

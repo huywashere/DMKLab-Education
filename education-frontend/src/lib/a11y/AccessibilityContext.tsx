@@ -21,6 +21,17 @@ const AccessibilityContext = createContext<AccessibilityContextType | undefined>
 
 const STORAGE_KEY = "dmklab_a11y";
 
+const applyFontSize = (size: FontSizeOption) => {
+  const root = document.documentElement;
+  root.classList.remove("text-size-normal", "text-size-large", "text-size-xlarge");
+  root.classList.add(`text-size-${size}`);
+  root.style.fontSize = size === "xlarge" ? "20px" : size === "large" ? "18px" : "16px";
+};
+
+const applyHighContrast = (enabled: boolean) => {
+  document.documentElement.classList.toggle("high-contrast", enabled);
+};
+
 export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [fontSize, setFontSizeState] = useState<FontSizeOption>("normal");
   const [highContrast, setHighContrastState] = useState<boolean>(false);
@@ -29,25 +40,27 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
 
   // Initialize from localStorage
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.fontSize) {
-          setFontSizeState(parsed.fontSize);
-          applyFontSize(parsed.fontSize);
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (["normal", "large", "xlarge"].includes(parsed.fontSize)) {
+            setFontSizeState(parsed.fontSize);
+            applyFontSize(parsed.fontSize);
+          }
+          if (typeof parsed.highContrast === "boolean") {
+            setHighContrastState(parsed.highContrast);
+            applyHighContrast(parsed.highContrast);
+          }
+          if (typeof parsed.subtitlesDefault === "boolean")
+            setSubtitlesDefaultState(parsed.subtitlesDefault);
         }
-        if (typeof parsed.highContrast === "boolean") {
-          setHighContrastState(parsed.highContrast);
-          applyHighContrast(parsed.highContrast);
-        }
-        if (typeof parsed.subtitlesDefault === "boolean") {
-          setSubtitlesDefaultState(parsed.subtitlesDefault);
-        }
+      } catch {
+        // Keep defaults when storage is unavailable
       }
-    } catch {
-      // Fallback
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Global Keyboard shortcuts listener (? to open shortcuts, Esc to close)
@@ -79,34 +92,6 @@ export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ child
       );
     } catch {
       // Ignore
-    }
-  };
-
-  const applyFontSize = (size: FontSizeOption) => {
-    if (typeof document !== "undefined") {
-      const root = document.documentElement;
-      root.classList.remove("text-size-normal", "text-size-large", "text-size-xlarge");
-      if (size === "large") {
-        root.classList.add("text-size-large");
-        root.style.fontSize = "18px";
-      } else if (size === "xlarge") {
-        root.classList.add("text-size-xlarge");
-        root.style.fontSize = "20px";
-      } else {
-        root.classList.add("text-size-normal");
-        root.style.fontSize = "16px";
-      }
-    }
-  };
-
-  const applyHighContrast = (enabled: boolean) => {
-    if (typeof document !== "undefined") {
-      const root = document.documentElement;
-      if (enabled) {
-        root.classList.add("high-contrast");
-      } else {
-        root.classList.remove("high-contrast");
-      }
     }
   };
 

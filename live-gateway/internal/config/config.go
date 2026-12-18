@@ -12,6 +12,7 @@ type Config struct {
 	FlushIntervalSeconds int
 	MaxBatchSize         int
 	BackendSyncURL       string
+	InternalAPIKey       string
 }
 
 func LoadConfig() *Config {
@@ -22,6 +23,7 @@ func LoadConfig() *Config {
 		FlushIntervalSeconds: getEnvAsInt("FLUSH_INTERVAL_SECONDS", 60),
 		MaxBatchSize:         getEnvAsInt("MAX_BATCH_SIZE", 500),
 		BackendSyncURL:       getEnv("BACKEND_SYNC_URL", "http://backend:8080/api/v1/internal/progress/batch-sync"),
+		InternalAPIKey:       getEnv("INTERNAL_API_KEY", ""),
 	}
 }
 

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { User, MediaAsset } from "@/types";
+import Image from "next/image";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { User } from "@/types";
 import { MOCK_MEDIA_ASSETS } from "@/lib/mock-data";
 import {
   api,
@@ -9,7 +11,9 @@ import {
   AdminUserItem,
   BackendAuditLog,
   BackendRateLimitStats,
+  UploadUrlResponse,
 } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
 import {
   Users,
   Video,
@@ -21,7 +25,6 @@ import {
   Cpu,
   CheckCircle,
   Clock,
-  AlertCircle,
   Database,
   Search,
   DollarSign,
@@ -30,31 +33,23 @@ import {
   ArrowUpRight,
   Send,
   RefreshCw,
-  ToggleLeft,
-  ToggleRight,
   GraduationCap,
   UserCheck,
   Plus,
   Trash2,
-  Eye,
   Award,
   Flame,
   Check,
   Download,
   TrendingUp,
   BarChart3,
-  FileSpreadsheet,
-  Filter,
   ShieldAlert,
   KeyRound,
   History,
-  SlidersHorizontal,
   X,
   Server,
   GitBranch,
-  ArrowLeftRight,
   RotateCcw,
-  AlertTriangle,
   PlayCircle,
   CheckCircle2,
   ChevronLeft,
@@ -88,7 +83,6 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
-  currentUser,
   onExitAdmin,
   currentTab,
   onTabChange,
@@ -106,7 +100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [userList, setUserList] = useState<AdminUserItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<BackendAuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
 
   // Audit Log & Analytics States
@@ -145,7 +139,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // 6. Data Retention & Right to be Forgotten States (Lưu trữ và xóa dữ liệu)
   const [isPurgingData, setIsPurgingData] = useState(false);
   const [purgeAlert, setPurgeAlert] = useState<string | null>(null);
-  const [deleteDataMsg, setDeleteDataMsg] = useState<string | null>(null);
+  const [, setDeleteDataMsg] = useState<string | null>(null);
 
   // Session Revocation for RBAC users (Thu hồi phiên đăng nhập)
   const [revokedUserIds, setRevokedUserIds] = useState<string[]>([]);
@@ -313,59 +307,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setSecurityScanCompleted(true);
   };
 
-  const INITIAL_AUDIT_LOGS: BackendAuditLog[] = [
-    {
-      id: "aud-001",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "DISABLE_USER",
-      resourceType: "USER",
-      resourceId: "hocsinh2",
-      details: "Vô hiệu hóa tài khoản học sinh vi phạm quy chế bảo mật phòng thi",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-17T07:45:00.000Z",
-    },
-    {
-      id: "aud-002",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "UPDATE_USER_ROLE",
-      resourceType: "USER",
-      resourceId: "teacher1",
-      details: "Nâng cấp quyền tài khoản từ TEACHER sang ADMIN tổ bộ môn Toán K-12",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-17T06:30:00.000Z",
-    },
-    {
-      id: "aud-003",
-      userId: "22222222-2222-2222-2222-222222222222",
-      action: "DELETE_LESSON",
-      resourceType: "LESSON",
-      resourceId: "l-old-09",
-      details: "Xóa bài giảng video cũ không đạt chuẩn 1080p HLS: 'Ôn tập phân số lớp 4'",
-      ipAddress: "14.241.12.88",
-      createdAt: "2026-10-17T03:15:00.000Z",
-    },
-    {
-      id: "aud-004",
-      userId: "22222222-2222-2222-2222-222222222222",
-      action: "PUBLISH_LESSON",
-      resourceType: "LESSON",
-      resourceId: "l-01",
-      details: "Phê duyệt và xuất bản bài giảng mới: 'Khái niệm Phân số và Các tính chất cơ bản'",
-      ipAddress: "14.241.12.88",
-      createdAt: "2026-10-16T18:00:00.000Z",
-    },
-    {
-      id: "aud-005",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "REQUEST_UPLOAD_URL",
-      resourceType: "MEDIA_ASSET",
-      resourceId: "videos/k12/toan5_phan_so.mp4",
-      details: "Cấp Presigned S3 Upload URL có thời hạn 3600s cho video bài giảng 50MB",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-16T10:00:00.000Z",
-    },
-  ];
-
   const handleExportAdminReportCsv = () => {
     const headers = ["Chỉ Số Báo Cáo", "Giá Trị", "Đơn Vị", "Ghi Chú"];
     const rows = [
@@ -478,7 +419,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Media Upload State
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
-  const [uploadedAsset, setUploadedAsset] = useState<any | null>(null);
+  const [uploadedAsset, setUploadedAsset] = useState<UploadUrlResponse | null>(null);
 
   // Admin AI Chat State
   const [adminAiMessages, setAdminAiMessages] = useState<
@@ -494,7 +435,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isAdminAiTyping, setIsAdminAiTyping] = useState(false);
 
   // Load Initial Data from Live Backend
-  const loadDashboardData = async () => {
+  const loadDashboardData = useCallback(async () => {
     setIsLoading(true);
     try {
       const [ovData, usersData, logsData, rlStats] = await Promise.all([
@@ -510,18 +451,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (logsData && logsData.length > 0) {
         setAuditLogs(logsData);
       } else {
-        setAuditLogs(INITIAL_AUDIT_LOGS);
+        setAuditLogs([]);
       }
     } catch (e) {
       console.error("Lỗi tải dữ liệu admin:", e);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [roleFilter, searchQuery]);
 
   useEffect(() => {
     loadDashboardData();
-  }, [roleFilter]);
+  }, [loadDashboardData]);
 
   // S3 Presigned URL Upload Simulation (Mục 8.2 & 7 trong PDF)
   const handleSimulatePresignedUpload = async () => {
@@ -568,8 +509,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setUserList((prev) => prev.map((u) => (u.id === userId ? updated : u)));
       const freshLogs = await api.getAdminAuditLogs();
       if (freshLogs.length > 0) setAuditLogs(freshLogs);
-    } catch (err: any) {
-      alert("Không thể thay đổi trạng thái: " + err.message);
+    } catch (err: unknown) {
+      alert("Không thể thay đổi trạng thái: " + getErrorMessage(err, "Lỗi không xác định"));
     }
   };
 
@@ -814,7 +755,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               return (
                 <button
                   key={tab.key}
-                  onClick={() => setActiveTab(tab.key as any)}
+                  onClick={() => setActiveTab(tab.key as AdminTabType)}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition cursor-pointer ${
                     isActive
                       ? "bg-[#0B2147] text-white shadow-sm"
@@ -1596,13 +1537,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <tr key={u.id} className="hover:bg-slate-50/80 transition">
                         <td className="p-3 font-bold text-slate-900">
                           <div className="flex items-center gap-2">
-                            <img
+                            <Image
                               src={
                                 u.avatarUrl ||
                                 `https://api.dicebear.com/7.x/avataaars/svg?seed=${u.username}`
                               }
                               alt=""
                               className="w-7 h-7 rounded-full bg-slate-100"
+                              width={96}
+                              height={96}
+                              unoptimized
                             />
                             <span>{u.fullName}</span>
                           </div>
@@ -1815,7 +1759,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ].map((cat) => (
                 <button
                   key={cat.key}
-                  onClick={() => setAuditCategoryFilter(cat.key as any)}
+                  onClick={() => setAuditCategoryFilter(cat.key as typeof auditCategoryFilter)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     auditCategoryFilter === cat.key
                       ? "bg-[#1865F2] text-white shadow-2xs"
@@ -1923,10 +1867,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="p-3.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <img
+                            <Image
                               src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${log.userId || "admin"}`}
                               alt=""
                               className="w-6 h-6 rounded-full bg-slate-100 shrink-0"
+                              width={96}
+                              height={96}
+                              unoptimized
                             />
                             <div>
                               <p className="font-bold text-slate-900 dark:text-slate-100 text-[11px]">
@@ -2124,7 +2071,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => handleSendAdminAi(q)}
                   className="px-3 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 transition cursor-pointer text-left"
                 >
-                  "{q}"
+                  &quot;{q}&quot;
                 </button>
               ))}
             </div>
@@ -2262,8 +2209,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     return (
                       <tr>
                         <td colSpan={6} className="p-8 text-center text-slate-400">
-                          Chưa có bài giảng nào trong {selectedCurriculumGrade}. Hãy bấm "Thêm Bài
-                          Giảng Mới" để tạo bài học.
+                          Chưa có bài giảng nào trong {selectedCurriculumGrade}. Hãy bấm &quot;Thêm
+                          Bài Giảng Mới&quot; để tạo bài học.
                         </td>
                       </tr>
                     );
@@ -2587,10 +2534,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 <tr>
                   <td className="p-3 font-bold text-slate-900 flex items-center gap-2">
-                    <img
+                    <Image
                       src="https://api.dicebear.com/7.x/avataaars/svg?seed=an"
                       alt=""
                       className="w-6 h-6 rounded-full"
+                      width={96}
+                      height={96}
+                      unoptimized
                     />
                     <span>Trần Văn An</span>
                   </td>
@@ -2612,10 +2562,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </tr>
                 <tr>
                   <td className="p-3 font-bold text-slate-900 flex items-center gap-2">
-                    <img
+                    <Image
                       src="https://api.dicebear.com/7.x/avataaars/svg?seed=hocsinh1"
                       alt=""
                       className="w-6 h-6 rounded-full"
+                      width={96}
+                      height={96}
+                      unoptimized
                     />
                     <span>Nguyen Van A</span>
                   </td>
@@ -2637,10 +2590,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </tr>
                 <tr>
                   <td className="p-3 font-bold text-slate-900 flex items-center gap-2">
-                    <img
+                    <Image
                       src="https://api.dicebear.com/7.x/avataaars/svg?seed=ngoc"
                       alt=""
                       className="w-6 h-6 rounded-full"
+                      width={96}
+                      height={96}
+                      unoptimized
                     />
                     <span>Lê Bảo Ngọc</span>
                   </td>
@@ -2688,10 +2644,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="flex items-center gap-2 bg-purple-50 p-2.5 rounded-xl border border-purple-100">
-              <img
+              <Image
                 src="https://api.dicebear.com/7.x/avataaars/svg?seed=an"
                 alt=""
                 className="w-8 h-8 rounded-full border border-purple-300"
+                width={96}
+                height={96}
+                unoptimized
               />
               <div>
                 <p className="font-bold text-purple-900">Học sinh: Trần Văn An</p>
@@ -3732,11 +3691,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Terminal log output */}
             <div className="p-4 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-xl space-y-1.5 max-h-56 overflow-y-auto border border-slate-800">
               <p className="text-slate-500">
-                // Bắt đầu phiên kiểm định khôi phục tự động định kỳ...
+                {"// Bắt đầu phiên kiểm định khôi phục tự động định kỳ..."}
               </p>
               {drDrillLogs.length === 0 ? (
                 <p className="text-slate-400 italic">
-                  Nhấn "Chạy Diễn Tập Khôi Phục" ở trên để khởi động bài test nạp snapshot.
+                  Nhấn &quot;Chạy Diễn Tập Khôi Phục&quot; ở trên để khởi động bài test nạp
+                  snapshot.
                 </p>
               ) : (
                 drDrillLogs.map((log, idx) => (

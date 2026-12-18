@@ -1,10 +1,12 @@
 # TÀI LIỆU KIẾN TRÚC HỆ THỐNG WEBSITE GIÁO DỤC TRỰC TUYẾN K–12 DMKLAB
-## (Phiên bản cập nhật mới nhất — DMKLab Education Platform)
+## (DMKLab Education Platform)
+
+> Sơ đồ diagrams.net có thể chỉnh sửa: [docs/DMKLab-System-Architecture.drawio](docs/DMKLab-System-Architecture.drawio). Sơ đồ này phản ánh các dịch vụ trong `docker-compose.yml`; phần mô tả chi tiết bên dưới có thể gồm định hướng chưa được triển khai.
 
 > **Dự án**: Nền Tảng Giáo Dục Trực Tuyến K–12 (Lớp 1 đến Lớp 12)  
 > **Thương hiệu**: DMKLab Education  
 > **Mô hình kiến trúc**: Modular Monolith tách biệt Client-Server + Dual-ORM Support (Spring Data JPA & Prisma ORM)  
-> **Ngày cập nhật**: Tháng 10/2026  
+> **Ngày cập nhật sơ đồ**: Tháng 11/2026  
 
 ---
 
@@ -144,7 +146,7 @@ Dự án áp dụng mô hình **Dual-ORM chuyên nghiệp**:
 2. **Prisma ORM (High-Performance Client & Next.js Server Side)**:
    * Tọa lạc tại `education-frontend/prisma/schema.prisma`.
    * Sử dụng lệnh `npx prisma db pull` để tự động đọc toàn bộ cấu trúc bảng từ PostgreSQL `learning_db`.
-   * Cung cấp **Singleton Client** [prisma.ts](file:///c:/DMKlab-Project/education-frontend/src/lib/prisma.ts) với Typescript Type-Safety tuyệt đối cho Next.js Server Actions và Route Handlers (ví dụ: `/api/prisma-test`).
+   * Cung cấp **Singleton Client** `education-frontend/src/lib/prisma.ts` cho truy vấn phía máy chủ. Endpoint kiểm tra Prisma công khai đã được gỡ bỏ.
 
 ---
 
@@ -421,14 +423,12 @@ npm run dev
 ```
 * Trang chủ ứng dụng: `http://localhost:3000`
 * Bảng điều khiển đa vai trò: `http://localhost:3000/dashboard`
-* Endpoint kiểm tra Prisma: `http://localhost:3000/api/prisma-test`
 
 ### Danh sách tài khoản thử nghiệm có sẵn
-Mật khẩu chung cho tất cả tài khoản mẫu là: `password123`
+Các tài khoản seed còn dùng mật khẩu mẫu đã bị vô hiệu hóa tại migration V5. Xem hướng dẫn tạo tài khoản quản trị thật trong `WALKTHROUGH.md`.
 
 | Tên đăng nhập | Vai trò | Tên hiển thị | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | **`admin`** | `ADMIN` | Quản Trị Viên Hệ Thống | Toàn quyền quản trị, kiểm toán, cấp URL S3 |
 | **`teacher_mai`** | `TEACHER` | Cô Nguyễn Thị Mai | Quản lý lớp 5A1, tạo bài giảng, phân công |
 | **`student_an`** | `STUDENT` | Trần Văn An | 2,500 điểm năng lượng, chuỗi học 7 ngày |
-| **`hocsinh1`** | `STUDENT` | Nguyen Van A | 1,500 điểm năng lượng |
