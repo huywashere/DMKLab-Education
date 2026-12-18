@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { BookOpen, ChevronLeft, ChevronRight, ExternalLink, FileText, Search } from "lucide-react";
 import library from "@/data/document-library.json";
 
@@ -41,9 +42,9 @@ export default function DocumentsPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <a href="/" className="font-bold text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">DMKLab Education</a>
+          <Link href="/" className="font-bold text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">DMKLab Education</Link>
           <nav className="flex items-center gap-4 text-sm font-medium">
-            <a href="/books" className="text-slate-600 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">Tủ sách K-12</a>
+            <Link href="/books" className="text-slate-600 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500">Tủ sách K-12</Link>
             <span aria-current="page" className="text-blue-700">Tài liệu PDF</span>
           </nav>
         </div>

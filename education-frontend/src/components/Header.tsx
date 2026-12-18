@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { User, UserRole, Grade } from "@/types";
 import {
   Search,
@@ -485,12 +486,12 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
 
               {/* 5. Tài nguyên (Dropdown) */}
-              <a
+              <Link
                 href="/documents"
                 className="px-3 py-1.5 rounded-lg text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50 focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {lang === "en" ? "Documents" : "Tài liệu PDF"}
-              </a>
+              </Link>
 
               {/* 6. Tài nguyên (Dropdown) */}
               <div className="relative">
@@ -1233,12 +1234,12 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                 </button>
 
-                <a
+                <Link
                   href="/documents"
                   className="block w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Thư viện tài liệu PDF
-                </a>
+                </Link>
 
                 <button
                   onClick={() => {
