@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Void>> handleRuntimeException(RuntimeException ex) {
-        log.error("RuntimeException: {}", ex.getMessage());
+        log.error("RuntimeException: {}", ex.getMessage(), ex);
         return ResponseEntity.badRequest().body(ApiResponse.error(ex.getMessage()));
     }
 

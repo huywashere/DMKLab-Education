@@ -34,7 +34,6 @@ import {
 
 import React, { useState, useEffect } from "react";
 import { User, MediaAsset } from "@/types";
-import { MOCK_MEDIA_ASSETS } from "@/lib/mock-data";
 import {
   api,
   AdminOverviewReport,
@@ -403,116 +402,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setSecurityScanCompleted(true);
   };
 
-  const INITIAL_AUDIT_LOGS: BackendAuditLog[] = [
-    {
-      id: "aud-001",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "DISABLE_USER",
-      resourceType: "USER",
-      resourceId: "hocsinh2",
-      details: "Vô hiệu hóa tài khoản học sinh vi phạm quy chế bảo mật phòng thi",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-17T07:45:00.000Z",
-    },
-    {
-      id: "aud-002",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "UPDATE_USER_ROLE",
-      resourceType: "USER",
-      resourceId: "teacher1",
-      details: "Nâng cấp quyền tài khoản từ TEACHER sang ADMIN tổ bộ môn Toán K-12",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-17T06:30:00.000Z",
-    },
-    {
-      id: "aud-003",
-      userId: "22222222-2222-2222-2222-222222222222",
-      action: "DELETE_LESSON",
-      resourceType: "LESSON",
-      resourceId: "l-old-09",
-      details: "Xóa bài giảng video cũ không đạt chuẩn 1080p HLS: 'Ôn tập phân số lớp 4'",
-      ipAddress: "14.241.12.88",
-      createdAt: "2026-10-17T03:15:00.000Z",
-    },
-    {
-      id: "aud-004",
-      userId: "22222222-2222-2222-2222-222222222222",
-      action: "PUBLISH_LESSON",
-      resourceType: "LESSON",
-      resourceId: "l-01",
-      details: "Phê duyệt và xuất bản bài giảng mới: 'Khái niệm Phân số và Các tính chất cơ bản'",
-      ipAddress: "14.241.12.88",
-      createdAt: "2026-10-16T18:00:00.000Z",
-    },
-    {
-      id: "aud-005",
-      userId: "11111111-1111-1111-1111-111111111111",
-      action: "REQUEST_UPLOAD_URL",
-      resourceType: "MEDIA_ASSET",
-      resourceId: "videos/k12/toan5_phan_so.mp4",
-      details: "Cấp Presigned S3 Upload URL có thời hạn 3600s cho video bài giảng 50MB",
-      ipAddress: "192.168.1.105",
-      createdAt: "2026-10-16T10:00:00.000Z",
-    },
-  ];
-
   const handleExportAdminReportCsv = () => {
-    const headers = ["Chỉ Số Báo Cáo", "Giá Trị", "Đơn Vị", "Ghi Chú"];
+    if (!overview) return;
     const rows = [
-      [
-        "Tổng người dùng hệ thống",
-        overview ? overview.totalUsers : 4,
-        "Tài khoản",
-        "Hệ thống PostgreSQL 17",
-      ],
-      ["Số học sinh K-12", overview ? overview.totalStudents : 2, "Học sinh", "Khối 1 - 12"],
-      ["Số giáo viên", overview ? overview.totalTeachers : 1, "Giáo viên", "Phụ trách chuyên môn"],
-      ["Số bài học K-12", overview ? overview.totalLessons : 5, "Bài học", "Adaptive Bitrate HLS"],
-      [
-        "Số bài trắc nghiệm đã làm",
-        overview ? overview.totalQuizzesCompleted : 4,
-        "Lượt thi",
-        "Tỷ lệ đỗ 92%",
-      ],
-      [
-        "Tổng điểm năng lượng",
-        overview ? overview.totalEnergyPoints : 27550,
-        "Điểm (pts)",
-        "Tích lũy toàn hệ thống",
-      ],
-      [
-        "Chi phí OpenAI AI Tutor",
-        overview ? overview.aiMonthlyCostUsd : 14.2,
-        "USD",
-        "Hạn mức tháng $50.00",
-      ],
-      ["Tokens OpenAI đã tiêu thụ", "342,850", "Tokens", "Gia sư AI Socratic"],
-      ["Tỷ lệ hoàn thành Tiểu học (Lớp 1-5)", "88.5%", "%", "Khối năng nổ nhất"],
-      ["Tỷ lệ hoàn thành THCS (Lớp 6-9)", "82.0%", "%", "Đạt chuẩn"],
-      ["Tỷ lệ hoàn thành THPT (Lớp 10-12)", "76.5%", "%", "Đạt chuẩn"],
-      [
-        "Tỉ lệ CDN Cache Hit",
-        overview ? `${overview.cdnCacheHitRate}%` : "96.8%",
-        "%",
-        "Tối ưu băng thông",
-      ],
+      ["Chỉ số", "Giá trị"],
+      ["Tổng người dùng", String(overview.totalUsers)],
+      ["Học sinh", String(overview.totalStudents)],
+      ["Giáo viên", String(overview.totalTeachers)],
+      ["Bài học đã xuất bản", String(overview.totalLessons)],
+      ["Bài kiểm tra hoàn thành", String(overview.totalQuizzesCompleted)],
+      ["Tổng điểm năng lượng", String(overview.totalEnergyPoints)],
     ];
-    const csvContent =
-      "\uFEFF" +
-      [headers.join(","), ...rows.map((r) => r.map((c) => `"${c}"`).join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
+    const csv = "\uFEFF" + rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `DMKLab_Admin_Report_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
+    link.href = url;
+    link.download = `DMKLab_Admin_Report_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
-    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
-
   // Content Management (Curriculum) States (Mục 5 PDF)
   const [managedLessons, setManagedLessons] = useState([
     {
@@ -595,13 +503,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       ]);
 
       if (ovData) setOverview(ovData);
-      if (usersData && usersData.length > 0) setUserList(usersData);
+      setUserList(usersData);
       if (rlStats) setRateLimitBackendStats(rlStats);
-      if (logsData && logsData.length > 0) {
-        setAuditLogs(logsData);
-      } else {
-        setAuditLogs(INITIAL_AUDIT_LOGS);
-      }
+      setAuditLogs(logsData);
     } catch (e) {
       console.error("Lỗi tải dữ liệu admin:", e);
     } finally {
@@ -1005,13 +909,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div>
                 <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                  ${overview ? overview.aiMonthlyCostUsd.toFixed(2) : "14.20"}{" "}
+                  ${overview?.aiMonthlyCostUsd?.toFixed(2) ?? "—"}{" "}
                   <span className="text-sm font-semibold text-slate-400">
-                    / ${overview ? overview.aiMonthlyQuotaUsd.toFixed(2) : "50.00"}
+                    / ${overview?.aiMonthlyQuotaUsd?.toFixed(2) ?? "—"}
                   </span>
                 </p>
                 <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
-                  28.4% ngân sách tháng (Dưới hạn mức)
+                  Chưa kết nối nguồn số liệu chi phí AI
                 </div>
               </div>
             </div>
@@ -1026,10 +930,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
               <div>
                 <p className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
-                  Ổn định (99.98%)
+                  Trạng thái dịch vụ
                 </p>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold space-y-0.5 mt-1">
-                  <div>{overview ? overview.postgresStatus : "HikariCP Active · PostgreSQL 17"}</div>
+                  <div>{overview ? overview.postgresStatus : "Chưa có dữ liệu"}</div>
                   <div className="text-emerald-600 dark:text-emerald-400 font-bold">
                     {overview?.redisStatus || "ACTIVE (In-Memory Fallback Mode)"}
                   </div>
@@ -1069,7 +973,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
                 <p className="text-2xl font-black text-blue-950 dark:text-white">
-                  {overview ? overview.totalStudents : 2}{" "}
+                  {overview?.totalStudents ?? "Chưa có dữ liệu"}{" "}
                   <span className="text-xs font-semibold text-slate-500">em</span>
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
@@ -1086,7 +990,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                 </div>
                 <p className="text-2xl font-black text-emerald-950 dark:text-white">
-                  {overview ? overview.totalTeachers : 1}{" "}
+                  {overview?.totalTeachers ?? "Chưa có dữ liệu"}{" "}
                   <span className="text-xs font-semibold text-slate-500">thầy/cô</span>
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium">
@@ -1325,7 +1229,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
               </div>
               <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-full border border-amber-200 dark:border-amber-800 self-start sm:self-auto">
-                28.4% Ngân Sách Tháng ($14.20 / $50.00)
+                Chưa có dữ liệu ngân sách AI
               </span>
             </div>
 
@@ -1333,7 +1237,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700 space-y-1">
                 <p className="text-slate-500 dark:text-slate-400 font-semibold">Chi phí tiêu thụ tháng</p>
                 <p className="text-xl font-black text-slate-900 dark:text-slate-100">
-                  ${overview ? overview.aiMonthlyCostUsd.toFixed(2) : "14.20"}
+                  ${overview?.aiMonthlyCostUsd?.toFixed(2) ?? "—"}
                 </p>
                 <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Hạn mức trần: $50.00/tháng</p>
               </div>
@@ -1403,13 +1307,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Flyway Migration:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {overview ? overview.flywayStatus : "V3 (Áp dụng đầy đủ)"}
+                    {overview ? overview.flywayStatus : "Chưa có dữ liệu"}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Tổng Điểm Năng Lượng:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {overview ? `${overview.totalEnergyPoints.toLocaleString()} pts` : "27,550 pts"}
+                    {overview ? `${overview.totalEnergyPoints.toLocaleString()} pts` : "Chưa có dữ liệu"}
                   </span>
                 </div>
               </div>
@@ -1422,7 +1326,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Tỉ lệ CDN Cache Hit:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {overview ? `${overview.cdnCacheHitRate}%` : "96.8%"}
+                    {overview?.cdnCacheHitRate != null ? `${overview.cdnCacheHitRate}%` : "Chưa có dữ liệu"}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-500 dark:text-slate-400">
@@ -1439,368 +1343,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* 2. Tab Quản Lý Media & Video */}
       {activeTab === "media" && (
-        <div className="space-y-6">
-          {/* Cloudflare R2 Overview & Integration Status */}
-          <div className="bg-white dark:bg-[#0B1528] rounded-2xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80 pb-4">
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/15 to-orange-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-500 shadow-xs">
-                  <PiCloudCheckDuotone className="w-7 h-7" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 uppercase tracking-wider border border-amber-200 dark:border-amber-800">
-                      Cloudflare R2 Object Storage
-                    </span>
-                    <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
-                      0đ Phí Băng Thông Egress
-                    </span>
-                  </div>
-                  <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-1">
-                    Hạ Tầng Video HLS & Lưu Trữ Đám Mây Cloudflare R2
-                  </h2>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 self-start sm:self-auto">
-                <a
-                  href="https://dash.cloudflare.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition border border-slate-200 dark:border-slate-700 shadow-2xs"
-                >
-                  <PiGlobeDuotone className="w-4 h-4 text-amber-500" />
-                  <span>Cloudflare Dashboard ↗</span>
-                </a>
-              </div>
-            </div>
-
-            {/* 4 Infrastructure Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">Nhà Cung Cấp</span>
-                <p className="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <PiCloudCheckDuotone className="w-4.5 h-4.5 text-amber-500" />
-                  Cloudflare R2
-                </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Chuẩn AWS S3 SigV4 API</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-800/60 space-y-1.5">
-                <span className="text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">Băng Thông Tải Ra (Egress)</span>
-                <p className="text-base font-black text-emerald-800 dark:text-emerald-300">
-                  0đ Miễn Phí 100%
-                </p>
-                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Tiết kiệm 100% chi phí video streaming</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">Bucket Đích</span>
-                <p className="text-base font-black text-slate-900 dark:text-white font-mono truncate">
-                  dmklab-education-media
-                </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">videos/k12 & assets</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/90 dark:border-blue-900/50 space-y-1.5">
-                <span className="text-blue-700 dark:text-blue-400 font-bold text-[11px]">Kiến Trúc Tải Lên</span>
-                <p className="text-base font-black text-blue-900 dark:text-blue-300">
-                  Presigned S3 Direct
-                </p>
-                <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Browser tải thẳng, 0 nghẽn CPU server</p>
-              </div>
-            </div>
-
-            {/* Quick-Connect Instructions */}
-            <div className="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/50 text-xs space-y-2">
-              <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
-                <PiLightningDuotone className="w-4 h-4 text-amber-500" />
-                <span>Hướng dẫn kích hoạt Cloudflare R2 Live trong 2 phút:</span>
-              </div>
-              <ol className="list-decimal list-inside space-y-1 text-slate-700 dark:text-slate-300 pl-1 text-[11px] leading-relaxed">
-                <li>Vào <strong>Cloudflare Dashboard</strong> → <strong>R2</strong> → Tạo Bucket tên <code>dmklab-education-media</code>.</li>
-                <li>Vào <strong>Manage R2 API Tokens</strong> → Tạo Token mới với quyền <strong>Object Read & Write</strong>.</li>
-                <li>Dán 3 khóa: <code>R2_ACCOUNT_ID</code>, <code>R2_ACCESS_KEY_ID</code>, <code>R2_SECRET_ACCESS_KEY</code> vào file <code>.env</code> (Hệ thống đã tạo sẵn file <code>.env</code> ở thư mục gốc!).</li>
-              </ol>
-            </div>
-          </div>
-
-          {/* Direct Presigned URL Upload Tester */}
-          <div className="bg-white dark:bg-[#0B1528] rounded-2xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <PiUploadSimpleDuotone className="w-5 h-5 text-emerald-500" />
-                  Thử Nghiệm Tải Lên Video Bài Giảng Trực Tiếp qua Presigned URL
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Trình duyệt gọi Spring Boot backend lấy chữ ký SigV4, sau đó đẩy thẳng video lên Cloudflare R2 Edge với tốc độ tối đa.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-8 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-2xl text-center space-y-3 bg-slate-50/50 dark:bg-slate-800/20 transition">
-              <PiVideoCameraDuotone className="w-12 h-12 text-slate-400 dark:text-slate-500 mx-auto" />
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                  Video Bài Giảng Chuẩn K–12 (.mp4, .mkv, .mov)
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Dung lượng tối đa: 2 GB · Hỗ trợ mã hóa HLS Adaptive Bitrate (480p, 720p, 1080p)
-                </p>
-              </div>
-
-              {uploadProgress !== null ? (
-                <div className="max-w-md mx-auto space-y-2 pt-2">
-                  <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
-                    />
-                  </div>
-                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{uploadStatus}</p>
-                  {uploadedAsset && (
-                    <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl text-left text-[11px] font-mono text-slate-700 dark:text-slate-300 space-y-1.5 border border-emerald-200 dark:border-emerald-800/60">
-                      <p className="truncate">
-                        <span className="font-bold text-emerald-800 dark:text-emerald-300">Storage Key:</span> {uploadedAsset.storageKey}
-                      </p>
-                      <p className="truncate">
-                        <span className="font-bold text-emerald-800 dark:text-emerald-300">HLS Streaming URL:</span>{" "}
-                        <a href={uploadedAsset.hlsStreamingUrl} target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline">
-                          {uploadedAsset.hlsStreamingUrl}
-                        </a>
-                      </p>
-                      <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
-                        ✓ Đã cấp URL SigV4 từ Cloudflare R2 Storage Service
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  onClick={handleSimulatePresignedUpload}
-                  className="px-6 py-2.5 rounded-xl bg-[#1865F2] hover:bg-[#1557D0] active:scale-95 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer mt-2"
-                >
-                  Yêu Cầu Presigned URL Cloudflare R2 & Tải Thử Nghiệm (125 MB)
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Media Assets Table */}
-          <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
-              <span>Danh Sách Video Bài Giảng Đã Lưu Trữ Trên R2 & Trạng Thái Transcoding</span>
-              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{MOCK_MEDIA_ASSETS.length} tài nguyên</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700/80">
-                  <tr>
-                    <th className="p-3.5">Tên File Gốc</th>
-                    <th className="p-3.5">Storage Key (R2/S3)</th>
-                    <th className="p-3.5">Dung Lượng</th>
-                    <th className="p-3.5">Trạng Thái</th>
-                    <th className="p-3.5">CDN HLS Endpoint</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                  {MOCK_MEDIA_ASSETS.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                      <td className="p-3.5 font-bold text-slate-900 dark:text-slate-100">{m.originalFilename}</td>
-                      <td className="p-3.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">{m.storageKey}</td>
-                      <td className="p-3.5 font-semibold">{Math.round(m.fileSizeBytes / (1024 * 1024))} MB</td>
-                      <td className="p-3.5">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            m.status === "READY"
-                              ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-                              : m.status === "TRANSCODING"
-                                ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 animate-pulse"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          {m.status === "READY" ? "Sẵn Sàng (Ready)" : "Đang chuyển mã HLS..."}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-mono text-[11px] text-blue-600 dark:text-blue-400 truncate max-w-xs">
-                        {m.hlsUrl || "Chờ xử lý..."}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Tối ưu nội dung: CDN Edge Caching, WebP/AVIF & Multi-bitrate HLS */}
-          <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <PiLightningDuotone className="w-4 h-4 text-amber-500" />
-                  Mạng Phân Phối Toàn Cầu: Cloudflare Edge Caching, Nén Ảnh WebP & HLS Multi-bitrate
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Tăng tốc truyền tải nội dung học tập K-12 toàn quốc, giảm tải máy chủ và tiết kiệm băng thông.
-                </p>
-              </div>
-              <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 self-start sm:self-auto">
-                Tỷ lệ Cache Hit: 96.8%
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">Mạng Phân Phối CDN</span>
-                <p className="text-lg font-black text-slate-900 dark:text-white">Cloudflare Edge</p>
-                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">12 PoPs phủ sóng tại VN</p>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-700">
-                  Tiết kiệm băng thông origin: <strong className="text-slate-700 dark:text-slate-300">1.8 TB/tháng</strong>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">Tối Ưu Ảnh Next-Gen</span>
-                <p className="text-lg font-black text-blue-600 dark:text-blue-400">WebP & AVIF</p>
-                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">-78% Dung lượng ảnh</p>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-700">
-                  Next.js Image Loader & responsive srcset
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">HLS Adaptive Bitrate</span>
-                <p className="text-lg font-black text-purple-600 dark:text-purple-400">4 Độ Phân Giải</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">1080p, 720p, 480p, 360p</p>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-700">
-                  Tự điều chỉnh mượt mà theo sóng 4G/Wifi
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                <span className="text-slate-400 font-bold text-[11px]">Kiểm Soát Caching & Lazy</span>
-                <p className="text-lg font-black text-amber-600 dark:text-amber-400">SWR + Redis TTL</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Cache-Control SWR 86400s</p>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-700">
-                  Lazy-loading video Plyr & component nặng
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quản lý bộ đệm Cache phân tán (Redis 7 & L1 In-Memory) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                  <Database className="w-4 h-4 text-emerald-600" />
-                  Hạ Tầng Bộ Nhớ Đệm Phân Tán (Redis 7 Multi-Level Caching)
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Cache đa cấp độ với TTL chuyên biệt theo tính chất dữ liệu K-12, giảm tải 95% truy
-                  vấn database và tăng tốc độ tải trang &lt; 20ms.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleClearCache("all")}
-                  disabled={isClearingCache}
-                  className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isClearingCache ? "animate-spin" : ""}`} />
-                  <span>{isClearingCache ? "Đang xóa..." : "Xóa Toàn Bộ Cache (Flush All)"}</span>
-                </button>
-              </div>
-            </div>
-
-            {cacheClearFeedback && (
-              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium text-xs flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{cacheClearFeedback}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between text-slate-400 font-bold text-[10px]">
-                  <span>KHỐI LỚP (GRADES)</span>
-                  <span className="text-emerald-600 font-bold">TTL 24h</span>
-                </div>
-                <p className="font-bold text-slate-800">12 Khối Lớp K-12</p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                  <span className="text-[10px] text-slate-500">Namespace: grades</span>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("grades")}
-                    className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
-                  >
-                    Xóa cache
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between text-slate-400 font-bold text-[10px]">
-                  <span>MÔN HỌC (SUBJECTS)</span>
-                  <span className="text-emerald-600 font-bold">TTL 12h</span>
-                </div>
-                <p className="font-bold text-slate-800">Toán, KHTN, Tin học...</p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                  <span className="text-[10px] text-slate-500">Namespace: subjects</span>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("subjects")}
-                    className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
-                  >
-                    Xóa cache
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between text-slate-400 font-bold text-[10px]">
-                  <span>BÀI HỌC & QUIZ</span>
-                  <span className="text-emerald-600 font-bold">TTL 2h</span>
-                </div>
-                <p className="font-bold text-slate-800">Video HLS, Bài giảng, Quiz</p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                  <span className="text-[10px] text-slate-500">Namespace: lessons</span>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("lessons_by_subject")}
-                    className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
-                  >
-                    Xóa cache
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between text-slate-400 font-bold text-[10px]">
-                  <span>BÁO CÁO KPI (ADMIN)</span>
-                  <span className="text-emerald-600 font-bold">TTL 60s</span>
-                </div>
-                <p className="font-bold text-slate-800">Tổng hợp KPI & Memory</p>
-                <div className="flex items-center justify-between pt-1 border-t border-slate-200">
-                  <span className="text-[10px] text-slate-500">Namespace: admin_overview</span>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("admin_overview")}
-                    className="text-[10px] text-blue-600 hover:underline font-bold cursor-pointer"
-                  >
-                    Xóa cache
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
+          <h2 className="text-xl font-bold">Lưu trữ media chưa kết nối</h2>
+          <p className="mt-2">Tài khoản Cloudflare R2 chưa được kích hoạt. Chưa có danh sách video hay trạng thái chuyển mã thật để hiển thị.</p>
+        </section>
       )}
 
-      {/* 3. Tab Người Dùng & Phân Quyền (RBAC) */}
       {activeTab === "rbac" && (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm space-y-4 p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -3786,7 +3334,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       OpenAI API Gateway Latency
                     </p>
                     <p className="text-[11px] text-slate-500">
-                      Uptime: 99.98% · Rate limit: 200 RPM ok
+                      Chưa có số liệu uptime và rate limit
                     </p>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">

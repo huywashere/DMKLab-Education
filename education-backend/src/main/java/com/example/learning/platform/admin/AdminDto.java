@@ -22,11 +22,11 @@ public class AdminDto {
         private long totalLessons;
         private long totalQuizzesCompleted;
         private long totalEnergyPoints;
-        private long activeUsersToday;
-        private long storageUsedBytes;
-        private double cdnCacheHitRate;
-        private double aiMonthlyCostUsd;
-        private double aiMonthlyQuotaUsd;
+        private Long activeUsersToday;
+        private Long storageUsedBytes;
+        private Double cdnCacheHitRate;
+        private Double aiMonthlyCostUsd;
+        private Double aiMonthlyQuotaUsd;
         private long jvmMemoryUsedMb;
         private long jvmMemoryMaxMb;
         private String postgresStatus;

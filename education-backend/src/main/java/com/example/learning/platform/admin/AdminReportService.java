@@ -54,15 +54,15 @@ public class AdminReportService {
                 .totalLessons(totalLessons)
                 .totalQuizzesCompleted(totalQuizzesCompleted)
                 .totalEnergyPoints(totalEnergyPoints)
-                .activeUsersToday(Math.max(1, totalUsers))
-                .storageUsedBytes(52_428_800_000L) // 48.8 GB
-                .cdnCacheHitRate(96.8)
-                .aiMonthlyCostUsd(14.20)
-                .aiMonthlyQuotaUsd(50.00)
+                .activeUsersToday(null)
+                .storageUsedBytes(null)
+                .cdnCacheHitRate(null)
+                .aiMonthlyCostUsd(null)
+                .aiMonthlyQuotaUsd(null)
                 .jvmMemoryUsedMb(usedMemory)
                 .jvmMemoryMaxMb(maxMemory)
                 .postgresStatus("HEALTHY (HikariCP Active)")
-                .flywayStatus("APPLIED (V6__database_tuning_indexes)")
+                .flywayStatus("APPLIED (Flyway)")
                 .redisStatus(redisStatus)
                 .build();
     }

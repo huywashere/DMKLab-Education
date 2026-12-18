@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { User } from "@/types";
-import { MOCK_USERS } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { AdminDashboard, AdminTabType } from "@/features/admin/AdminDashboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
@@ -32,7 +31,12 @@ import {
 } from "react-icons/pi";
 
 export default function StandaloneAdminPortalPage() {
-  const [currentUser, setCurrentUser] = useState<User>(MOCK_USERS.admin);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTabType>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -42,28 +46,34 @@ export default function StandaloneAdminPortalPage() {
 
   useEffect(() => {
     const initAdmin = async () => {
-      const token = api.getToken();
-      if (!token) {
-        try {
-          const auth = await api.login("admin", "password123");
-          setCurrentUser(auth.user);
-          return;
-        } catch {
-          // Dev fallback when backend is offline
-        }
+      const profile = await api.getMyProfile();
+      if (profile && (profile.role === "ADMIN" || profile.role === "SUPER_ADMIN")) {
+        setCurrentUser(profile);
       }
-      try {
-        const profile = await api.getMyProfile();
-        if (profile) {
-          setCurrentUser(profile);
-        }
-      } catch {
-        setCurrentUser(MOCK_USERS.admin);
-      }
+      setCheckingAuth(false);
     };
 
     initAdmin();
   }, []);
+
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoginError("");
+    setLoggingIn(true);
+    try {
+      const auth = await api.login(username, password);
+      if (auth.user.role !== "ADMIN" && auth.user.role !== "SUPER_ADMIN") {
+        api.clearToken();
+        throw new Error("Tài khoản này không có quyền quản trị.");
+      }
+      setCurrentUser(auth.user);
+      setPassword("");
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : "Đăng nhập thất bại.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -175,6 +185,24 @@ export default function StandaloneAdminPortalPage() {
   const currentTabLabel =
     navMenuItems.flatMap((g) => g.items).find((item) => item.key === activeTab)?.label ||
     "Tổng Quan Hệ Thống";
+
+  if (checkingAuth) return <main className="grid min-h-screen place-items-center">Đang kiểm tra quyền quản trị...</main>;
+
+  if (!currentUser) return (
+    <main className="grid min-h-screen place-items-center bg-slate-100 px-4">
+      <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-lg">
+        <h1 className="text-2xl font-bold">Đăng nhập quản trị</h1>
+        <label className="block text-sm font-medium">Tên đăng nhập hoặc email
+          <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
+        </label>
+        <label className="block text-sm font-medium">Mật khẩu
+          <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
+        </label>
+        {loginError && <p role="alert" className="text-sm text-red-700">{loginError}</p>}
+        <button disabled={loggingIn} className="w-full rounded-lg bg-blue-700 p-2 font-semibold text-white disabled:opacity-50">{loggingIn ? "Đang đăng nhập..." : "Đăng nhập"}</button>
+      </form>
+    </main>
+  );
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#070D18] text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors">

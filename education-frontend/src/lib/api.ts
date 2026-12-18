@@ -119,11 +119,11 @@ export interface AdminOverviewReport {
   totalLessons: number;
   totalQuizzesCompleted: number;
   totalEnergyPoints: number;
-  activeUsersToday: number;
-  storageUsedBytes: number;
-  cdnCacheHitRate: number;
-  aiMonthlyCostUsd: number;
-  aiMonthlyQuotaUsd: number;
+  activeUsersToday: number | null;
+  storageUsedBytes: number | null;
+  cdnCacheHitRate: number | null;
+  aiMonthlyCostUsd: number | null;
+  aiMonthlyQuotaUsd: number | null;
   jvmMemoryUsedMb: number;
   jvmMemoryMaxMb: number;
   postgresStatus: string;
