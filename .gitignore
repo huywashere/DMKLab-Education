@@ -75,6 +75,7 @@ scratch/
 
 # Python
 reference-docs/
+cloudinary-document-parts/
 __pycache__/
 *.py[cod]
 *$py.class
