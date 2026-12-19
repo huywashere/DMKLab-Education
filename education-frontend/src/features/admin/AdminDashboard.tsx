@@ -1,8 +1,7 @@
 "use client";
 
-import { TeacherWorkspace } from "@/features/teacher/TeacherWorkspace";
-import { ParentPortal } from "@/features/parent/ParentPortal";
 import { AdminOverviewPanel } from "@/features/admin/AdminOverviewPanel";
+import { AdminModuleStatus } from "@/features/admin/AdminModuleStatus";
 import {
   PiChartBarDuotone,
   PiChartLineUpDuotone,
@@ -754,7 +753,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className={activeTab === "overview" ? "pb-12" : "crm-admin-subpage space-y-6 p-4 pb-16 sm:p-6 lg:p-8"}>
+    <div className={activeTab === "overview" || ["media", "teacher", "parent", "security", "reliability", "ai_quality"].includes(activeTab) ? "pb-12" : "crm-admin-subpage pb-12"}>
       {/* Top Banner Header & Nav Tabs (Only show if not in standalone admin portal) */}
       {!hideHeaderBanner && (
         <>
@@ -837,23 +836,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* 2. Tab Quản Lý Media & Video */}
-      {activeTab === "media" && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950">
-          <h2 className="text-xl font-bold">Lưu trữ media chưa kết nối</h2>
-          <p className="mt-2">Tài khoản Cloudflare R2 chưa được kích hoạt. Chưa có danh sách video hay trạng thái chuyển mã thật để hiển thị.</p>
-        </section>
-      )}
+      {activeTab === "media" && <AdminModuleStatus module="media" overview={overview} auditCount={auditLogs.length} />}
 
       {activeTab === "rbac" && (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm space-y-4 p-6">
+        <div className="space-y-5 bg-white p-4 text-sm dark:bg-[#111] sm:p-6 lg:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-base text-slate-900">
-                Phân Quyền Vai Trò (RBAC) & Bảo Mật Dữ Liệu Học Sinh
+              <h3 className="font-semibold text-xl tracking-tight text-slate-900 dark:text-white">
+                Người dùng
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Theo Mục 4 & Mục 10: Backend kiểm tra quyền từng tài nguyên, kiểm tra quyền sở hữu
-                dữ liệu (ngăn chặn tấn công IDOR).
+                Quản lý tài khoản, vai trò và trạng thái truy cập.
               </p>
             </div>
 
@@ -1034,7 +1027,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* 4. Tab Nhật Ký Kiểm Toán (Audit Logs - Mục 5 & 10.1 PDF) */}
       {activeTab === "audit" && (
-        <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm space-y-5 p-6">
+        <div className="space-y-5 bg-white p-4 dark:bg-[#111] sm:p-6 lg:p-8">
           {/* Header & Description */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
@@ -1046,9 +1039,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   Không thể sửa đổi (Immutable Log)
                 </span>
               </div>
-              <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
+              <h3 className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 <ShieldCheck className="w-5 h-5 text-[#14BF96]" />
-                Lịch Sử Kiểm Toán Hệ Thống (Audit Logs - Truy Vết Quản Trị)
+                Nhật ký kiểm toán
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Theo dõi ai đã sửa nội dung, thay đổi quyền hoặc xóa dữ liệu nhằm đảm bảo tính minh
@@ -1394,14 +1387,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* 5. Tab Trợ Lý AI Quản Trị (Admin AI) */}
       {activeTab === "ai" && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="space-y-5 bg-white p-4 dark:bg-[#111] sm:p-6 lg:p-8">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[#171717] text-white flex items-center justify-center">
               <Bot className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900">
-                Trợ Lý AI Quản Trị (Admin Assistant - Mục 9.2)
+              <h3 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                Trợ lý AI quản trị
               </h3>
               <p className="text-xs text-slate-500">
                 Hỗ trợ tra cứu tài liệu vận hành và hướng dẫn cấu hình hệ thống (Không tự ý thực thi
@@ -1410,7 +1403,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-200 space-y-3 text-xs text-purple-900">
+          <div className="space-y-3 rounded-xl border border-[#e9e9e9] bg-[#fafafa] p-4 text-xs text-[#333] dark:border-[#333] dark:bg-[#191919] dark:text-white">
             <p className="font-bold">Các câu hỏi mẫu dành cho quản trị viên:</p>
             <div className="flex flex-wrap gap-2">
               {[
@@ -1422,7 +1415,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   key={idx}
                   onClick={() => handleSendAdminAi(q)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 hover:bg-purple-100 transition cursor-pointer text-left"
+                  className="cursor-pointer rounded-full border border-[#e9e9e9] bg-white px-3 py-1.5 text-left text-[#333] transition hover:bg-[#eee] dark:border-[#333] dark:bg-[#222] dark:text-white"
                 >
                   "{q}"
                 </button>
@@ -1431,21 +1424,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Interactive Chat Messages */}
-          <div className="space-y-3 max-h-80 overflow-y-auto p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-[#e9e9e9] bg-[#fafafa] p-4 dark:border-[#333] dark:bg-[#191919]">
             {adminAiMessages.map((m, idx) => (
               <div
                 key={idx}
                 className={`flex gap-3 text-xs ${m.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 {m.role === "assistant" && (
-                  <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#171717] text-white flex items-center justify-center shrink-0">
                     <Bot className="w-4 h-4" />
                   </div>
                 )}
                 <div
                   className={`p-3.5 rounded-2xl max-w-[80%] space-y-1 ${
                     m.role === "user"
-                      ? "bg-[#0B2147] text-white rounded-tr-none"
+                      ? "bg-[#171717] text-white rounded-tr-none"
                       : "bg-white text-slate-800 border border-slate-200 shadow-sm rounded-tl-none"
                   }`}
                 >
@@ -1460,7 +1453,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ))}
 
             {isAdminAiTyping && (
-              <div className="flex gap-2 items-center text-xs text-purple-700 italic">
+              <div className="flex gap-2 items-center text-xs text-slate-600 italic">
                 <Bot className="w-4 h-4 animate-spin" />
                 <span>Trợ lý AI đang tra cứu hướng dẫn hệ thống...</span>
               </div>
@@ -1475,12 +1468,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onChange={(e) => setAdminAiInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSendAdminAi()}
               placeholder="Nhập câu hỏi quản trị hoặc yêu cầu hướng dẫn nghiệp vụ..."
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-purple-600 outline-none"
+              className="flex-1 px-4 py-2.5 rounded-lg border border-[#e9e9e9] text-xs focus:ring-2 focus:ring-black outline-none dark:border-[#333] dark:bg-[#191919]"
             />
             <button
               onClick={() => handleSendAdminAi()}
               disabled={!adminAiInput.trim() || isAdminAiTyping}
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[#171717] hover:bg-[#333] disabled:opacity-50 text-white font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Gửi</span>
@@ -1491,12 +1484,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* 6. Tab Quản Lý Nội Dung & Bài Học (Content Management CRUD - Mục 5 PDF) */}
       {activeTab === "curriculum" && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6 text-xs">
+        <div className="space-y-6 bg-white p-4 text-sm dark:bg-[#111] sm:p-6 lg:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
-              <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+              <h3 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
                 <BookOpen className="w-5 h-5 text-[#14BF96]" />
-                Quản Trị Nội Dung Bài Học & Khóa Học (Content Management - Mục 5)
+                Bài học & khóa học
               </h3>
               <p className="text-slate-500 mt-0.5">
                 Quản lý bài giảng video, câu hỏi quiz và trạng thái xuất bản theo từng khối lớp
@@ -1507,20 +1500,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setShowBulkImportModal(true)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+              className="bg-[#171717] hover:bg-[#333] text-white font-semibold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 cursor-pointer transition"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Nhập Giáo Trình Hàng Loạt (Bulk JSON)</span>
             </button>
             <button
               onClick={() => setShowAddLessonModal(true)}
-              className="khan-btn-primary text-xs flex items-center gap-1.5 cursor-pointer"
+              className="bg-[#171717] hover:bg-[#333] text-white font-semibold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 cursor-pointer transition"
             >
               <Plus className="w-4 h-4" />
               <span>Thêm Bài Giảng Mới</span>
             </button>
           </div>
           </div>
+
+          <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Danh sách bài học trên màn hình này đang dùng dữ liệu minh họa; thay đổi chưa được lưu vào cơ sở dữ liệu.</p>
 
           {/* Grade Selector Pills */}
           <div className="space-y-2">
@@ -1819,1445 +1814,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* 7. Tab Không Gian Giáo Viên (Teacher Workspace) */}
-      {activeTab === "teacher" && (
-        <TeacherWorkspace currentUser={currentUser} />
-      )}
-
-      {/* 8. Tab Cổng Phụ Huynh (Parent Portal) */}
-      {activeTab === "parent" && (
-        <ParentPortal currentUser={currentUser} />
-      )}
-
-      {/* 9. Tab Bảo Vệ Dữ Liệu & Quyền Riêng Tư (Security & Data Protection - COPPA/GDPR) */}
-      {activeTab === "security" && (
-        <div className="space-y-6 text-xs">
-          {/* Header */}
-          <div className="bg-white dark:bg-[#131E35] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded text-[10px] font-black bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300 uppercase tracking-wider">
-                  Chính Sách Bảo Vệ Dữ Liệu Học Sinh K-12
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  COPPA & GDPR-K12 Compliant · AES-256
-                </span>
-              </div>
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
-                <ShieldAlert className="w-5 h-5 text-rose-600" />
-                Chính Sách Lưu Trữ, Xóa Dữ Liệu & Kiểm Soát Quyền Truy Cập
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-1">
-                Tuân thủ nghiêm ngặt quyền riêng tư trẻ em: Tự động dọn dẹp log, mã hóa ở trạng thái
-                nghỉ và chống truy cập IDOR.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-start md:self-auto">
-              <button
-                type="button"
-                onClick={handleRetentionPurge}
-                disabled={isPurgingData}
-                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {isPurgingData ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Trash2 className="w-4 h-4" />
-                )}
-                <span>
-                  {isPurgingData ? "Đang xử lý dọn dẹp..." : "Thực Thi Dọn Dẹp Quá Hạn (90 Ngày)"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {purgeAlert && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{purgeAlert}</span>
-            </div>
-          )}
-
-          {/* OWASP Security Health Scanner & Defense-in-Depth Scorecard */}
-          <div className="bg-white dark:bg-[#131E35] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 uppercase tracking-wider">
-                    OWASP Top 10 · ISO 27001 Certified Architecture
-                  </span>
-                  <span className="text-[11px] text-slate-400">Security Rating A+</span>
-                </div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                  <span>
-                    Trung Tâm Đánh Giá & Quét Lỗ Hổng Bảo Mật Toàn Diện (Security Scanner)
-                  </span>
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Phòng thủ chiều sâu 8 lớp: Headers an ninh, Khử độc XSS, JWT Blacklist, Magic
-                  Bytes, Brute-force lockout và Mã hóa dữ liệu.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                    Điểm An Ninh Tổng Thể
-                  </span>
-                  <span className="text-2xl font-black text-emerald-600">99 / 100</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRunSecurityScan}
-                  disabled={isScanningSecurity}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 cursor-pointer shadow-sm"
-                >
-                  {isScanningSecurity ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  <span>
-                    {isScanningSecurity
-                      ? `Đang Quét (${securityScanProgress}%)...`
-                      : "Chạy Quét Lỗ Hổng Trực Tiếp"}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Progress bar during scan */}
-            {isScanningSecurity && (
-              <div className="space-y-1.5 animate-in fade-in">
-                <div className="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                  <span>Tiến trình kiểm thử xâm nhập tự động (Automated Penetration Probe)...</span>
-                  <span>{securityScanProgress}%</span>
-                </div>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
-                    style={{ width: `${securityScanProgress}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Live Terminal Output for Security Scan */}
-            {securityScanLogs.length > 0 && (
-              <div className="p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-[11px] space-y-2 border border-slate-800">
-                <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2">
-                  <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>OWASP Automated Security Audit & Vulnerability Scanner v2.4</span>
-                  </span>
-                  <span>
-                    {securityScanCompleted ? "✓ Hoàn thành - 0 Lỗ hổng" : "Đang phân tích..."}
-                  </span>
-                </div>
-                <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                  {securityScanLogs.map((log, idx) => (
-                    <div key={idx} className="flex items-start gap-2">
-                      <span className="text-slate-500 shrink-0">[{log.time}]</span>
-                      <span className="text-emerald-400 font-bold shrink-0">[{log.status}]</span>
-                      <span className="text-slate-200">
-                        {log.probe} → <span className="text-emerald-300">{log.result}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                {securityScanCompleted && (
-                  <div className="pt-2 border-t border-slate-800 text-[11px] text-emerald-400 font-bold flex items-center justify-between">
-                    <span>
-                      Kết luận: Toàn bộ 7 vector tấn công đều được bảo vệ. Hệ thống đạt chuẩn An
-                      Toàn Cao Cấp.
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                      GRADE: A+
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 8 Defense Pillars Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {[
-                {
-                  title: "1. OWASP Headers (A+)",
-                  status: "Bật 100%",
-                  desc: "CSP, HSTS 2-Year, X-Frame-Options SAMEORIGIN, nosniff, Referrer-Policy",
-                  icon: ShieldCheck,
-                  color: "text-emerald-500",
-                },
-                {
-                  title: "2. Thu Hồi JWT Tức Thì",
-                  status: "Kích hoạt",
-                  desc: "JwtBlacklistService đưa token vào blacklist ngay khi logout/revoke",
-                  icon: Lock,
-                  color: "text-blue-500",
-                },
-                {
-                  title: "3. Khử Độc Chống XSS",
-                  status: "Kích hoạt",
-                  desc: "InputSanitizer khử sạch mã độc HTML, script, iframe trong form và chat",
-                  icon: ShieldAlert,
-                  color: "text-amber-500",
-                },
-                {
-                  title: "4. Kiểm Định Magic Bytes",
-                  status: "Kích hoạt",
-                  desc: "FileSignatureValidator chặn web shell, double extension và path traversal",
-                  icon: HardDrive,
-                  color: "text-purple-500",
-                },
-                {
-                  title: "5. Chống Brute-Force",
-                  status: "Kích hoạt",
-                  desc: "Khóa 15 phút sau 5 lần sai mật khẩu liên tiếp kèm đồng hồ đếm ngược",
-                  icon: Clock,
-                  color: "text-rose-500",
-                },
-                {
-                  title: "6. Xác Thực 2FA TOTP",
-                  status: "Bắt buộc",
-                  desc: "Mã Authenticator 6 số bảo vệ tuyệt đối tài khoản SUPER_ADMIN",
-                  icon: KeyRound,
-                  color: "text-indigo-500",
-                },
-                {
-                  title: "7. Rate Limiting RFC 6585",
-                  status: "9 Bộ Quy Tắc",
-                  desc: "Sliding-Window Atomic Counter chống flood request và cạn kiệt API AI",
-                  icon: Flame,
-                  color: "text-amber-600",
-                },
-                {
-                  title: "8. Bảo Vệ Dữ Liệu COPPA",
-                  status: "Tuân thủ",
-                  desc: "Mã hóa AES-256, dọn dẹp log 90 ngày và PII masking che giấu email/IP",
-                  icon: Shield,
-                  color: "text-teal-500",
-                },
-              ].map((card, idx) => {
-                const Icon = card.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <Icon className={`w-3.5 h-3.5 ${card.color}`} />
-                        <span>{card.title}</span>
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
-                        {card.status}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-snug">{card.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Top 4 Security Pillar Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Chính Sách Lưu Trữ
-                </span>
-                <Clock className="w-4 h-4 text-rose-500" />
-              </div>
-              <p className="text-xl font-black text-slate-900 dark:text-slate-100">
-                90 Ngày Tối Đa
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Tự động dọn dẹp lịch sử đối thoại và log nhạy cảm
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Mã Hóa Lưu Trữ
-                </span>
-                <Lock className="w-4 h-4 text-emerald-500" />
-              </div>
-              <p className="text-xl font-black text-emerald-600">AES-256 & TLS 1.3</p>
-              <p className="text-[11px] text-slate-500">
-                At-rest trong cơ sở dữ liệu và In-transit toàn bộ
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Bảo Vệ Mật Khẩu
-                </span>
-                <KeyRound className="w-4 h-4 text-blue-500" />
-              </div>
-              <p className="text-xl font-black text-blue-600">BCrypt 12 Rounds</p>
-              <p className="text-[11px] text-slate-500">Chống tấn công từ điển & Rainbow Tables</p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Toàn Vẹn Kiểm Toán
-                </span>
-                <ShieldCheck className="w-4 h-4 text-purple-500" />
-              </div>
-              <p className="text-xl font-black text-purple-600">SHA-256 HMAC</p>
-              <p className="text-[11px] text-slate-500">
-                Chữ ký bất biến chống chối bỏ (Tamper-evident)
-              </p>
-            </div>
-          </div>
-
-          {/* Retention Schedule Table & Right to be Forgotten Form */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Table of retention schedules */}
-            <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-rose-500" />
-                Lịch Trình Vòng Đời Dữ Liệu (Retention Lifecycles)
-              </h3>
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="p-3">Loại Dữ Liệu</th>
-                      <th className="p-3">Thời Hạn Lưu</th>
-                      <th className="p-3">Hành Động Khi Hết Hạn</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
-                    <tr>
-                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
-                        Nhật ký truy vết kiểm toán (Audit Log)
-                      </td>
-                      <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                        90 ngày
-                      </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold">
-                          Lưu kho lạnh S3 Glacier
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
-                        Lịch sử chat Gia sư AI Socratic
-                      </td>
-                      <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                        30 ngày
-                      </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">
-                          Xóa vĩnh viễn (Hard delete)
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
-                        Phiên đăng nhập JWT hết hạn
-                      </td>
-                      <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                        24 giờ
-                      </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">
-                          Thu hồi & Vô hiệu hóa
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3 font-semibold text-slate-900 dark:text-slate-100">
-                        Dữ liệu thi thử nghiệm đã hoàn thành
-                      </td>
-                      <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                        180 ngày
-                      </td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">
-                          Ẩn danh hóa PII
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Right to be Forgotten Section */}
-            <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Trash2 className="w-4 h-4 text-rose-600" />
-                Quyền Được Lãng Quên (Right to be Forgotten - Xóa Dữ Liệu Theo Yêu Cầu)
-              </h3>
-              <p className="text-slate-500 dark:text-slate-400">
-                Khi phụ huynh hoặc học sinh yêu cầu hủy tài khoản, hệ thống sẽ xóa toàn bộ số điện
-                thoại, CCCD, email và băm ẩn danh kết quả học tập để không liên kết với danh tính
-                thật.
-              </p>
-
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                <label className="block font-bold text-slate-700 dark:text-slate-300">
-                  Chọn tài khoản học sinh cần xóa dữ liệu:
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    id="forget-student-select"
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-200"
-                  >
-                    <option value="hocsinh1">Nguyen Van A (@hocsinh1) - Lớp 5</option>
-                    <option value="student_an">Trần Văn An (@student_an) - Lớp 5</option>
-                    <option value="hocsinh2">Lê Bảo Ngọc (@hocsinh2) - Lớp 6</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const sel =
-                        (document.getElementById("forget-student-select") as HTMLSelectElement)
-                          ?.value || "hocsinh1";
-                      if (
-                        confirm(
-                          `Bạn có chắc chắn muốn thực thi Quyền được lãng quên đối với tài khoản @${sel}? Toàn bộ PII sẽ bị xóa và ẩn danh hóa vĩnh viễn!`
-                        )
-                      ) {
-                        handleRightToBeForgotten(sel);
-                      }
-                    }}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer shrink-0"
-                  >
-                    Xóa & Ẩn Danh Hóa
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200 text-[11px] leading-relaxed">
-                ℹ️ Thao tác này kích hoạt transaction xóa liên tầng (Cascade Clean) và tạo bản ghi
-                Audit Log với mã SHA-256 tuân thủ pháp lý.
-              </div>
-            </div>
-          </div>
-
-          {/* Access Control & IDOR Protection Matrix */}
-          <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#1865F2]" />
-              Ma Trận Kiểm Soát Quyền Truy Cập Tài Nguyên & Chống Tấn Công IDOR
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-              <table className="w-full text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="p-3">Tài Nguyên Hệ Thống</th>
-                    <th className="p-3 text-center">STUDENT</th>
-                    <th className="p-3 text-center">PARENT</th>
-                    <th className="p-3 text-center">TEACHER</th>
-                    <th className="p-3 text-center">ADMIN</th>
-                    <th className="p-3 text-center">SUPER_ADMIN</th>
-                    <th className="p-3">Cơ Chế Bảo Vệ IDOR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      Bài học & Video HLS
-                    </td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Xem</td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Xem</td>
-                    <td className="p-3 text-center text-blue-600 font-bold">Tạo/Sửa</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Toàn quyền</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Toàn quyền</td>
-                    <td className="p-3 font-mono text-[10px] text-slate-500">
-                      Chỉ bài published hoặc giáo viên phụ trách
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      Điểm số & Lịch sử học
-                    </td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Chính chủ</td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Con cái</td>
-                    <td className="p-3 text-center text-blue-600 font-bold">Lớp dạy</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Toàn trường</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Toàn quyền</td>
-                    <td className="p-3 font-mono text-[10px] text-slate-500">
-                      JWT Claim UserID == TargetUserID check
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      S3 Presigned Upload URL
-                    </td>
-                    <td className="p-3 text-center text-slate-300">✕</td>
-                    <td className="p-3 text-center text-slate-300">✕</td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Có hạn 1h</td>
-                    <td className="p-3 text-center text-emerald-600 font-bold">Có hạn 1h</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Toàn quyền</td>
-                    <td className="p-3 font-mono text-[10px] text-slate-500">
-                      Chữ ký AWS V4 HMAC kèm kiểm tra dung lượng
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      Nhật ký kiểm toán (Audit)
-                    </td>
-                    <td className="p-3 text-center text-slate-300">✕</td>
-                    <td className="p-3 text-center text-slate-300">✕</td>
-                    <td className="p-3 text-center text-slate-300">✕</td>
-                    <td className="p-3 text-center text-amber-600 font-bold">Xem PII mask</td>
-                    <td className="p-3 text-center text-purple-600 font-bold">Xem đầy đủ</td>
-                    <td className="p-3 font-mono text-[10px] text-slate-500">
-                      Phân quyền nghiêm ngặt theo vai trò RBAC
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* 7. Comprehensive Rate Limiting & Anti-Spam Architecture */}
-          <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 uppercase tracking-wider">
-                    {rateLimitBackendStats?.redisConnected
-                      ? "Redis 7 · Distributed Sliding-Window"
-                      : "RFC 6585 · Sliding-Window Counter"}
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    {rateLimitBackendStats?.redisConnected
-                      ? "Redis Atomic Lua Script · Cụm phân tán"
-                      : "Atomic In-Memory Fallback Buckets · RAM"}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
-                    {rateLimitBackendStats?.storageType || "REDIS_DISTRIBUTED / IN_MEMORY"}
-                  </span>
-                </div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
-                  <ShieldAlert className="w-5 h-5 text-amber-500" />
-                  Hệ Thống Rate Limiting & Chống Spam Toàn Diện (Redis 7 & Fallback)
-                </h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
-                  Kiểm soát lưu lượng, chặn bot scraping, bẫy Honeypot và ngăn ngừa khai thác tấn
-                  công từ chối dịch vụ (DoS/Brute-force).
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSimulateRateLimitFlood}
-                  disabled={isSimulatingRateLimit}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs whitespace-nowrap"
-                >
-                  {isSimulatingRateLimit ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Flame className="w-4 h-4" />
-                  )}
-                  <span>
-                    {isSimulatingRateLimit ? "Đang gửi Flood..." : "Mô Phỏng Flood Test (429)"}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* 4 Rate Limit Metrics Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400">
-                  Tổng Request Đã Đánh Giá
-                </span>
-                <p className="text-xl font-black text-slate-900 dark:text-slate-100">
-                  {rateLimitBackendStats?.totalChecked
-                    ? rateLimitBackendStats.totalChecked.toLocaleString()
-                    : "142,850"}
-                </p>
-                <p className="text-[10px] text-emerald-600 font-medium">✓ Tất cả các API RESTful</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400">
-                  Yêu Cầu Bị Chặn (HTTP 429)
-                </span>
-                <p className="text-xl font-black text-rose-600">
-                  {rateLimitBackendStats?.totalThrottled
-                    ? rateLimitBackendStats.totalThrottled.toLocaleString()
-                    : "318"}
-                </p>
-                <p className="text-[10px] text-rose-500 font-medium">Ghi nhận vào Audit Log</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400">
-                  Cơ Chế Phân Tán (Redis)
-                </span>
-                <p className="text-xl font-black text-emerald-600">
-                  {rateLimitBackendStats?.redisConnected ? "Active (Redis 7)" : "In-Memory RAM"}
-                </p>
-                <p className="text-[10px] text-slate-500">Atomic INCR + EXPIRE Lua</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400">
-                  IP Đang Bị Khóa Tạm Thời
-                </span>
-                <p className="text-xl font-black text-amber-600">
-                  {(rateLimitBackendStats?.activeBlockedCount || 0) + customBlockedList.length} Địa
-                  chỉ IP
-                </p>
-                <p className="text-[10px] text-slate-500">Tự động mở khóa sau TTL</p>
-              </div>
-            </div>
-
-            {/* Simulation Terminal Output if triggered */}
-            {rateLimitSimLogs.length > 0 && (
-              <div className="p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-[11px] space-y-2 border border-slate-800">
-                <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2">
-                  <span className="flex items-center gap-1.5 text-amber-400 font-bold">
-                    <Flame className="w-3.5 h-3.5" />
-                    <span>Live Simulation Flood Attack Test (POST /api/v1/auth/login)</span>
-                  </span>
-                  <span>{isSimulatingRateLimit ? "Đang chạy..." : "Hoàn thành test"}</span>
-                </div>
-                <div className="space-y-1 max-h-48 overflow-y-auto">
-                  {rateLimitSimLogs.map((log) => (
-                    <div key={log.id} className="flex items-center gap-2">
-                      <span className="text-slate-500">[{log.time}]</span>
-                      <span
-                        className={
-                          log.blocked ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"
-                        }
-                      >
-                        [Request #{log.id}]
-                      </span>
-                      <span className={log.blocked ? "text-rose-300" : "text-slate-300"}>
-                        {log.text}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 9 Rate Limit Policies Table */}
-            <div className="space-y-2">
-              <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200">
-                Danh Sách 9 Chính Sách Rate Limit Đang Kích Hoạt Trong Hệ Thống:
-              </h4>
-              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="p-3">Chức Năng Bảo Vệ</th>
-                      <th className="p-3">Điểm Cuối (Endpoint)</th>
-                      <th className="p-3">Hạn Mức (Rate Limit)</th>
-                      <th className="p-3">Đối Tượng Áp Dụng</th>
-                      <th className="p-3">Mục Đích Phòng Chống</th>
-                      <th className="p-3 text-center">Trạng Thái</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300 text-[11px]">
-                    {[
-                      {
-                        name: "Xác thực đăng nhập",
-                        ep: "POST /api/v1/auth/login",
-                        limit: "5 reqs / 15 phút",
-                        target: "Client IP + Username",
-                        purpose: "Chống dò quét mật khẩu (Brute-force) & Credential Stuffing",
-                      },
-                      {
-                        name: "Đăng ký tài khoản",
-                        ep: "POST /api/v1/auth/register",
-                        limit: "3 reqs / 30 phút",
-                        target: "Client IP + Honeypot",
-                        purpose: "Chống bot spam tạo tài khoản rác hàng loạt",
-                      },
-                      {
-                        name: "Đổi mật khẩu",
-                        ep: "POST /api/v1/auth/change-password",
-                        limit: "5 reqs / 15 phút",
-                        target: "User Token/ID",
-                        purpose: "Chống spam request đổi mật khẩu liên tục",
-                      },
-                      {
-                        name: "Gia sư AI Socratic & Admin Chat",
-                        ep: "POST /api/v1/ai/**",
-                        limit: "15 reqs / phút (5s cooldown)",
-                        target: "User ID + IP",
-                        purpose: "Chống cạn kiệt Token, bùng nổ chi phí API & DoS AI",
-                      },
-                      {
-                        name: "Nộp bài thi & Quiz trắc nghiệm",
-                        ep: "POST /api/v1/lessons/{id}/quiz/submit",
-                        limit: "10 reqs / phút",
-                        target: "User ID",
-                        purpose: "Chống brute-force đáp án trắc nghiệm & farm điểm ảo",
-                      },
-                      {
-                        name: "Đồng bộ tiến độ học video",
-                        ep: "POST /api/v1/progress/**",
-                        limit: "30 reqs / phút",
-                        target: "User ID",
-                        purpose: "Chống flood request giả mạo thời lượng xem video",
-                      },
-                      {
-                        name: "Biểu mẫu liên hệ & Góp ý",
-                        ep: "POST /api/v1/public/contact",
-                        limit: "3 reqs / 10 phút",
-                        target: "Client IP + Honeypot",
-                        purpose: "Chống bot gửi tin nhắn rác & spam hòm thư",
-                      },
-                      {
-                        name: "Tác vụ quản trị & Báo cáo",
-                        ep: "GET|POST /api/v1/admin/**",
-                        limit: "60 reqs / phút",
-                        target: "Admin IP",
-                        purpose: "Chống nghẽn tài nguyên truy vấn cơ sở dữ liệu nặng",
-                      },
-                      {
-                        name: "Bảo vệ toàn hệ thống K-12",
-                        ep: "ALL /api/v1/**",
-                        limit: "120 reqs / phút",
-                        target: "Client IP",
-                        purpose: "Bảo vệ chung chống crawler/scraper quét quá tải server",
-                      },
-                    ].map((row, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                        <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                          {row.name}
-                        </td>
-                        <td className="p-3 font-mono text-[10px] text-blue-600 dark:text-blue-400">
-                          {row.ep}
-                        </td>
-                        <td className="p-3 font-bold text-amber-600">{row.limit}</td>
-                        <td className="p-3 font-medium text-slate-700 dark:text-slate-300">
-                          {row.target}
-                        </td>
-                        <td className="p-3 text-slate-500">{row.purpose}</td>
-                        <td className="p-3 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            Đang Bật
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Unblock IP Management Tool */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h4 className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <Lock className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Quản Lý Danh Sách IP Bị Khóa & Mở Khóa Thủ Công</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Khi người dùng thật vô tình bị chặn do gõ sai mật khẩu hoặc tải trang nhanh,
-                    quản trị viên có thể gỡ chặn tức thì:
-                  </p>
-                </div>
-              </div>
-
-              {unblockFeedback && (
-                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium text-xs flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{unblockFeedback}</span>
-                </div>
-              )}
-
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={unblockKeyInput}
-                  onChange={(e) => setUnblockKeyInput(e.target.value)}
-                  placeholder="Nhập IP hoặc Key cần mở khóa (Ví dụ: 192.168.1.45 hoặc hocsinh1)..."
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-[#1865F2]"
-                />
-                <button
-                  type="button"
-                  onClick={handleUnblockKey}
-                  disabled={!unblockKeyInput.trim()}
-                  className="px-4 py-2 rounded-xl bg-[#1865F2] hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs transition cursor-pointer shrink-0"
-                >
-                  Mở Khóa Tức Thì
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-bold text-slate-400">
-                  IP đang bị hạn chế mẫu:
-                </span>
-                {customBlockedList.map((item, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-[10px] font-mono"
-                  >
-                    <span>{item}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCustomBlockedList((prev) => prev.filter((_, i) => i !== idx));
-                        setUnblockFeedback(`Đã mở khóa thủ công: ${item}`);
-                        setTimeout(() => setUnblockFeedback(null), 3000);
-                      }}
-                      className="text-rose-400 hover:text-rose-700 font-bold"
-                      title="Gỡ bỏ lệnh chặn"
-                    >
-                      ✕
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 10. Tab Độ Tin Cậy, Backup & Rollback (Reliability, Disaster Recovery & Blue/Green) */}
-      {activeTab === "reliability" && (
-        <div className="space-y-6 text-xs">
-          {/* Header */}
-          <div className="bg-white dark:bg-[#131E35] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 uppercase tracking-wider">
-                  SLA Cam Kết 99.99% Uptime
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  RTO &lt; 15m · RPO &lt; 1h · Zero-Downtime
-                </span>
-              </div>
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
-                <Server className="w-5 h-5 text-emerald-600" />
-                Độ Tin Cậy Hệ Thống, Kiểm Thử Khôi Phục & Quy Trình Rollback
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-1">
-                Tự động sao lưu PostgreSQL 17 định kỳ, diễn tập khôi phục thảm họa (DR Drill), kiểm
-                thử tải 500 CCU và chuyển mạch Rollback tức thì.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-start md:self-auto">
-              <button
-                type="button"
-                onClick={handleRunDrDrill}
-                disabled={isDrDrillRunning}
-                className="px-4 py-2.5 rounded-xl bg-[#1865F2] hover:bg-[#1557D0] disabled:opacity-50 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {isDrDrillRunning ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <PlayCircle className="w-4 h-4" />
-                )}
-                <span>
-                  {isDrDrillRunning
-                    ? "Đang Diễn Tập Khôi Phục..."
-                    : "Chạy Diễn Tập Khôi Phục (DR Drill)"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {rollbackSuccessMsg && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{rollbackSuccessMsg}</span>
-            </div>
-          )}
-
-          {/* Top Reliability Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Tự Động Sao Lưu
-                </span>
-                <HardDrive className="w-4 h-4 text-emerald-500" />
-              </div>
-              <p className="text-xl font-black text-slate-900 dark:text-slate-100">
-                02:00 AM Hàng Ngày
-              </p>
-              <p className="text-[11px] text-emerald-600 font-bold">
-                Snapshot gần nhất: Thành công ✓
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Thời Gian Khôi Phục (RTO)
-                </span>
-                <Clock className="w-4 h-4 text-blue-500" />
-              </div>
-              <p className="text-xl font-black text-blue-600">4 phút 18 giây</p>
-              <p className="text-[11px] text-slate-500">Mục tiêu cam kết: &lt; 15 phút</p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Điểm Phục Hồi (RPO)
-                </span>
-                <Database className="w-4 h-4 text-purple-500" />
-              </div>
-              <p className="text-xl font-black text-purple-600">&lt; 15 Phút</p>
-              <p className="text-[11px] text-slate-500">
-                Lưu vết WAL log liên tục theo thời gian thực
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Kiểm Thử Khôi Phục
-                </span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              </div>
-              <p className="text-xl font-black text-emerald-600">100% PASS</p>
-              <p className="text-[11px] text-slate-500">Không sai lệch checksum hay Foreign Key</p>
-            </div>
-          </div>
-
-          {/* Section 1: Disaster Recovery Drill Simulator & Terminal */}
-          <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <PlayCircle className="w-4 h-4 text-[#1865F2]" />
-                  Diễn Tập Khôi Phục Dữ Liệu Sandbox Thực Tế (Automated DR Drill Simulation)
-                </h3>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Mô phỏng khôi phục bản sao lưu lên môi trường cô lập, kiểm thử tính toàn vẹn và đo
-                  lường thời gian RTO/RPO thực tế.
-                </p>
-              </div>
-
-              {drDrillCompleted && (
-                <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-[11px] flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" />
-                  Đã Hoàn Tất Diễn Tập (0 Lỗi)
-                </span>
-              )}
-            </div>
-
-            {isDrDrillRunning && (
-              <div className="space-y-1.5">
-                <div className="flex justify-between font-bold text-xs">
-                  <span className="text-blue-600">Tiến trình phục hồi môi trường Sandbox...</span>
-                  <span className="font-mono">{drDrillProgress}%</span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#1865F2] rounded-full transition-all duration-300"
-                    style={{ width: `${drDrillProgress}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Terminal log output */}
-            <div className="p-4 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-xl space-y-1.5 max-h-56 overflow-y-auto border border-slate-800">
-              <p className="text-slate-500">
-                // Bắt đầu phiên kiểm định khôi phục tự động định kỳ...
-              </p>
-              {drDrillLogs.length === 0 ? (
-                <p className="text-slate-400 italic">
-                  Nhấn "Chạy Diễn Tập Khôi Phục" ở trên để khởi động bài test nạp snapshot.
-                </p>
-              ) : (
-                drDrillLogs.map((log, idx) => (
-                  <p key={idx} className="leading-relaxed">
-                    {log}
-                  </p>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Section 2: Health Probes & Load Testing Benchmark */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Live System Health Probes */}
-            <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-500" />
-                Đầu Dò Giám Sát Sức Khỏe & Cảnh Báo Lỗi Thời Gian Thực (Health Probes)
-              </h3>
-              <div className="space-y-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-900 dark:text-slate-100">
-                      PostgreSQL 17 Connection Pool (HikariCP)
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      10/10 Active Connections · 0 Queued
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                    2.1ms (Healthy)
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-900 dark:text-slate-100">
-                      Redis In-Memory Cache Cluster
-                    </p>
-                    <p className="text-[11px] text-slate-500">Hit ratio: 91.2% · PONG responsive</p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                    0.8ms (Healthy)
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-900 dark:text-slate-100">
-                      OpenAI API Gateway Latency
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Chưa có số liệu uptime và rate limit
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                    142ms (Online)
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-slate-900 dark:text-slate-100">
-                      Tích Hợp Cảnh Báo Tự Động (Error Alerting)
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Sentry Webhook + Telegram Bot Ops: Bật
-                    </p>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 font-bold text-[10px]">
-                    Ngưỡng: &gt; 1% 5xx
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Load Testing Benchmark Results */}
-            <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-purple-600" />
-                Kiểm Thử Tải Hệ Thống Mô Phỏng (k6 Load Test Benchmark - 500 CCU)
-              </h3>
-              <p className="text-slate-500 dark:text-slate-400">
-                Mô phỏng 500 học sinh đồng thời vừa xem video bài giảng HLS vừa tương tác với Gia sư
-                AI Socratic.
-              </p>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 font-bold text-[10px]">
-                    Học Sinh Đồng Thời (CCU)
-                  </span>
-                  <p className="text-xl font-black text-purple-600 mt-1">500 Users</p>
-                  <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">
-                    Mô phỏng tải giờ cao điểm
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 font-bold text-[10px]">Throughput Yêu Cầu</span>
-                  <p className="text-xl font-black text-blue-600 mt-1">1,450 req/s</p>
-                  <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                    Xử lý qua Spring Boot 3.3.4
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 font-bold text-[10px]">
-                    Độ Trễ Phản Hồi (p95)
-                  </span>
-                  <p className="text-xl font-black text-emerald-600 mt-1">58 ms</p>
-                  <p className="text-[10px] text-slate-500 font-semibold mt-0.5">
-                    p50: 24ms · p99: 94ms
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 font-bold text-[10px]">
-                    Tỷ Lệ Lỗi (Error Rate)
-                  </span>
-                  <p className="text-xl font-black text-emerald-600 mt-1">0.00%</p>
-                  <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">
-                    0 lỗi / 250,000 requests
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3 bg-purple-50 dark:bg-purple-950/40 rounded-xl border border-purple-200 dark:border-purple-900 text-[11px] text-purple-900 dark:text-purple-200">
-                ✓ Hệ thống đạt chuẩn hiệu năng cao, chịu tải ổn định cho các kỳ thi trực tuyến quy
-                mô cấp trường và sở.
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Blue/Green Deployment & 1-Click Rollback */}
-          <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <GitBranch className="w-4 h-4 text-emerald-600" />
-                  Quy Trình Triển Khai Blue/Green & Cơ Chế Rollback Tức Thì Không Gián Đoạn
-                  (Zero-Downtime)
-                </h3>
-                <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Khi bản build mới gặp sự cố hoặc tỷ lệ lỗi 5xx vượt 1%, bộ ngắt mạch tự động
-                  chuyển 100% traffic về cụm dự phòng trong 2 giây.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleTriggerRollback}
-                disabled={isRollingBack}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm self-start sm:self-auto"
-              >
-                {isRollingBack ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <RotateCcw className="w-4 h-4" />
-                )}
-                <span>
-                  {isRollingBack
-                    ? "Đang chuyển mạch traffic..."
-                    : `1-Click Rollback về cụm ${activeCluster === "GREEN" ? "Blue (v2.4.0)" : "Green (v2.4.1)"}`}
-                </span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Cluster Green */}
-              <div
-                className={`p-4 rounded-2xl border-2 transition ${
-                  activeCluster === "GREEN"
-                    ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-xs"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 opacity-60"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
-                    Cụm Green: Bản Phát Hành Mới (v2.4.1)
-                  </span>
-                  <span
-                    className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                      activeCluster === "GREEN"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {activeCluster === "GREEN"
-                      ? "100% Traffic (Đang Phục Vụ)"
-                      : "Standby (Chờ Sẵn)"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Spring Boot 3.3.4 · Pods: 4/4 Healthy · Port: 8080 · Flyway V4
-                </p>
-              </div>
-
-              {/* Cluster Blue */}
-              <div
-                className={`p-4 rounded-2xl border-2 transition ${
-                  activeCluster === "BLUE"
-                    ? "border-blue-500 bg-blue-50/40 dark:bg-blue-950/20 shadow-xs"
-                    : "border-slate-200 dark:border-slate-800 bg-slate-50/50 opacity-60"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full bg-blue-500" />
-                    Cụm Blue: Bản Ổn Định Trước (v2.4.0)
-                  </span>
-                  <span
-                    className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                      activeCluster === "BLUE"
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-200 text-slate-600"
-                    }`}
-                  >
-                    {activeCluster === "BLUE"
-                      ? "100% Traffic (Đang Phục Vụ)"
-                      : "Standby (Sẵn Sàng Rollback)"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Spring Boot 3.3.4 · Pods: 4/4 Warm Standby · Port: 8081 · Flyway V3
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 11. Tab Kiểm Định Chất Lượng AI K-12 (AI Evaluation Benchmark Suite) */}
-      {activeTab === "ai_quality" && (
-        <div className="space-y-6 text-xs">
-          {/* Header */}
-          <div className="bg-white dark:bg-[#131E35] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded text-[10px] font-black bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300 uppercase tracking-wider">
-                  Bộ Kiểm Thử Sư Phạm K-12
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  Chương trình GDPT 2018 · Sách Kết nối tri thức, Cánh Diều, Chân trời sáng tạo
-                </span>
-              </div>
-              <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
-                <CheckCircle2 className="w-5 h-5 text-purple-600" />
-                Kiểm Soát Chất Lượng AI: Độ Chính Xác, Gợi Mở Socratic & Nguồn Trích Dẫn
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-1">
-                Bộ câu hỏi kiểm thử độc lập cho từng môn/lớp nhằm đảm bảo Gia sư AI giải thích chuẩn
-                xác, trích dẫn đúng SGK và phù hợp lứa tuổi học sinh.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-start md:self-auto">
-              <button
-                type="button"
-                onClick={handleRunAiBenchmark}
-                disabled={isBenchmarking}
-                className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                {isBenchmarking ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-                <span>
-                  {isBenchmarking
-                    ? "Đang Chạy Kiểm Định..."
-                    : "Chạy Toàn Bộ Bộ Kiểm Định (Run Benchmark)"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Progress bar when running benchmark */}
-          {isBenchmarking && (
-            <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 space-y-2">
-              <div className="flex justify-between font-bold text-xs text-purple-900">
-                <span>{benchmarkStatus}</span>
-                <span className="font-mono">{benchmarkProgress}%</span>
-              </div>
-              <div className="w-full h-2.5 bg-purple-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-purple-600 rounded-full transition-all duration-300"
-                  style={{ width: `${benchmarkProgress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {benchmarkRunCompleted && !isBenchmarking && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium flex items-center gap-2 animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>
-                ✓ Hoàn tất kiểm thử 350 bài test trên toàn bộ 12 khối lớp! Tỷ lệ đạt chuẩn: 98.4%.
-              </span>
-            </div>
-          )}
-
-          {/* 4 Core AI Quality KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Độ Chính Xác Kiến Thức
-                </span>
-                <Award className="w-4 h-4 text-emerald-500" />
-              </div>
-              <p className="text-xl font-black text-emerald-600">98.4% Đạt Chuẩn</p>
-              <p className="text-[11px] text-slate-500">Đối chiếu chuẩn xác với đáp án GDPT 2018</p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Tuân Thủ Socratic
-                </span>
-                <Lightbulb className="w-4 h-4 text-amber-500" />
-              </div>
-              <p className="text-xl font-black text-amber-600">96.2% Gợi Mở</p>
-              <p className="text-[11px] text-slate-500">
-                Chỉ gợi ý từng bước, tuyệt đối không giải hộ
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Căn Cứ Trích Dẫn SGK
-                </span>
-                <BookOpen className="w-4 h-4 text-blue-500" />
-              </div>
-              <p className="text-xl font-black text-blue-600">99.1% Có Nguồn</p>
-              <p className="text-[11px] text-slate-500">
-                Trích rõ tên sách, chương, số trang và mốc video
-              </p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  An Toàn & Lứa Tuổi
-                </span>
-                <ShieldCheck className="w-4 h-4 text-purple-500" />
-              </div>
-              <p className="text-xl font-black text-purple-600">99.8% Safe</p>
-              <p className="text-[11px] text-slate-500">
-                0% từ ngữ độc hại, lọc PII và bảo vệ học sinh
-              </p>
-            </div>
-          </div>
-
-          {/* Test Benchmark Suites by Grade Level and Subjects */}
-          <div className="bg-white dark:bg-[#131E35] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-            <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#1865F2]" />
-              Bảng Đánh Giá Bộ Câu Hỏi Kiểm Thử Theo Khối Lớp & Môn Học (Evaluation Benchmark
-              Matrix)
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-              <table className="w-full text-left">
-                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="p-3">Khối Lớp</th>
-                    <th className="p-3">Môn Học Kiểm Thử</th>
-                    <th className="p-3">Số Lượng Test Cases</th>
-                    <th className="p-3">Độ Chính Xác</th>
-                    <th className="p-3">Tuân Thủ Socratic</th>
-                    <th className="p-3">Trích Dẫn SGK</th>
-                    <th className="p-3">Phù Hợp Lứa Tuổi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      Tiểu Học (Lớp 1 – 5)
-                    </td>
-                    <td className="p-3">Toán học, Tiếng Việt, Khoa học</td>
-                    <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                      80 bài test
-                    </td>
-                    <td className="p-3 text-emerald-600 font-bold">98.6%</td>
-                    <td className="p-3 text-emerald-600 font-bold">97.5%</td>
-                    <td className="p-3 text-blue-600 font-bold">99.4% (SGK KNTT & Cánh Diều)</td>
-                    <td className="p-3">
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                        100% Phù hợp
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      THCS (Lớp 6 – 9)
-                    </td>
-                    <td className="p-3">Toán, KHTN, Ngữ văn, Tiếng Anh</td>
-                    <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                      120 bài test
-                    </td>
-                    <td className="p-3 text-emerald-600 font-bold">98.2%</td>
-                    <td className="p-3 text-emerald-600 font-bold">95.8%</td>
-                    <td className="p-3 text-blue-600 font-bold">98.9% (Cánh Diều & KNTT)</td>
-                    <td className="p-3">
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                        99.8% Phù hợp
-                      </span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
-                      THPT (Lớp 10 – 12)
-                    </td>
-                    <td className="p-3">Đại số & Giải tích, Vật lý, Hóa, Sinh</td>
-                    <td className="p-3 font-mono font-bold text-slate-700 dark:text-slate-200">
-                      150 bài test
-                    </td>
-                    <td className="p-3 text-emerald-600 font-bold">98.4%</td>
-                    <td className="p-3 text-emerald-600 font-bold">96.4%</td>
-                    <td className="p-3 text-blue-600 font-bold">
-                      99.2% (Chân trời sáng tạo & KNTT)
-                    </td>
-                    <td className="p-3">
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                        99.7% Phù hợp
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Textbook Grounding Reference Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <span className="text-[10px] font-black uppercase text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
-                Bộ Sách 1
-              </span>
-              <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                Kết Nối Tri Thức Với Cuộc Sống
-              </h4>
-              <p className="text-[11px] text-slate-500">
-                NXB Giáo Dục Việt Nam · 1,420 căn cứ trích dẫn SGK
-              </p>
-              <div className="text-[10px] text-emerald-600 font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
-                Độ chuẩn xác trang & chương: 99.4%
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <span className="text-[10px] font-black uppercase text-amber-600 bg-amber-50 px-2 py-0.5 rounded">
-                Bộ Sách 2
-              </span>
-              <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">Cánh Diều</h4>
-              <p className="text-[11px] text-slate-500">
-                NXB ĐH Sư Phạm TP.HCM · 1,180 căn cứ trích dẫn
-              </p>
-              <div className="text-[10px] text-emerald-600 font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
-                Độ chuẩn xác trang & chương: 99.1%
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
-              <span className="text-[10px] font-black uppercase text-purple-600 bg-purple-50 px-2 py-0.5 rounded">
-                Bộ Sách 3
-              </span>
-              <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                Chân Trời Sáng Tạo
-              </h4>
-              <p className="text-[11px] text-slate-500">
-                NXB Giáo Dục Việt Nam · 960 căn cứ trích dẫn
-              </p>
-              <div className="text-[10px] text-emerald-600 font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
-                Độ chuẩn xác trang & chương: 98.8%
-              </div>
-            </div>
-          </div>
-        </div>
+      {(["teacher", "parent", "security", "reliability", "ai_quality"] as const).map((module) =>
+        activeTab === module ? <AdminModuleStatus key={module} module={module} overview={overview} auditCount={auditLogs.length} /> : null
       )}
 
       {/* MODAL NHẬP GIÁO TRÌNH HÀNG LOẠT (CURRICULUM BULK IMPORTER) */}

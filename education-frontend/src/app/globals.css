@@ -531,6 +531,60 @@ html.text-size-xlarge {
   border-radius: 0.75rem;
 }
 
+.crm-admin-subpage :is(h2, h3) {
+  color: #171717;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em;
+}
+
+.crm-admin-subpage .font-black,
+.crm-admin-subpage .font-extrabold {
+  font-weight: 600 !important;
+}
+
+.crm-admin-subpage > div > :first-child {
+  border-radius: 0;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  box-shadow: none;
+}
+
+.crm-admin-subpage button[class*="bg-[#1865F2]"],
+.crm-admin-subpage button.bg-blue-600,
+.crm-admin-subpage button.bg-indigo-600,
+.crm-admin-subpage button.bg-purple-600 {
+  background-color: #171717 !important;
+  color: #fff !important;
+  border-radius: 9999px;
+}
+
+.crm-admin-subpage :is(input, select, textarea) {
+  border-radius: 0.5rem;
+}
+
+.crm-admin-subpage table thead {
+  background: #fafafa;
+}
+
+.crm-admin-subpage table thead :is(th, td) {
+  font-weight: 500;
+  color: #666;
+}
+
+.crm-admin-subpage table tbody tr:hover {
+  background: #fafafa;
+}
+
+.dark .crm-admin-subpage :is(h2, h3) {
+  color: #f5f5f5;
+}
+
+.dark .crm-admin-subpage table thead,
+.dark .crm-admin-subpage table tbody tr:hover {
+  background: #191919;
+}
+
 .crm-admin-subpage table {
   border-collapse: collapse;
 }
