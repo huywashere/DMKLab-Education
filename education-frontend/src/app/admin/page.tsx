@@ -216,12 +216,12 @@ export default function StandaloneAdminPortalPage() {
 
       {/* Standalone Admin Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-[#0B1528] dark:bg-[#060B14] text-white border-r border-slate-800/90 transition-all duration-300 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white dark:bg-[#0B1528] text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-800 transition-all duration-300 ${
           mobileMenuOpen ? "translate-x-0 w-72" : "-translate-x-full lg:translate-x-0"
         } ${isSidebarOpen ? "lg:w-72" : "lg:w-20"}`}
       >
         {/* Sidebar Header: Logo & Branding */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800/80 shrink-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <Link href="/admin" className="flex items-center gap-3 overflow-hidden group">
             <img
               src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
@@ -231,15 +231,12 @@ export default function StandaloneAdminPortalPage() {
             {isSidebarOpen && (
               <div className="flex flex-col min-w-0 transition-opacity duration-200">
                 <div className="flex items-center gap-1.5 leading-none">
-                  <span className="text-xs font-black tracking-wider uppercase text-blue-400 truncate">
-                    Backoffice
-                  </span>
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                    v2.4
+                  <span className="text-xs font-bold tracking-wide text-slate-900 dark:text-white truncate">
+                    DMKLab Admin
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-400 font-semibold tracking-tight truncate mt-1">
-                  Cổng Quản Trị K–12
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-tight truncate mt-1">
+                  Không gian quản trị
                 </span>
               </div>
             )}
@@ -248,7 +245,7 @@ export default function StandaloneAdminPortalPage() {
           {/* Toggle sidebar button (desktop) */}
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="hidden lg:flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
             title={isSidebarOpen ? "Thu gọn thanh menu" : "Mở rộng thanh menu"}
           >
             <PiListDuotone className="w-5 h-5" />
@@ -257,7 +254,7 @@ export default function StandaloneAdminPortalPage() {
           {/* Close button (mobile) */}
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <PiXBold className="w-5 h-5" />
           </button>
@@ -268,7 +265,7 @@ export default function StandaloneAdminPortalPage() {
           {navMenuItems.map((group, gIdx) => (
             <div key={gIdx} className="space-y-1">
               {isSidebarOpen && (
-                <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+                <p className="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
                   {group.group}
                 </p>
               )}
@@ -282,17 +279,17 @@ export default function StandaloneAdminPortalPage() {
                       setActiveTab(item.key);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer group ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                       isActive
-                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25"
-                        : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
+                        ? "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-white"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
                     title={!isSidebarOpen ? item.label : undefined}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Icon
                         className={`w-5 h-5 shrink-0 transition ${
-                          isActive ? "text-white" : item.iconColor
+                          isActive ? "text-blue-700 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
                         }`}
                       />
                       {isSidebarOpen && <span className="truncate">{item.label}</span>}
@@ -301,7 +298,7 @@ export default function StandaloneAdminPortalPage() {
                     {isSidebarOpen && item.badge && (
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
-                          isActive ? "bg-white/20 text-white" : item.badgeClass
+                          isActive ? "bg-white text-slate-700 dark:bg-slate-700 dark:text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"
                         }`}
                       >
                         {item.badge}
@@ -315,42 +312,21 @@ export default function StandaloneAdminPortalPage() {
         </div>
 
         {/* Sidebar Footer: System Status & User Info */}
-        <div className="p-3 border-t border-slate-800/80 bg-[#080E1C] shrink-0 space-y-3">
+        <div className="p-3 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1528] shrink-0 space-y-3">
           {isSidebarOpen ? (
             <>
-              {/* Server health indicators */}
-              <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] space-y-1.5">
-                <div className="flex items-center justify-between text-slate-300 font-medium">
-                  <span className="flex items-center gap-1.5">
-                    <PiCpuDuotone className="w-4 h-4 text-emerald-400" />
-                    <span>Spring Boot 3.3.4</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    8080 OK
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-300 font-medium">
-                  <span className="flex items-center gap-1.5">
-                    <PiDatabaseDuotone className="w-4 h-4 text-blue-400" />
-                    <span>PostgreSQL 17</span>
-                  </span>
-                  <span className="text-[10px] text-blue-400 font-bold">HikariCP</span>
-                </div>
-              </div>
-
               {/* Admin User Card */}
               <div className="flex items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-700 bg-slate-800 shrink-0"
+                    className="w-8 h-8 rounded-full object-cover border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800 shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{currentUser.fullName}</p>
-                    <span className="inline-block text-[10px] font-bold text-blue-400 bg-blue-950/80 px-1.5 py-0.2 rounded border border-blue-800/40">
-                      SUPER_ADMIN
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{currentUser.fullName}</p>
+                    <span className="inline-block text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded dark:bg-slate-800 dark:text-slate-300">
+                      {currentUser.role}
                     </span>
                   </div>
                 </div>
