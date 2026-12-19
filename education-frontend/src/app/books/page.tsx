@@ -10,7 +10,7 @@ import { BookReaderPage } from "@/features/books/BookReaderPage";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedBooksPage() {
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [activeBookTitle, setActiveBookTitle] = useState("Sách Giáo Khoa Toán Học 10 - Tập 1");
@@ -71,15 +71,13 @@ export default function DedicatedBooksPage() {
         />
       </main>
 
-      <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+      {currentUser && <SocraticChatbot currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}
         activeBookTitle={activeBookTitle}
         activeChapterTitle={activeChapterTitle}
-        activeSubject={activeSubject}
-      />
+        activeSubject={activeSubject} />}
 
       <Footer
         onOpenAbout={() => {

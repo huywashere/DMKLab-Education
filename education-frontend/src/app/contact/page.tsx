@@ -13,7 +13,7 @@ import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedContactPage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
 
@@ -70,12 +70,10 @@ export default function DedicatedContactPage() {
         />
       </main>
 
-      <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+      {currentUser && <SocraticChatbot currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
-        onOpen={() => setIsAiChatOpen(true)}
-      />
+        onOpen={() => setIsAiChatOpen(true)} />}
 
       <Footer
         onOpenAbout={() => {

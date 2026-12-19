@@ -1,189 +1,113 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { User, UserRole, Grade, Lesson } from "@/types";
-import { MOCK_USERS, MOCK_GRADES } from "@/lib/mock-data";
-import { api } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { User, Grade, Subject } from "@/types";
+import { api, BackendProgressSummary } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { StudentDashboard } from "@/features/student/StudentDashboard";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
-import { GraduationCap, Users, ShieldCheck, HeartHandshake, ArrowLeft } from "lucide-react";
 
 export default function DedicatedDashboardPage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User>(MOCK_USERS.student);
-  const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [selectedGrade, setSelectedGrade] = useState<Grade | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
-  const [activeRoleTab, setActiveRoleTab] = useState<"STUDENT" | "TEACHER" | "PARENT" | "ADMIN">(
-    "STUDENT"
-  );
+  const [grades, setGrades] = useState<Grade[]>([]);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [progress, setProgress] = useState<BackendProgressSummary | null>(null);
 
   useEffect(() => {
-    api
-      .getMyProfile()
-      .then((profile) => {
-        if (profile) {
-          setCurrentUser(profile);
-          if (profile.role === "ADMIN" || profile.role === "SUPER_ADMIN") {
-            setActiveRoleTab("ADMIN");
-          } else if (profile.role === "TEACHER") {
-            setActiveRoleTab("TEACHER");
-          } else {
-            setActiveRoleTab("STUDENT");
-          }
-        }
-      })
-      .catch(() => {
-        // fallback to default student
-      });
+    Promise.all([api.getMyProfile(), api.getGrades()]).then(([profile, grades]) => {
+      setCurrentUser(profile);
+      setSelectedGrade(grades[0] ?? null);
+      setGrades(grades);
+      setIsLoading(false);
+    }).catch(() => setIsLoading(false));
   }, []);
 
-  const handleOpenLesson = (lesson: Lesson) => {
-    router.push(`/?lessonId=${lesson.id}`);
-  };
+  useEffect(() => {
+    if (!selectedGrade) return;
+    api.getSubjects(selectedGrade.id).then(setSubjects).catch(() => setSubjects([]));
+  }, [selectedGrade]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    api.getProgressSummary().then(setProgress).catch(() => setProgress(null));
+  }, [currentUser]);
+
+  if (isLoading) return <main className="grid min-h-screen place-items-center">Đang tải bảng điều khiển...</main>;
+  if (!currentUser) return (
+    <main className="grid min-h-screen place-items-center bg-slate-50 px-4 text-center">
+      <div>
+        <h1 className="text-2xl font-bold">Vui lòng đăng nhập để xem tiến độ học tập</h1>
+        <Link className="mt-4 inline-block rounded-lg bg-blue-700 px-5 py-3 text-white" href="/">Về trang đăng nhập</Link>
+      </div>
+    </main>
+  );
+  if (currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN") {
+    return <main className="grid min-h-screen place-items-center"><Link href="/admin" className="text-blue-700 underline">Mở cổng quản trị</Link></main>;
+  }
+  if (currentUser.role !== "STUDENT") {
+    return <main className="grid min-h-screen place-items-center px-4 text-center">Bảng điều khiển cho vai trò này đang được hoàn thiện.</main>;
+  }
+  if (!selectedGrade) {
+    return <main className="grid min-h-screen place-items-center px-4 text-center">Chưa tải được danh sách khối lớp. Vui lòng thử lại sau.</main>;
+  }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F9FA]">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <Header
         currentUser={currentUser}
-        onSwitchUser={(role) => {
-          if (role === "STUDENT") {
-            setCurrentUser(MOCK_USERS.student);
-            setActiveRoleTab("STUDENT");
-          } else if (role === "TEACHER") {
-            setCurrentUser(MOCK_USERS.teacher);
-            setActiveRoleTab("TEACHER");
-          } else if (role === "SUPER_ADMIN" || role === "ADMIN") {
-            setCurrentUser(MOCK_USERS.admin);
-            setActiveRoleTab("ADMIN");
-          }
-        }}
         activeView="dashboard"
-        onChangeView={(v) => {
-          if (v === "student") router.push("/");
-          else if (v === "admin") router.push("/admin");
-          else if (v === "profile") router.push("/");
-        }}
+        onChangeView={(view) => router.push(view === "admin" ? "/admin" : "/")}
         selectedGrade={selectedGrade}
         onSelectGrade={setSelectedGrade}
         onOpenAiChat={() => setIsAiChatOpen(true)}
-        onOpenLogin={() => {
-          router.push("/");
-        }}
-        onOpenRegister={() => {
-          router.push("/");
-        }}
-        onOpenProfile={() => {
-          router.push("/");
-        }}
-        onLogout={() => {
-          api.clearToken();
-          router.push("/");
-        }}
+        onOpenLogin={() => router.push("/")}
+        onOpenRegister={() => router.push("/")}
+        onOpenProfile={() => router.push("/")}
+        onLogout={() => { api.clearToken(); router.push("/"); }}
       />
-
-      {/* Breadcrumb & Navigation Sub-bar */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#1865F2] transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Về Trang Chủ Khóa Học</span>
-            </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-xs font-bold text-[#0A2540]">
-              Bảng Điều Khiển DMKLab Education
-            </span>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        <h1 className="text-3xl font-bold">Xin chào, {currentUser.fullName}</h1>
+        <p className="mt-2 text-slate-600">Tiến độ học tập được đồng bộ từ tài khoản của bạn.</p>
+        {progress ? (
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Bài đã hoàn thành", progress.totalLessonsCompleted],
+              ["Thời gian học", `${Math.round(progress.totalTimeSpentSeconds / 60)} phút`],
+              ["Ngày học liên tiếp", progress.currentStreakDays],
+              ["Điểm năng lượng", progress.energyPoints],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <p className="text-sm text-slate-600">{label}</p>
+                <p className="mt-2 text-2xl font-bold text-blue-800">{value}</p>
+              </div>
+            ))}
           </div>
-
-          {/* Quick Role Switch Tabs */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => {
-                setActiveRoleTab("STUDENT");
-                setCurrentUser(MOCK_USERS.student);
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer ${
-                activeRoleTab === "STUDENT"
-                  ? "bg-white text-[#1865F2] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Học Viên</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveRoleTab("TEACHER");
-                setCurrentUser(MOCK_USERS.teacher);
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer ${
-                activeRoleTab === "TEACHER"
-                  ? "bg-white text-[#1865F2] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Users className="w-3.5 h-3.5 text-blue-600" />
-              <span>Giáo Viên</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveRoleTab("PARENT");
-                setCurrentUser({
-                  ...MOCK_USERS.student,
-                  fullName: "Phụ Huynh Trần Văn Bình",
-                  role: "PARENT" as UserRole,
-                });
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer ${
-                activeRoleTab === "PARENT"
-                  ? "bg-white text-[#1865F2] shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <HeartHandshake className="w-3.5 h-3.5 text-rose-500" />
-              <span>Phụ Huynh</span>
-            </button>
-
-            <button
-              onClick={() => {
-                router.push("/admin");
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40"
-              title="Mở Cổng Quản Trị Hệ Thống Riêng Biệt (/admin)"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-              <span>Cổng Quản Trị (/admin) ↗</span>
-            </button>
-          </div>
+        ) : <p className="mt-7 rounded-xl bg-amber-50 p-4 text-amber-900">Chưa tải được tiến độ. Vui lòng thử lại sau.</p>}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl font-bold">Môn học</h2>
+          <label className="text-sm">Khối lớp
+            <select value={selectedGrade.id} onChange={(event) => setSelectedGrade(grades.find((grade) => grade.id === event.target.value) ?? selectedGrade)} className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2">
+              {grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}
+            </select>
+          </label>
         </div>
-      </div>
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <StudentDashboard
-          currentUser={currentUser}
-          selectedGrade={selectedGrade}
-          onOpenLesson={handleOpenLesson}
-          onOpenAiChat={() => setIsAiChatOpen(true)}
-        />
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {subjects.map((subject) => <div key={subject.id} className="rounded-2xl border border-slate-200 bg-white p-5"><h3 className="font-semibold">{subject.name}</h3><p className="mt-2 text-sm text-slate-600">Nội dung theo {selectedGrade.name}</p></div>)}
+          {subjects.length === 0 && <p className="text-slate-600">Chưa có môn học hoặc chưa tải được dữ liệu.</p>}
+        </div>
       </main>
-
       <SocraticChatbot
         currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}
       />
-
       <Footer />
     </div>
   );

@@ -29,8 +29,6 @@ import { RiBookOpenFill, RiRobot2Fill } from "react-icons/ri";
 import { TbMathFunction, TbMathSymbols, TbAtom } from "react-icons/tb";
 
 import {
-  Marquee,
-  NumberTicker,
   BentoGrid,
   BentoCard,
   SpotlightCard,
@@ -44,7 +42,7 @@ import {
 } from "@/components/ui";
 
 interface HomepageProps {
-  currentUser: User;
+  currentUser: User | null;
   selectedGrade: Grade;
   onOpenLesson: (lesson: Lesson) => void;
   onOpenAiChat: () => void;
@@ -154,16 +152,6 @@ export const Homepage: React.FC<HomepageProps> = ({
     },
   ];
 
-  const TRUST_BADGES = [
-    { label: "Chương trình GDPT 2018", icon: "📚" },
-    { label: "Đại học Sư phạm TP.HCM", icon: "🏛️" },
-    { label: "Chuẩn Bảo Mật COPPA", icon: "🛡️" },
-    { label: "Phương Pháp Socratic AI", icon: "💡" },
-    { label: "Khảo Thí Toán Kangaroo", icon: "🦘" },
-    { label: "500+ Trường K-12 Hợp Tác", icon: "🏫" },
-    { label: "Mô Hình Mastery Learning", icon: "🎯" },
-    { label: "Tài Trợ Phi Lợi Nhuận", icon: "🤝" },
-  ];
 
   const WHO_ARE_YOU = [
     {
@@ -247,8 +235,8 @@ export const Homepage: React.FC<HomepageProps> = ({
 
               <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {isVi
-                  ? "Nền tảng gia sư chuẩn quốc tế cho mọi gia đình. Thiết kế bởi các chuyên gia sư phạm & công nghệ hàng đầu từ MIT & Harvard."
-                  : "A world-class tutor for every home. Built by top learning experts from MIT and Harvard."}
+                  ? "Khám phá bài học, luyện tập và tài liệu trong một không gian học tập dành cho học sinh."
+                  : "Explore lessons, practice, and documents in one learning space for students."}
               </p>
 
               {/* 2 Signature Pill CTA Buttons with GSAP Magnetic Interaction */}
@@ -274,120 +262,12 @@ export const Homepage: React.FC<HomepageProps> = ({
                 </MagneticElement>
               </div>
 
-              {/* Authentic Laurel Wreath Awards */}
-              <div className="pt-4 flex items-center justify-center lg:justify-start gap-8 sm:gap-10 text-slate-500 dark:text-slate-400">
-                {/* Award 1: Apple Editors' Choice */}
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500" viewBox="0 0 20 32" fill="currentColor">
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 fill-current text-slate-700 dark:text-slate-300" viewBox="0 0 24 24">
-                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.63-.77 1.06-1.84.94-2.91-.91.04-2.02.61-2.67 1.37-.58.67-1.09 1.76-.95 2.8.03.01.07.01.11.01.9 0 1.94-.5 2.57-1.27z" />
-                    </svg>
-                    <div className="text-left">
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none">
-                        Editors’
-                      </p>
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none mt-0.5">
-                        Choice
-                      </p>
-                    </div>
-                  </div>
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]" viewBox="0 0 20 32" fill="currentColor">
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                </div>
-
-                {/* Award 2: Google Play Featured App */}
-                <div className="flex items-center gap-2">
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500" viewBox="0 0 20 32" fill="currentColor">
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                  <div className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-slate-700 dark:text-slate-300" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M3.609 1.814L13.792 12 3.61 22.186c-.378-.363-.61-.884-.61-1.468V3.282c0-.584.232-1.105.61-1.468zM15.207 13.414l2.584 2.584-11.5 6.64 8.916-9.224zm0-2.828L6.29 1.362l11.5 6.64-2.583 2.584zm1.414 1.414l3.784 2.184c.806.465.806 1.22 0 1.685l-3.784 2.184-2.184-2.184 2.184-2.184z" />
-                    </svg>
-                    <div className="text-left">
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none">
-                        Featured
-                      </p>
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none mt-0.5">
-                        App
-                      </p>
-                    </div>
-                  </div>
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]" viewBox="0 0 20 32" fill="currentColor">
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                </div>
-              </div>
             </FadeIn>
 
             {/* Right: Modern Spline 3D Interactive WebGL Hero (Verified Online Standard) */}
             <div className="lg:col-span-5 flex justify-center">
               <SplineHeroViewer isVi={isVi} />
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ────────────────────────────────────────────────
-          MAGIC UI MARQUEE TICKER — National EdTech Standards
-      ──────────────────────────────────────────────── */}
-      <section className="bg-slate-900 text-slate-200 py-3 border-y border-slate-800 overflow-hidden">
-        <Marquee pauseOnHover duration="35s">
-          {TRUST_BADGES.map((badge, idx) => (
-            <div
-              key={idx}
-              className="flex items-center gap-2 px-4 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 text-xs font-semibold text-slate-200 shrink-0"
-            >
-              <span>{badge.icon}</span>
-              <span>{badge.label}</span>
-            </div>
-          ))}
-        </Marquee>
-      </section>
-
-      {/* ────────────────────────────────────────────────
-          ANIMATED STATS BAR — Magic UI NumberTicker
-      ──────────────────────────────────────────────── */}
-      <section className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] py-10 transition-colors duration-200">
-        <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#21242C] dark:text-white">
-              <NumberTicker value={180} suffix="M+" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_students_label", "học sinh đăng ký học")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#1865F2] dark:text-blue-400">
-              <NumberTicker value={63} suffix="B+" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_minutes_label", "phút học tập thực sự")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              {t("stats_free_val", "100% Miễn phí")}
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_free_label", "cho học sinh & giáo viên")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#21242C] dark:text-white">
-              <NumberTicker value={15} suffix="+ Năm" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_years_label", "tập trung vào một sứ mệnh")}
-            </p>
           </div>
         </div>
       </section>
@@ -454,7 +334,7 @@ export const Homepage: React.FC<HomepageProps> = ({
             <BentoCard
               name="Thư Viện Bài Giảng & Khảo Thí Chuẩn K–12"
               className="md:col-span-2 bg-gradient-to-br from-white to-emerald-50/40 dark:from-[#0B172E] dark:to-[#0D2E30]"
-              description="Hơn 10,000 bài tập thực hành tương tác, video mô phỏng trực quan chuẩn chương trình GDPT 2018 và Khảo thí Toán quốc tế."
+              description="Khám phá bài học, câu hỏi luyện tập và tài liệu học tập theo môn học."
               tag="Chuẩn Bộ GD&ĐT"
               Icon={GraduationCap}
               cta="Bắt đầu luyện tập"
@@ -824,16 +704,16 @@ export const Homepage: React.FC<HomepageProps> = ({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Tab Nav */}
           <div className="flex gap-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
-            {[
+            {([
               { key: "schools", label: t("audience_tab_schools", "Trường học & Sở GD") },
               { key: "teachers", label: t("audience_tab_teachers", "Giáo viên") },
               { key: "students", label: t("audience_tab_students", "Học sinh") },
               { key: "families", label: t("audience_tab_families", "Gia đình") },
-            ].map((tItem) => (
+            ] as const).map((tItem) => (
               <button
                 key={tItem.key}
                 type="button"
-                onClick={() => setActiveAudienceTab(tItem.key as any)}
+                onClick={() => setActiveAudienceTab(tItem.key)}
                 className={`pb-3 text-sm sm:text-base font-bold whitespace-nowrap border-b-2 transition cursor-pointer ${
                   activeAudienceTab === tItem.key
                     ? "border-[#1865F2] dark:border-blue-400 text-[#1865F2] dark:text-blue-400"
@@ -862,7 +742,7 @@ export const Homepage: React.FC<HomepageProps> = ({
                 {activeAudienceTab === "schools" &&
                   t(
                     "audience_schools_desc",
-                    "DMKLab được giáo viên tin dùng mỗi ngày. Các quan hệ đối tác cấp trường xây dựng trên nền tảng đó, mang lại sự nhất quán và học tập sâu hơn trên toàn trường."
+                    "DMKLab đang phát triển công cụ hỗ trợ giáo viên theo dõi và đồng hành với quá trình học của học sinh."
                   )}
                 {activeAudienceTab === "teachers" &&
                   t(

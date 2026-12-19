@@ -19,7 +19,7 @@ const SplineLoadingSkeleton: React.FC = () => (
       <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
         Đang khởi tạo Spline 3D WebGL...
       </p>
-      <p className="text-[11px] text-slate-400">Tối ưu hóa đồ họa 60 FPS</p>
+      <p className="text-[11px] text-slate-400">Đang tải mô hình tương tác</p>
     </div>
   </div>
 );
@@ -31,14 +31,12 @@ interface SplineHeroViewerProps {
 export const SplineHeroViewer: React.FC<SplineHeroViewerProps> = ({ isVi = true }) => {
   const [activePreset, setActivePreset] = useState<"robot" | "quantum">("robot");
   const [splineKey, setSplineKey] = useState<number>(0);
-  const [isLiteMode, setIsLiteMode] = useState<boolean>(false);
+  const [isLiteMode, setIsLiteMode] = useState<boolean>(true);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("dmklab_lite_mode");
-      if (saved === "true") {
-        setIsLiteMode(true);
-      }
+      if (saved === "false" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setIsLiteMode(false);
     } catch (_) {}
   }, []);
 
@@ -129,7 +127,7 @@ export const SplineHeroViewer: React.FC<SplineHeroViewerProps> = ({ isVi = true 
           </button>
 
           <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-1 rounded-full border ${currentScene.badgeColor}`}>
-            {isLiteMode ? "0% GPU" : "60 FPS"}
+            {isLiteMode ? "Chế độ nhẹ" : "Mô hình 3D"}
           </span>
         </div>
       </div>

@@ -116,8 +116,8 @@ services:
     container_name: education_frontend
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
-      NEXT_PUBLIC_AI_API_URL: http://localhost:8000/api/v1
+      NEXT_PUBLIC_API_URL: /api/v1
+      NEXT_PUBLIC_AI_API_URL: /api/v1
       NODE_ENV: production
     ports:
       - "3000:3000"

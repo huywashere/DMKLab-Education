@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { User, UserRole, Grade } from "@/types";
+import { User, UserRole, Grade, Lesson } from "@/types";
 import {
   Search,
   ChevronDown,
@@ -50,15 +50,15 @@ import {
   RiBookOpenFill,
 } from "react-icons/ri";
 import { TbMathFunction } from "react-icons/tb";
-import { MOCK_LESSONS } from "@/lib/mock-data";
+
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 
 interface HeaderProps {
+  onSwitchUser?: (role: UserRole) => void;
   currentUser: User | null;
-  onSwitchUser: (role: UserRole) => void;
   activeView:
     | "student"
     | "dashboard"
@@ -92,7 +92,7 @@ interface HeaderProps {
   onOpenRegister: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
-  onSelectLesson?: (lesson: any) => void;
+  onSelectLesson?: (lesson: Lesson) => void;
   onOpenAbout?: () => void;
   onOpenArticles?: () => void;
   onOpenContact?: () => void;
@@ -100,7 +100,6 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
-  onSwitchUser,
   activeView,
   onChangeView,
   selectedGrade,
@@ -164,58 +163,10 @@ export const Header: React.FC<HeaderProps> = ({
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
-    } else {
-      setSearchTerm("");
     }
   }, [commandPaletteOpen]);
 
-  const [notifications, setNotifications] = useState([
-    {
-      id: "n1",
-      title: "Duy trì chuỗi học tập!",
-      desc: "Bạn đã duy trì chuỗi 7 ngày học liên tục. Hãy học một bài hôm nay để nhận thêm điểm năng lượng!",
-      time: "10 phút trước",
-      unread: true,
-      type: "streak",
-      category: "system",
-    },
-    {
-      id: "n2",
-      title: "Bài giảng mới môn Toán 5",
-      desc: "Thầy Nam vừa thêm bài giảng mới: 'Khái niệm phân số & So sánh phân số'.",
-      time: "2 giờ trước",
-      unread: true,
-      type: "lesson",
-      category: "lesson",
-    },
-    {
-      id: "n3",
-      title: "Huy hiệu Tinh Thông!",
-      desc: "Chúc mừng bạn đạt danh hiệu 'Học Viên Năng Nổ' (2,500 điểm năng lượng).",
-      time: "Hôm qua",
-      unread: false,
-      type: "badge",
-      category: "system",
-    },
-    {
-      id: "n4",
-      title: "Nhiệm vụ tuần: Khoa học tự nhiên",
-      desc: "Bài tập thực hành 'Năng lượng Mặt trời và Trái đất' đã sẵn sàng.",
-      time: "2 ngày trước",
-      unread: false,
-      type: "lesson",
-      category: "lesson",
-    },
-    {
-      id: "n5",
-      title: "Bảo mật tài khoản DMKLab",
-      desc: "Xác thực JWT Bearer & RBAC hoạt động ổn định. Phiên làm việc của bạn an toàn.",
-      time: "3 ngày trước",
-      unread: false,
-      type: "security",
-      category: "system",
-    },
-  ]);
+  const [notifications, setNotifications] = useState<Array<{ id: string; title: string; desc: string; time: string; unread: boolean; type: string; category: string }>>([]);
 
   const filteredNotifications = notifications.filter((n) => {
     if (notifCategory === "unread") return n.unread;
@@ -226,14 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const unreadNotifCount = notifications.filter((n) => n.unread).length;
 
-  const searchResults =
-    searchTerm.trim() === ""
-      ? MOCK_LESSONS.slice(0, 4) // Show recommendations by default
-      : MOCK_LESSONS.filter(
-          (l) =>
-            l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (l.description && l.description.toLowerCase().includes(searchTerm.toLowerCase()))
-        );
+  const searchResults: Lesson[] = [];
 
   return (
     <>
@@ -243,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
       ───────────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 w-full bg-white dark:bg-[#070D18] border-b border-slate-200/90 dark:border-slate-800/90 transition-colors duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          
+
           {/* LEFT: Brand Identity & Primary Nav Links */}
           <div className="flex items-center gap-4 lg:gap-7 shrink-0">
             {/* Mobile Drawer Trigger (Only on < lg screens) */}
@@ -324,8 +268,8 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[0]);
-                          onChangeView("student");
+
+                          onChangeView("books");
                           setActiveDropdown(null);
                         }}
                         className="w-full text-left flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group"
@@ -348,8 +292,8 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[2] || MOCK_LESSONS[0]);
-                          onChangeView("student");
+
+                          onChangeView("books");
                           setActiveDropdown(null);
                         }}
                         className="w-full text-left flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group"
@@ -372,8 +316,8 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[1] || MOCK_LESSONS[0]);
-                          onChangeView("student");
+
+                          onChangeView("books");
                           setActiveDropdown(null);
                         }}
                         className="w-full text-left flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer group"
@@ -638,15 +582,15 @@ export const Header: React.FC<HeaderProps> = ({
 
                   {/* Filters */}
                   <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    {[
+                    {([
                       { key: "all", label: `Tất cả` },
                       { key: "unread", label: `Chưa đọc` },
                       { key: "lesson", label: "Bài học" },
                       { key: "system", label: "Hệ thống" },
-                    ].map((cat) => (
+                    ] as const).map((cat) => (
                       <button
                         key={cat.key}
-                        onClick={() => setNotifCategory(cat.key as any)}
+                        onClick={() => setNotifCategory(cat.key)}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap transition cursor-pointer ${
                           notifCategory === cat.key
                             ? "bg-[#1865F2] text-white"
@@ -840,54 +784,6 @@ export const Header: React.FC<HeaderProps> = ({
 
                       <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 
-                      {/* Role Switcher */}
-                      <p className="px-3 py-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                        Chuyển vai trò test:
-                      </p>
-                      <div className="grid grid-cols-3 gap-1 px-2 pb-1">
-                        <button
-                          onClick={() => {
-                            onSwitchUser("STUDENT");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "STUDENT"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Học sinh
-                        </button>
-                        <button
-                          onClick={() => {
-                            onSwitchUser("TEACHER");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "TEACHER"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Giáo viên
-                        </button>
-                        <button
-                          onClick={() => {
-                            onSwitchUser("SUPER_ADMIN");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "SUPER_ADMIN"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Admin
-                        </button>
-                      </div>
-
-                      <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
-
                       {/* Logout */}
                       <button
                         onClick={() => {
@@ -963,10 +859,12 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Quick Filter Categories */}
             <div className="p-3 max-h-80 overflow-y-auto space-y-2">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">
-                {searchTerm ? `Kết quả tìm kiếm (${searchResults.length})` : "Gợi ý phổ biến"}
+                {searchTerm ? `Kết quả tìm kiếm (${searchResults.length})` : "Tìm trong tài liệu"}
               </div>
 
               <div className="space-y-1">
+                <p className="px-2 py-3 text-xs text-slate-500">Tìm kiếm bài học đang được cập nhật. Bạn có thể xem tài liệu hiện có trong thư viện.</p>
+                <Link href="/books" onClick={() => setCommandPaletteOpen(false)} className="block px-2 py-2 text-sm font-semibold text-blue-600 hover:underline">Mở thư viện tài liệu</Link>
                 {searchResults.map((lesson) => (
                   <button
                     key={lesson.id}

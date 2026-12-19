@@ -1,8 +1,7 @@
 import { Grade, Subject, Lesson, Question, User } from "@/types";
-import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS } from "./mock-data";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
-const AI_API_BASE = process.env.NEXT_PUBLIC_AI_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = "/api/v1";
+const AI_API_BASE = "/api/v1";
 const TOKEN_KEY = "khan_k12_jwt_token";
 
 export interface BackendGrade {
@@ -598,7 +597,7 @@ export const api = {
     } catch {
       // Fallback
     }
-    return MOCK_GRADES;
+    return [];
   },
 
   async getSubjects(gradeId: string): Promise<Subject[]> {
@@ -617,8 +616,8 @@ export const api = {
           code: s.code,
           color: s.color || "#1865F2",
           icon: s.icon || "book",
-          totalLessons: 12,
-          completedLessons: 3,
+          totalLessons: 0,
+          completedLessons: 0,
         }));
         apiCache.subjects.set(gradeId, mapped);
         return mapped;
@@ -626,7 +625,7 @@ export const api = {
     } catch {
       // Fallback
     }
-    return MOCK_SUBJECTS.filter((s) => s.gradeId === gradeId || s.gradeId === "g-5");
+    return [];
   },
 
   async getLessons(subjectId: string): Promise<Lesson[]> {
@@ -644,7 +643,7 @@ export const api = {
           title: l.title,
           description: l.description || "",
           contentType: "VIDEO",
-          videoUrl: l.videoUrl || "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          videoUrl: l.videoUrl || "",
           durationSeconds: l.videoDurationSeconds || 600,
           orderNum: l.displayOrder || index + 1,
           isCompleted: false,
@@ -657,7 +656,7 @@ export const api = {
     } catch {
       // Fallback
     }
-    return MOCK_LESSONS;
+    return [];
   },
 
   async getLessonQuiz(lessonId: string): Promise<Question[]> {
@@ -831,7 +830,7 @@ export const api = {
   ): () => void {
     const controller = new AbortController();
     const proxyUrl =
-      process.env.NEXT_PUBLIC_AI_PROXY_URL || "http://localhost:8086/api/v1/ai/stream";
+      process.env.NEXT_PUBLIC_AI_PROXY_URL || "/api/v1/ai/learning/chat/stream";
 
     fetch(proxyUrl, {
       method: "POST",
@@ -1109,7 +1108,8 @@ export const api = {
       };
     }
 
-    const wsUrl = process.env.NEXT_PUBLIC_LIVE_GATEWAY_WS || "ws://localhost:8087/ws";
+    const wsUrl = process.env.NEXT_PUBLIC_LIVE_GATEWAY_WS ||
+      (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws` : "");
     const params = new URLSearchParams();
     if (options.userId) params.set("userId", options.userId);
     if (options.userName) params.set("userName", options.userName);

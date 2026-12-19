@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import React, { useState, useEffect } from "react";
-import { User, UserRole, Grade, Lesson } from "@/types";
-import { MOCK_USERS, MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
+import { User, Grade, Lesson } from "@/types";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -34,10 +33,6 @@ const SocraticChatbot = dynamic(
   () => import("@/features/student/SocraticChatbot").then((m) => m.SocraticChatbot),
   { ssr: false }
 );
-const StudentDashboard = dynamic(
-  () => import("@/features/student/StudentDashboard").then((m) => m.StudentDashboard),
-  { loading: () => <ViewSkeleton /> }
-);
 const LoginPage = dynamic(() => import("@/features/auth/LoginPage").then((m) => m.LoginPage), {
   loading: () => <ViewSkeleton />,
 });
@@ -64,8 +59,8 @@ const BookReaderPage = dynamic(
 
 export default function HomePage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
-  const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]); // Lớp 5
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [selectedGrade, setSelectedGrade] = useState<Grade>({ id: "", name: "Chọn lớp", code: "", level: "PRIMARY", displayOrder: 0 });
   const [activeView, setActiveView] = useState<
     | "home"
     | "dashboard"
@@ -79,7 +74,7 @@ export default function HomePage() {
     | "books"
     | "contact"
   >("home");
-  const [selectedLesson, setSelectedLesson] = useState<Lesson>(MOCK_LESSONS[1]);
+  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
@@ -90,6 +85,7 @@ export default function HomePage() {
       .then((grades) => {
         if (grades && grades.length > 0) {
           setIsBackendConnected(true);
+          setSelectedGrade(grades[0]);
         }
       })
       .catch(() => {
@@ -104,23 +100,8 @@ export default function HomePage() {
           setCurrentUser(profile);
         }
       })
-      .catch(() => {
-        // keep current default
-      });
+      .catch(() => setCurrentUser(null));
   }, []);
-
-  const handleSwitchUser = (role: UserRole) => {
-    if (role === "STUDENT") {
-      setCurrentUser(MOCK_USERS.student);
-      setActiveView("home");
-    } else if (role === "TEACHER") {
-      setCurrentUser(MOCK_USERS.teacher);
-      setActiveView("admin");
-    } else if (role === "SUPER_ADMIN") {
-      setCurrentUser(MOCK_USERS.admin);
-      setActiveView("admin");
-    }
-  };
 
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
@@ -142,6 +123,10 @@ export default function HomePage() {
   };
 
   const handleOpenLesson = (lesson: Lesson) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lesson.id)) {
+      router.push("/books");
+      return;
+    }
     setSelectedLesson(lesson);
     setActiveView("lesson");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -179,7 +164,6 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-white">
       <Header
         currentUser={currentUser}
-        onSwitchUser={handleSwitchUser}
         activeView={
           activeView === "admin"
             ? "admin"
@@ -202,12 +186,13 @@ export default function HomePage() {
         onChangeView={(v) => {
           if (v === "admin") {
             router.push("/admin");
-          } else if (v === "dashboard") setActiveView("dashboard");
+          } else if (v === "dashboard") router.push("/dashboard");
           else if (v === "login") setActiveView("login");
           else if (v === "register") setActiveView("register");
           else if (v === "profile") setActiveView("profile");
           else if (v === "about") handleOpenAbout();
           else if (v === "articles") handleOpenArticles();
+          else if (v === "books") router.push("/books");
           else if (v === "contact") handleOpenContact();
           else setActiveView("home");
         }}
@@ -227,23 +212,13 @@ export default function HomePage() {
       <main className="flex-1">
         {activeView === "home" && (
           <Homepage
-            currentUser={currentUser || MOCK_USERS.student}
+            currentUser={currentUser}
             selectedGrade={selectedGrade}
             onOpenLesson={handleOpenLesson}
             onOpenAiChat={() => setIsAiChatOpen(true)}
           />
         )}
 
-        {activeView === "dashboard" && currentUser && (
-          <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-            <StudentDashboard
-              currentUser={currentUser}
-              selectedGrade={selectedGrade}
-              onOpenLesson={handleOpenLesson}
-              onOpenAiChat={() => setIsAiChatOpen(true)}
-            />
-          </div>
-        )}
 
         {activeView === "about" && (
           <AboutPage
@@ -318,7 +293,7 @@ export default function HomePage() {
           />
         )}
 
-        {activeView === "lesson" && (
+        {activeView === "lesson" && selectedLesson && (
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
             <LessonRoom
               currentLesson={selectedLesson}
@@ -333,12 +308,12 @@ export default function HomePage() {
         )}
       </main>
 
-      <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+      {currentUser && <SocraticChatbot
+        currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}
-      />
+      />}
 
       <Footer
         onOpenAbout={handleOpenAbout}
