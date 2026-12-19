@@ -1,34 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { BookOpen, Bot, CalendarDays, ChartNoAxesCombined, ClipboardList, Database, ExternalLink, GraduationCap, Layers3, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, ShieldCheck, Sun, Users, Video, X } from "lucide-react";
 import Link from "next/link";
 import { User } from "@/types";
 import { api } from "@/lib/api";
 import { AdminDashboard, AdminTabType } from "@/features/admin/AdminDashboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
-import {
-  PiChartBarDuotone,
-  PiShieldCheckDuotone,
-  PiLockKeyDuotone,
-  PiArrowsCounterClockwiseDuotone,
-  PiSparkleDuotone,
-  PiRobotDuotone,
-  PiBookOpenDuotone,
-  PiVideoCameraDuotone,
-  PiUsersFourDuotone,
-  PiChalkboardTeacherDuotone,
-  PiUserCircleDuotone,
-  PiCpuDuotone,
-  PiDatabaseDuotone,
-  PiArrowsClockwiseDuotone,
-  PiSunDimDuotone,
-  PiMoonStarsDuotone,
-  PiArrowSquareOutDuotone,
-  PiSignOutDuotone,
-  PiListDuotone,
-  PiXBold,
-  PiCaretRightBold,
-} from "react-icons/pi";
+
 
 export default function StandaloneAdminPortalPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -40,9 +19,10 @@ export default function StandaloneAdminPortalPage() {
   const [activeTab, setActiveTab] = useState<AdminTabType>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
 
   useEffect(() => {
     const initAdmin = async () => {
@@ -83,99 +63,86 @@ export default function StandaloneAdminPortalPage() {
 
   const navMenuItems = [
     {
-      group: "VẬN HÀNH & GIÁM SÁT",
+      group: "HỆ THỐNG",
       items: [
         {
           key: "overview" as AdminTabType,
-          label: "Tổng Quan Hệ Thống",
-          icon: PiChartBarDuotone,
-          badge: "Live",
-          badgeClass: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
-          iconColor: "text-blue-400 group-hover:text-blue-300",
+          label: "Tổng quan",
+          icon: LayoutDashboard,
         },
         {
           key: "audit" as AdminTabType,
-          label: "Nhật Ký Kiểm Toán (Audit)",
-          icon: PiShieldCheckDuotone,
+          label: "Nhật ký kiểm toán",
+          icon: ClipboardList,
           iconColor: "text-emerald-400 group-hover:text-emerald-300",
         },
         {
           key: "security" as AdminTabType,
-          label: "Bảo Vệ Dữ Liệu (COPPA)",
-          icon: PiLockKeyDuotone,
-          badge: "AES",
-          badgeClass: "bg-purple-500/20 text-purple-400 border border-purple-500/30",
+          label: "Bảo vệ dữ liệu",
+          icon: ShieldCheck,
           iconColor: "text-purple-400 group-hover:text-purple-300",
         },
         {
           key: "reliability" as AdminTabType,
-          label: "Độ Tin Cậy & Phục Hồi",
-          icon: PiArrowsCounterClockwiseDuotone,
-          badge: "DR",
-          badgeClass: "bg-amber-500/20 text-amber-400 border border-amber-500/30",
+          label: "Độ tin cậy",
+          icon: Database,
           iconColor: "text-amber-400 group-hover:text-amber-300",
         },
       ],
     },
     {
-      group: "TRÍ TUỆ NHÂN TẠO & CHẤT LƯỢNG",
+      group: "TRÍ TUỆ NHÂN TẠO",
       items: [
         {
           key: "ai_quality" as AdminTabType,
-          label: "Kiểm Định Chất Lượng AI",
-          icon: PiSparkleDuotone,
-          badge: "K-12",
-          badgeClass: "bg-sky-500/20 text-sky-400 border border-sky-500/30",
+          label: "Chất lượng AI",
+          icon: ChartNoAxesCombined,
           iconColor: "text-sky-400 group-hover:text-sky-300",
         },
         {
           key: "ai" as AdminTabType,
-          label: "Trợ Lý AI Quản Trị",
-          icon: PiRobotDuotone,
-          badge: "AI",
-          badgeClass: "bg-indigo-500/20 text-indigo-400 border border-indigo-500/30",
+          label: "Trợ lý AI",
+          icon: Bot,
           iconColor: "text-indigo-400 group-hover:text-indigo-300",
         },
       ],
     },
     {
-      group: "NỘI DUNG & BÀI GIẢNG",
+      group: "NỘI DUNG",
       items: [
         {
           key: "curriculum" as AdminTabType,
-          label: "Quản Lý Khóa Học & Bài Học",
-          icon: PiBookOpenDuotone,
+          label: "Bài học & khóa học",
+          icon: BookOpen,
           iconColor: "text-blue-400 group-hover:text-blue-300",
         },
         {
           key: "media" as AdminTabType,
-          label: "Pipeline Video HLS & CDN",
-          icon: PiVideoCameraDuotone,
-          badge: "HLS",
-          badgeClass: "bg-rose-500/20 text-rose-400 border border-rose-500/30",
+          label: "Media & video",
+          icon: Video,
           iconColor: "text-rose-400 group-hover:text-rose-300",
         },
       ],
     },
     {
-      group: "NGƯỜI DÙNG & PHÂN QUYỀN",
+      group: "CỘNG ĐỒNG",
       items: [
         {
           key: "rbac" as AdminTabType,
-          label: "Quản Lý Người Dùng & Phiên",
-          icon: PiUsersFourDuotone,
+          label: "Người dùng",
+          icon: Users,
           iconColor: "text-violet-400 group-hover:text-violet-300",
         },
         {
           key: "teacher" as AdminTabType,
-          label: "Không Gian Giáo Viên",
-          icon: PiChalkboardTeacherDuotone,
+          label: "Giáo viên",
+          icon: GraduationCap,
           iconColor: "text-teal-400 group-hover:text-teal-300",
         },
         {
           key: "parent" as AdminTabType,
-          label: "Cổng Phụ Huynh K-12",
-          icon: PiUserCircleDuotone,
+          label: "Phụ huynh",
+          icon: Users,
           iconColor: "text-amber-400 group-hover:text-amber-300",
         },
       ],
@@ -205,7 +172,7 @@ export default function StandaloneAdminPortalPage() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#070D18] text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors">
+    <div className="crm-admin min-h-screen flex bg-white dark:bg-[#0b0b0b] text-[#171717] dark:text-slate-100 font-sans antialiased">
       {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div
@@ -216,26 +183,22 @@ export default function StandaloneAdminPortalPage() {
 
       {/* Standalone Admin Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white dark:bg-[#0B1528] text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-800 transition-all duration-300 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-[#0b0b0b] text-[#b3b3b3] border-r border-[#222] transition-all duration-300 ${
           mobileMenuOpen ? "translate-x-0 w-72" : "-translate-x-full lg:translate-x-0"
-        } ${isSidebarOpen ? "lg:w-72" : "lg:w-20"}`}
+        } ${isSidebarOpen ? "lg:w-64" : "lg:w-[72px]"}`}
       >
         {/* Sidebar Header: Logo & Branding */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="h-[60px] px-4 flex items-center justify-between border-b border-[#222] shrink-0">
           <Link href="/admin" className="flex items-center gap-3 overflow-hidden group">
-            <img
-              src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-              alt="DMKLab"
-              className="h-8.5 w-auto object-contain shrink-0 transition-transform group-hover:scale-105"
-            />
+            <Layers3 className="h-5 w-5 shrink-0 text-white" aria-hidden="true" />
             {isSidebarOpen && (
               <div className="flex flex-col min-w-0 transition-opacity duration-200">
                 <div className="flex items-center gap-1.5 leading-none">
-                  <span className="text-xs font-bold tracking-wide text-slate-900 dark:text-white truncate">
+                  <span className="text-sm font-semibold tracking-tight text-white truncate">
                     DMKLab Admin
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-tight truncate mt-1">
+                <span className="text-[10px] text-[#888] font-medium tracking-tight truncate mt-1">
                   Không gian quản trị
                 </span>
               </div>
@@ -245,27 +208,27 @@ export default function StandaloneAdminPortalPage() {
           {/* Toggle sidebar button (desktop) */}
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="hidden lg:flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="hidden lg:flex p-1.5 rounded-md text-[#888] hover:text-white hover:bg-[#242424] transition cursor-pointer focus-visible:ring-2 focus-visible:ring-white"
             title={isSidebarOpen ? "Thu gọn thanh menu" : "Mở rộng thanh menu"}
           >
-            <PiListDuotone className="w-5 h-5" />
+            {isSidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
           </button>
 
           {/* Close button (mobile) */}
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer"
+            className="lg:hidden p-1.5 rounded-md text-[#aaa] hover:text-white hover:bg-[#242424] transition cursor-pointer"
           >
-            <PiXBold className="w-5 h-5" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Sidebar Navigation */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto px-2 py-5 space-y-6 custom-scrollbar">
           {navMenuItems.map((group, gIdx) => (
             <div key={gIdx} className="space-y-1">
               {isSidebarOpen && (
-                <p className="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
+                <p className="px-3 text-[11px] font-medium text-[#747474] tracking-wide mb-3">
                   {group.group}
                 </p>
               )}
@@ -279,31 +242,22 @@ export default function StandaloneAdminPortalPage() {
                       setActiveTab(item.key);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-full text-[13px] font-medium transition cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       isActive
-                        ? "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                        ? "bg-[#262626] text-white"
+                        : "text-[#a7a7a7] hover:bg-[#1d1d1d] hover:text-white"
                     }`}
                     title={!isSidebarOpen ? item.label : undefined}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Icon
                         className={`w-5 h-5 shrink-0 transition ${
-                          isActive ? "text-blue-700 dark:text-blue-400" : "text-slate-500 dark:text-slate-400"
+                          isActive ? "text-white" : "text-[#777] group-hover:text-white"
                         }`}
                       />
                       {isSidebarOpen && <span className="truncate">{item.label}</span>}
                     </div>
 
-                    {isSidebarOpen && item.badge && (
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
-                          isActive ? "bg-white text-slate-700 dark:bg-slate-700 dark:text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -312,7 +266,7 @@ export default function StandaloneAdminPortalPage() {
         </div>
 
         {/* Sidebar Footer: System Status & User Info */}
-        <div className="p-3 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1528] shrink-0 space-y-3">
+        <div className="p-3 border-t border-[#222] bg-[#0b0b0b] shrink-0 space-y-3">
           {isSidebarOpen ? (
             <>
               {/* Admin User Card */}
@@ -321,11 +275,11 @@ export default function StandaloneAdminPortalPage() {
                   <img
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800 shrink-0"
+                    className="w-8 h-8 rounded-full object-cover border border-[#333] bg-[#222] shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{currentUser.fullName}</p>
-                    <span className="inline-block text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded dark:bg-slate-800 dark:text-slate-300">
+                    <p className="text-xs font-semibold text-white truncate">{currentUser.fullName}</p>
+                    <span className="inline-block text-[10px] font-medium text-[#999]">
                       {currentUser.role}
                     </span>
                   </div>
@@ -336,10 +290,10 @@ export default function StandaloneAdminPortalPage() {
                     api.clearToken();
                     window.location.href = "/";
                   }}
-                  className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 rounded-lg transition cursor-pointer"
+                  className="p-1.5 text-[#888] hover:text-white hover:bg-[#262626] rounded-lg transition cursor-pointer"
                   title="Đăng xuất khỏi Admin"
                 >
-                  <PiSignOutDuotone className="w-4.5 h-4.5" />
+                  <LogOut className="w-4.5 h-4.5" />
                 </button>
               </div>
             </>
@@ -357,7 +311,7 @@ export default function StandaloneAdminPortalPage() {
                 className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition cursor-pointer"
                 title="Đăng xuất"
               >
-                <PiSignOutDuotone className="w-5 h-5" />
+                <LogOut className="w-5 h-5" />
               </button>
             </div>
           )}
@@ -367,78 +321,55 @@ export default function StandaloneAdminPortalPage() {
       {/* Main Admin Workspace Area */}
       <div
         className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${
-          isSidebarOpen ? "lg:ml-72" : "lg:ml-20"
+          isSidebarOpen ? "lg:ml-64" : "lg:ml-[72px]"
         }`}
       >
-        {/* Dedicated Admin Topbar */}
-        <header className="sticky top-0 z-30 h-16 bg-white dark:bg-[#0B1528] border-b border-slate-200/90 dark:border-slate-800/90 px-4 sm:px-6 flex items-center justify-between gap-4 transition-colors">
-          {/* Left: Mobile hamburger & Breadcrumb */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer"
-            >
-              <PiListDuotone className="w-5 h-5" />
-            </button>
-
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold text-slate-400 dark:text-slate-500">
-                Cổng Quản Trị
-              </span>
-              <PiCaretRightBold className="w-3 h-3 text-slate-300 dark:text-slate-600" />
-              <span className="font-bold text-[#0A2540] dark:text-slate-100 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 px-2.5 py-1 rounded-lg">
-                {currentTabLabel}
-              </span>
-            </div>
-          </div>
-
-          {/* Right: Actions, Theme, Switch to Public Web */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Refresh DB Data Button */}
-            <button
-              onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs transition cursor-pointer"
-              title="Làm mới dữ liệu từ Database"
-            >
-              <PiArrowsClockwiseDuotone
-                className={`w-4 h-4 text-blue-500 dark:text-blue-400 ${
-                  isRefreshing ? "animate-spin" : ""
-                }`}
-              />
-              <span className="hidden sm:inline">Đồng bộ DB</span>
-            </button>
-
-            {/* Dark/Light Mode Toggle */}
+        {/* CRM-style navbar with actions mapped to real admin screens. */}
+        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-3 border-b border-[#e9e9e9] bg-white px-4 dark:border-[#292929] dark:bg-[#111] sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
-              title={isDark ? "Giao diện Sáng" : "Giao diện Tối"}
-              aria-label="Chuyển giao diện sáng/tối"
+              onClick={() => setMobileMenuOpen(true)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e9e9e9] text-[#555] hover:bg-[#f4f4f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-[#333] dark:text-white dark:hover:bg-[#242424] lg:hidden"
+              aria-label="Mở thanh điều hướng"
             >
-              {isDark ? (
-                <PiSunDimDuotone className="w-4.5 h-4.5 text-amber-400" />
-              ) : (
-                <PiMoonStarsDuotone className="w-4.5 h-4.5 text-slate-600" />
-              )}
+              <Menu className="h-4 w-4" />
             </button>
+            <h1 className="truncate text-base font-semibold tracking-tight text-[#171717] dark:text-white sm:text-lg">
+              {activeTab === "overview" ? `Chào mừng, ${currentUser.fullName || currentUser.username}` : currentTabLabel}
+            </h1>
+          </div>
 
-            <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 shrink-0" />
-
-            {/* Direct Switch to Public Student Web */}
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-[#1865F2] hover:bg-[#0B4ED7] text-white border border-[#1865F2] transition shadow-xs whitespace-nowrap active:scale-95"
-              title="Mở giao diện học viên công khai"
-            >
-              <PiArrowSquareOutDuotone className="w-4 h-4" />
-              <span className="hidden sm:inline">Xem Website Học Viên</span>
-            </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-2 rounded-full border border-[#e9e9e9] px-3 py-2 text-xs font-medium text-[#666] dark:border-[#333] dark:text-[#ccc] md:inline-flex">
+              <CalendarDays className="h-4 w-4" aria-hidden="true" /> Dữ liệu hiện tại
+            </span>
+            <button type="button" onClick={handleRefresh} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e9e9e9] text-[#555] hover:bg-[#f4f4f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-[#333] dark:text-white dark:hover:bg-[#242424]" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu">
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
+            </button>
+            <button type="button" onClick={toggleTheme} className="hidden h-9 w-9 items-center justify-center rounded-full border border-[#e9e9e9] text-[#555] hover:bg-[#f4f4f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-[#333] dark:text-white dark:hover:bg-[#242424] sm:inline-flex" aria-label={isDark ? "Bật giao diện sáng" : "Bật giao diện tối"} title={isDark ? "Giao diện sáng" : "Giao diện tối"}>
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <div className="relative">
+              <button type="button" onClick={() => setQuickMenuOpen(!quickMenuOpen)} aria-expanded={quickMenuOpen} aria-haspopup="menu" aria-label="Mở thao tác nhanh" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e9e9e9] text-[#111] hover:bg-[#f4f4f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:border-[#333] dark:text-white dark:hover:bg-[#242424]">
+                <Plus className="h-4 w-4" />
+              </button>
+              {quickMenuOpen && <div role="menu" className="absolute right-0 top-11 z-50 w-56 rounded-xl border border-[#e9e9e9] bg-white p-1.5 shadow-lg dark:border-[#333] dark:bg-[#191919]">
+                <button type="button" role="menuitem" onClick={() => { setActiveTab("curriculum"); setQuickMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f4f4f4] dark:hover:bg-[#292929]"><BookOpen className="h-4 w-4" /> Quản lý bài học</button>
+                <button type="button" role="menuitem" onClick={() => { setActiveTab("rbac"); setQuickMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f4f4f4] dark:hover:bg-[#292929]"><Users className="h-4 w-4" /> Quản lý người dùng</button>
+                <button type="button" role="menuitem" onClick={() => { setActiveTab("audit"); setQuickMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f4f4f4] dark:hover:bg-[#292929]"><ClipboardList className="h-4 w-4" /> Nhật ký kiểm toán</button>
+                <div className="my-1 border-t border-[#e9e9e9] dark:border-[#333]" />
+                <Link href="/" role="menuitem" onClick={() => setQuickMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[#f4f4f4] dark:hover:bg-[#292929]"><ExternalLink className="h-4 w-4" /> Website học viên</Link>
+              </div>}
+            </div>
+            <button type="button" onClick={() => setActiveTab("curriculum")} className="inline-flex h-9 items-center gap-2 rounded-full bg-[#111] px-3.5 text-xs font-semibold text-white hover:bg-[#333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:bg-white dark:text-[#111] dark:hover:bg-[#ddd] sm:px-4">
+              <Plus className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Quản lý bài học</span><span className="sm:hidden">Bài học</span>
+            </button>
           </div>
         </header>
 
         {/* Content Body: Embedded Admin Engine with standalone configuration */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 w-full">
           <AdminDashboard
             key={refreshKey}
             currentUser={currentUser}
@@ -452,7 +383,7 @@ export default function StandaloneAdminPortalPage() {
         </main>
 
         {/* Dedicated Admin Footer */}
-        <footer className="py-4 px-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 dark:text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <footer className="py-4 px-6 border-t border-[#e7e7e7] dark:border-[#292929] text-xs text-slate-400 dark:text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
           <p>© 2026 DMKLab Education System. Cổng Quản Trị Vận Hành K–12.</p>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Phiên bản: CMS v2.4.0</span>

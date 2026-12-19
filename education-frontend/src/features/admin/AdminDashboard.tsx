@@ -754,7 +754,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className={activeTab === "overview" ? "pb-12" : "crm-admin-subpage space-y-6 p-4 pb-16 sm:p-6 lg:p-8"}>
       {/* Top Banner Header & Nav Tabs (Only show if not in standalone admin portal) */}
       {!hideHeaderBanner && (
         <>
@@ -830,7 +830,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           overview={overview}
           users={userList}
           loading={isLoading}
-          onRefresh={loadDashboardData}
           onExport={handleExportAdminReportCsv}
           onOpenUsers={() => setActiveTab("rbac")}
           onOpenCurriculum={() => setActiveTab("curriculum")}

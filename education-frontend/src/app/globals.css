@@ -519,6 +519,32 @@ html.text-size-xlarge {
   scrollbar-width: none;
 }
 
+/* The CRM inspired treatment is scoped to the administration workspace. */
+.crm-admin-subpage .shadow-sm,
+.crm-admin-subpage .shadow-md,
+.crm-admin-subpage .shadow-lg,
+.crm-admin-subpage .shadow-xl {
+  box-shadow: none;
+}
+
+.crm-admin-subpage .rounded-2xl {
+  border-radius: 0.75rem;
+}
+
+.crm-admin-subpage table {
+  border-collapse: collapse;
+}
+
+.crm-admin-subpage table th,
+.crm-admin-subpage table td {
+  border-bottom: 1px solid #ececec;
+}
+
+.dark .crm-admin-subpage table th,
+.dark .crm-admin-subpage table td {
+  border-bottom-color: #292929;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
