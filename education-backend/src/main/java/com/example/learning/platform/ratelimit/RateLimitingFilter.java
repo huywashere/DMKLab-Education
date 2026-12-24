@@ -24,6 +24,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private final RateLimiterService rateLimiterService;
     private final AuditService auditService;
+    private final com.example.learning.platform.security.JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -50,7 +51,22 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         String clientIp = extractClientIp(request);
         RateLimitPolicy policy = resolvePolicy(uri, method);
 
-        RateLimitResult result = rateLimiterService.checkRateLimit(policy, clientIp);
+        // Định danh đối tượng Rate Limit:
+        // - Với người dùng đã đăng nhập: Phân biệt theo "user:{userId}" để tránh nghẽn khi cả phòng máy trường học dùng chung 1 địa chỉ IP NAT
+        // - Với endpoint công khai / chưa đăng nhập (Auth login, register, contact): Phân biệt theo "ip:{clientIp}"
+        String clientIdentifier = "ip:" + clientIp;
+        String authHeader = request.getHeader("Authorization");
+        if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            try {
+                if (jwtTokenProvider.validateToken(token)) {
+                    java.util.UUID userId = jwtTokenProvider.getUserIdFromToken(token);
+                    clientIdentifier = "user:" + userId;
+                }
+            } catch (Exception ignored) {}
+        }
+
+        RateLimitResult result = rateLimiterService.checkRateLimit(policy, clientIdentifier);
 
         // Gắn các HTTP Header tiêu chuẩn RFC 6585 & IETF RateLimit
         response.setHeader("X-RateLimit-Limit", String.valueOf(result.getMaxRequests()));
@@ -101,6 +117,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (uri.startsWith("/api/v1/auth/login") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.AUTH_LOGIN;
         }
+        if (uri.startsWith("/api/v1/auth/forgot-password") && "POST".equalsIgnoreCase(method)) {
+            return RateLimitPolicy.AUTH_LOGIN;
+        }
+        if (uri.startsWith("/api/v1/notifications/email/") && "POST".equalsIgnoreCase(method)) {
+            return RateLimitPolicy.AUTH_LOGIN;
+        }
         if (uri.startsWith("/api/v1/auth/register") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.AUTH_REGISTER;
         }
@@ -119,6 +141,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (uri.startsWith("/api/v1/public/contact") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.PUBLIC_CONTACT;
         }
+        if (uri.contains("/media/upload-url") && "POST".equalsIgnoreCase(method)) {
+            return RateLimitPolicy.MEDIA_UPLOAD;
+        }
+        if (uri.contains("/search")) {
+            return RateLimitPolicy.SEARCH_QUERY;
+        }
         if (uri.startsWith("/api/v1/admin/")) {
             return RateLimitPolicy.ADMIN_OPERATIONS;
         }
@@ -126,22 +154,42 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return RateLimitPolicy.DEFAULT_GLOBAL;
     }
 
+    private static final java.util.regex.Pattern IP_PATTERN =
+            java.util.regex.Pattern.compile("^[0-9a-fA-F.:]{3,45}$");
+
     /**
-     * Trích xuất địa chỉ IP thực tế của client kể cả khi đứng sau Proxy / CDN (Cloudflare, Nginx)
+     * Trích xuất địa chỉ IP thực tế của client kể cả khi đứng sau Proxy / CDN (Cloudflare, Nginx).
+     * Ưu tiên header tin cậy từ Edge Gateway (CF-Connecting-IP, X-Real-IP) trước khi đọc X-Forwarded-For
+     * và lọc định dạng regex để ngăn chặn Header Injection / Spoofing.
      */
     private String extractClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (StringUtils.hasText(xForwardedFor)) {
-            return xForwardedFor.split(",")[0].trim();
-        }
+        // 1. Cloudflare Edge Proxy Header (Được ký và tiêm từ Cloudflare Gateway, client không thể giả mạo)
         String cfConnectingIp = request.getHeader("CF-Connecting-IP");
-        if (StringUtils.hasText(cfConnectingIp)) {
+        if (StringUtils.hasText(cfConnectingIp) && IP_PATTERN.matcher(cfConnectingIp.trim()).matches()) {
             return cfConnectingIp.trim();
         }
+
+        // 2. Nginx / Ingress Reverse Proxy IP
         String xRealIp = request.getHeader("X-Real-IP");
-        if (StringUtils.hasText(xRealIp)) {
+        if (StringUtils.hasText(xRealIp) && IP_PATTERN.matcher(xRealIp.trim()).matches()) {
             return xRealIp.trim();
         }
-        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "127.0.0.1";
+
+        // 3. X-Forwarded-For (lấy client IP đầu tiên trong chuỗi hop và sanitize)
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (StringUtils.hasText(xForwardedFor)) {
+            String firstIp = xForwardedFor.split(",")[0].trim();
+            if (IP_PATTERN.matcher(firstIp).matches()) {
+                return firstIp;
+            }
+        }
+
+        // 4. Fallback TCP Remote Address
+        String remoteAddr = request.getRemoteAddr();
+        if (StringUtils.hasText(remoteAddr) && IP_PATTERN.matcher(remoteAddr.trim()).matches()) {
+            return remoteAddr.trim();
+        }
+
+        return "127.0.0.1";
     }
 }

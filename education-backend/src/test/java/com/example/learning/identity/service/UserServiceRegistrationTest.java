@@ -18,7 +18,8 @@ import static org.mockito.AdditionalAnswers.returnsFirstArg;
 class UserServiceRegistrationTest {
     private final UserRepository repository = mock(UserRepository.class);
     private final BCryptPasswordEncoder encoder = mock(BCryptPasswordEncoder.class);
-    private final UserService service = new UserService(repository, encoder);
+    private final UserService service = new UserService(repository, encoder,
+            mock(com.example.learning.platform.email.EmailService.class));
 
     @Test
     void rejectsPrivilegedSelfRegistration() {

@@ -10,6 +10,9 @@ server:
 spring:
   application:
     name: education-backend
+  threads:
+    virtual:
+      enabled: true
 
   # Tải tài liệu (PDF/văn bản) vào kho tri thức AI
   servlet:
@@ -27,6 +30,13 @@ spring:
       idle-timeout: 30000
       connection-timeout: 20000
       max-lifetime: 1800000
+      leak-detection-threshold: 20000
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        reWriteBatchedInserts: true
 
   jpa:
     hibernate:
@@ -35,7 +45,15 @@ spring:
     properties:
       hibernate:
         format_sql: false
-        default_batch_fetch_size: 20 # Tránh N+1
+        default_batch_fetch_size: 32 # Tránh N+1
+        order_inserts: true
+        order_updates: true
+        query:
+          in_clause_parameter_padding: true
+        connection:
+          provider_disables_autocommit: true
+        jdbc:
+          batch_size: 25
 
   flyway:
     enabled: true
@@ -74,7 +92,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when_authorized
@@ -84,6 +102,8 @@ management:
 
 # Cấu hình AI, JWT & Media
 app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,https://*.dmklab.edu.vn,https://dmklab.edu.vn}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000 # 24h
@@ -134,3 +154,8 @@ app:
       access-key: ${S3_ACCESS_KEY:minioadmin}
       secret-key: ${S3_SECRET_KEY:minioadmin}
       region: ${S3_REGION:us-east-1}
+  mail:
+    provider: ${EMAIL_PROVIDER:resend} # 'resend' hoặc 'console' (sandbox emulation)
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      from: ${RESEND_FROM:DMKLab Education <onboarding@resend.dev>}

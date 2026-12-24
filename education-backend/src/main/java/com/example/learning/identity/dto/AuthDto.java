@@ -51,9 +51,44 @@ public class AuthDto {
     @Builder
     public static class AuthResponse {
         private String accessToken;
+        private String refreshToken;
         private String tokenType;
         private long expiresIn;
         private UserDto user;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class OAuthLoginRequest {
+        @NotBlank(message = "Nhà cung cấp OAuth không được để trống (GOOGLE hoặc MICROSOFT)")
+        private String provider; // GOOGLE hoặc MICROSOFT
+
+        private String token; // ID Token / Credential từ Google hoặc Microsoft
+
+        @NotBlank(message = "Email không được để trống")
+        @Email(message = "Email không đúng định dạng")
+        private String email;
+
+        private String fullName;
+        private String avatarUrl;
+        private String role; // STUDENT, TEACHER, PARENT
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class OAuthAuthResponse {
+        private String accessToken;
+        private String refreshToken;
+        private String tokenType;
+        private long expiresIn;
+        private UserDto user;
+        private boolean isNewUser;
+        private String provider;
+        private String schoolDomain;
     }
 
     @Data
@@ -89,6 +124,39 @@ public class AuthDto {
     public static class ChangePasswordRequest {
         @NotBlank(message = "Mật khẩu cũ không được để trống")
         private String oldPassword;
+
+        @NotBlank(message = "Mật khẩu mới không được để trống")
+        @Size(min = 6, message = "Mật khẩu mới phải có ít nhất 6 ký tự")
+        private String newPassword;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class RefreshTokenRequest {
+        @NotBlank(message = "Refresh token không được để trống")
+        private String refreshToken;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ForgotPasswordRequest {
+        @NotBlank(message = "Email không được để trống")
+        @Email(message = "Email không hợp lệ")
+        private String email;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ResetPasswordRequest {
+        @NotBlank(message = "Email không được để trống")
+        @Email(message = "Email không hợp lệ")
+        private String email;
+
+        @NotBlank(message = "Mã xác thực OTP không được để trống")
+        private String otp;
 
         @NotBlank(message = "Mật khẩu mới không được để trống")
         @Size(min = 6, message = "Mật khẩu mới phải có ít nhất 6 ký tự")

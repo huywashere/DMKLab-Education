@@ -4,6 +4,7 @@ import com.example.learning.identity.dto.AuthDto;
 import com.example.learning.identity.entity.User;
 import com.example.learning.identity.service.UserService;
 import com.example.learning.platform.api.ApiResponse;
+import java.util.UUID;
 import com.example.learning.platform.security.JwtTokenProvider;
 import com.example.learning.platform.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -31,9 +32,11 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> register(@Valid @RequestBody AuthDto.RegisterRequest req) {
         User user = userService.register(req);
         String token = tokenProvider.generateToken(user);
+        String refreshToken = tokenProvider.generateRefreshToken(user);
 
         AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
                 .accessToken(token)
+                .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
@@ -47,15 +50,70 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> login(@Valid @RequestBody AuthDto.LoginRequest req) {
         User user = userService.authenticate(req.getUsernameOrEmail(), req.getPassword());
         String token = tokenProvider.generateToken(user);
+        String refreshToken = tokenProvider.generateRefreshToken(user);
 
         AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
                 .accessToken(token)
+                .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
                 .build();
 
         return ResponseEntity.ok(ApiResponse.success("Đăng nhập thành công!", response));
+    }
+
+    @PostMapping("/oauth/google")
+    @Operation(summary = "Đăng nhập 1-Click bằng Google Workspace for Education (Email trường K-12)")
+    public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithGoogle(
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+        req.setProvider("GOOGLE");
+        return handleOAuthLogin(req, "Google Workspace for Education");
+    }
+
+    @PostMapping("/oauth/microsoft")
+    @Operation(summary = "Đăng nhập 1-Click bằng Microsoft 365 Education")
+    public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithMicrosoft(
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+        req.setProvider("MICROSOFT");
+        return handleOAuthLogin(req, "Microsoft 365 Education");
+    }
+
+    @PostMapping("/oauth/callback")
+    @Operation(summary = "Xử lý đăng nhập SSO đa nền tảng cho trường học K-12")
+    public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithOAuth(
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+        String provider = (req.getProvider() != null) ? req.getProvider() : "SSO";
+        return handleOAuthLogin(req, provider);
+    }
+
+    private ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> handleOAuthLogin(
+            AuthDto.OAuthLoginRequest req, String providerTitle) {
+        String email = req.getEmail().toLowerCase().trim();
+        boolean isNew = !userService.findAll().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(email));
+
+        User user = userService.registerOrLoginOAuth(req);
+        String token = tokenProvider.generateToken(user);
+        String refreshToken = tokenProvider.generateRefreshToken(user);
+
+        String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : "";
+
+        AuthDto.OAuthAuthResponse response = AuthDto.OAuthAuthResponse.builder()
+                .accessToken(token)
+                .refreshToken(refreshToken)
+                .tokenType("Bearer")
+                .expiresIn(tokenProvider.getExpirationMs())
+                .user(userService.toDto(user))
+                .isNewUser(isNew)
+                .provider(req.getProvider())
+                .schoolDomain(domain)
+                .build();
+
+        String msg = isNew
+                ? "Chào mừng bạn! Tài khoản trường học (" + domain + ") đã được kích hoạt thành công qua " + providerTitle + "."
+                : "Đăng nhập thành công qua " + providerTitle + "!";
+
+        return ResponseEntity.ok(ApiResponse.success(msg, response));
     }
 
     @GetMapping("/me")
@@ -90,6 +148,51 @@ public class AuthController {
         }
         userService.changePassword(principal.getId(), req.getOldPassword(), req.getNewPassword());
         return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công!"));
+    }
+
+    @PostMapping("/refresh")
+    @Operation(summary = "Làm mới Access Token ngầm (Silent Refresh Token với Token Rotation)")
+    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> refreshToken(@Valid @RequestBody AuthDto.RefreshTokenRequest req) {
+        String token = req.getRefreshToken();
+        if (!tokenProvider.validateToken(token)) {
+            throw new RuntimeException("Refresh token không hợp lệ hoặc đã hết hạn!");
+        }
+
+        UUID userId = tokenProvider.getUserIdFromToken(token);
+        User user = userService.findById(userId);
+        String newAccessToken = tokenProvider.generateToken(user);
+        String newRefreshToken = tokenProvider.generateRefreshToken(user);
+
+        AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
+                .accessToken(newAccessToken)
+                .refreshToken(newRefreshToken)
+                .tokenType("Bearer")
+                .expiresIn(tokenProvider.getExpirationMs())
+                .user(userService.toDto(user))
+                .build();
+
+        return ResponseEntity.ok(ApiResponse.success("Làm mới phiên đăng nhập thành công!", response));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Yêu cầu cấp mã OTP đặt lại mật khẩu qua email")
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> forgotPassword(
+            @Valid @RequestBody AuthDto.ForgotPasswordRequest req) {
+        String otp = userService.generatePasswordResetOtp(req.getEmail());
+        java.util.Map<String, String> data = java.util.Map.of(
+                "email", req.getEmail(),
+                "otp", otp,
+                "message", "Mã xác thực OTP đã được gửi tới email của bạn (Hiệu lực 15 phút)."
+        );
+        return ResponseEntity.ok(ApiResponse.success(data));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Xác nhận mã OTP và đặt mật khẩu mới")
+    public ResponseEntity<ApiResponse<String>> resetPassword(
+            @Valid @RequestBody AuthDto.ResetPasswordRequest req) {
+        userService.resetPasswordWithOtp(req.getEmail(), req.getOtp(), req.getNewPassword());
+        return ResponseEntity.ok(ApiResponse.success("Đặt lại mật khẩu thành công! Vui lòng đăng nhập với mật khẩu mới."));
     }
 
     @PostMapping("/logout")

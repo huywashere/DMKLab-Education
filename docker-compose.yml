@@ -5,6 +5,20 @@ services:
     image: pgvector/pgvector:pg16
     container_name: education_postgres
     restart: unless-stopped
+    command: >
+      postgres
+      -c shared_buffers=256MB
+      -c effective_cache_size=768MB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c work_mem=16MB
+      -c min_wal_size=1GB
+      -c max_wal_size=4GB
+      -c max_connections=100
     environment:
       POSTGRES_DB: learning_db
       POSTGRES_USER: postgres
@@ -87,6 +101,16 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
       AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-50}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM: ${RESEND_FROM:-DMKLab Education <onboarding@resend.dev>}
     ports:
       - "8080:8080"
     depends_on:
@@ -104,11 +128,45 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
+      NEXT_PUBLIC_AI_API_URL: http://localhost:8000/api/v1
       NODE_ENV: production
     ports:
       - "3000:3000"
     depends_on:
       - backend
+      - ai_service
+
+  # Python 3.12 FastAPI Microservice - Socratic AI Engine & K-12 Knowledge Crawler
+  ai_service:
+    build:
+      context: ./education-ai-service
+      dockerfile: Dockerfile
+    container_name: education_ai_service
+    restart: unless-stopped
+    environment:
+      PORT: 8000
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/learning_db
+      REDIS_URL: redis://redis:6379/0
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      # Phải trùng với backend để dịch vụ AI xác thực được JWT do backend cấp
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      STUDENT_DAILY_QUOTA: 30
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   # Golang High-Performance Video Transcoder Worker (HLS Adaptive Streaming + FFmpeg)
   video_worker:
@@ -137,8 +195,31 @@ services:
       redis:
         condition: service_healthy
 
-  # ai-streaming-proxy (Go) không còn chạy: nó không xác thực người dùng và frontend không gọi tới.
-  # Gia sư AI gọi OpenAI trực tiếp từ backend (có hạn mức, che thông tin cá nhân, kho tri thức).
+  # Golang AI Streaming Proxy & Prompt Cache (SSE Multiplexer)
+  ai_proxy:
+    build:
+      context: ./ai-streaming-proxy
+      dockerfile: Dockerfile
+    container_name: education_ai_proxy
+    restart: unless-stopped
+    environment:
+      PORT: 8086
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ""
+      CACHE_TTL_MINUTES: 1440
+      TYPING_CADENCE_MS: 25
+    ports:
+      - "8086:8086"
+    depends_on:
+      redis:
+        condition: service_healthy
 
   # Golang Live Gateway & Progress Heartbeat Aggregator (WebSocket Hub)
   live_gateway:
@@ -161,7 +242,94 @@ services:
       redis:
         condition: service_healthy
 
+  # Nginx Unified Reverse Proxy & SSL Gateway
+  nginx_gateway:
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile
+    container_name: education_nginx_gateway
+    restart: unless-stopped
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/nginx/ssl
+    depends_on:
+      - frontend
+      - backend
+      - live_gateway
+      - ai_proxy
+
+  # Certbot Let's Encrypt SSL Auto-Renew Companion
+  certbot:
+    image: certbot/certbot:latest
+    container_name: education_certbot
+    restart: unless-stopped
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done;'"
+
+  # Prometheus Real-Time Metrics Scraper & Time-Series DB
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: education_prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    depends_on:
+      - backend
+
+  # Alertmanager Automated Incident Alerting (Telegram / Discord / Webhook)
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: education_alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./docker/monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+
+  # Grafana Centralized Observability Dashboard
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: education_grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
 volumes:
   postgres_data:
   minio_data:
   redis_data:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:
+  certbot_www:
+  certbot_conf:

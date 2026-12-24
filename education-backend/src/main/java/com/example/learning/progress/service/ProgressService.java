@@ -53,10 +53,7 @@ public class ProgressService {
         LearningProgress saved = progressRepository.save(progress);
 
         if (newlyCompleted) {
-            userRepository.findById(userId).ifPresent(u -> {
-                u.setEnergyPoints(u.getEnergyPoints() + 50);
-                userRepository.save(u);
-            });
+            userRepository.addEnergyPoints(userId, 50);
         }
 
         return ProgressDto.ProgressResponse.builder()
@@ -69,6 +66,7 @@ public class ProgressService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public Optional<ProgressDto.ProgressResponse> getProgress(UUID userId, UUID lessonId) {
         return progressRepository.findByUserIdAndLessonId(userId, lessonId)
                 .map(p -> ProgressDto.ProgressResponse.builder()
@@ -81,6 +79,7 @@ public class ProgressService {
                         .build());
     }
 
+    @Transactional(readOnly = true)
     public ProgressDto.ProgressSummaryResponse getSummary(UUID userId) {
         long completed = progressRepository.countByUserIdAndIsCompletedTrue(userId);
         User user = userRepository.findById(userId).orElse(null);
