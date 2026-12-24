@@ -660,11 +660,12 @@ export const api = {
   // 1-Click SSO OAuth2 (Google Workspace for Education & Microsoft 365)
   async loginWithOAuth(data: {
     provider: "GOOGLE" | "MICROSOFT";
-    email: string;
+    /** ID token do nhà cung cấp cấp; backend chỉ tin danh tính trong token này. */
+    token: string;
+    email?: string;
     fullName?: string;
     avatarUrl?: string;
     role?: string;
-    token?: string;
   }): Promise<{ user: User; token: string; isNewUser: boolean; schoolDomain: string }> {
     const endpoint =
       data.provider === "GOOGLE" ? `${API_BASE}/auth/oauth/google` : `${API_BASE}/auth/oauth/microsoft`;

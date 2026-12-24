@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdn.plyr.io; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.plyr.io; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: https://api.dicebear.com; media-src 'self' data: blob: https: https://cdn.plyr.io https://commondatastorage.googleapis.com; connect-src 'self' blob: http://localhost:8080 http://localhost:8000 http://localhost:8086 https:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdn.plyr.io https://accounts.google.com/gsi/client; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.plyr.io https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: https://api.dicebear.com; media-src 'self' data: blob: https: https://cdn.plyr.io https://commondatastorage.googleapis.com; connect-src 'self' blob: http://localhost:8080 http://localhost:8000 http://localhost:8086 https:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self';",
           },
         ],
       },

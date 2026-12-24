@@ -26,6 +26,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 ENV DOCKER_BUILD=1
 
+# Biến NEXT_PUBLIC_* được nhúng vào mã trình duyệt lúc build, nên phải có ở bước này.
+# Google OAuth Client ID là giá trị công khai (không phải bí mật).
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
+
 RUN pnpm prisma generate
 RUN pnpm build
 

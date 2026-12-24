@@ -126,6 +126,9 @@ services:
     build:
       context: ./education-frontend
       dockerfile: Dockerfile
+      args:
+        # Cùng Client ID với backend (GOOGLE_OAUTH_CLIENT_ID); nhúng vào nút Google lúc build.
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
     container_name: education_frontend
     restart: unless-stopped
     environment:

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { User } from "@/types";
 import { api } from "@/lib/api";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import {
   Eye,
   EyeOff,
@@ -40,28 +41,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   // 4. Đăng nhập SSO 1-Click (Google Workspace for Education & Microsoft 365)
   const [isSsoModalOpen, setIsSsoModalOpen] = useState(false);
-  const [ssoProvider, setSsoProvider] = useState<"GOOGLE" | "MICROSOFT">("GOOGLE");
   const [ssoLoading, setSsoLoading] = useState(false);
   const [ssoError, setSsoError] = useState<string | null>(null);
-  const [customSsoEmail, setCustomSsoEmail] = useState("");
-  const [customSsoFullName, setCustomSsoFullName] = useState("");
+  // Vai trò chỉ dùng khi tạo tài khoản mới lần đầu; backend không bao giờ cấp quyền quản trị qua SSO.
   const [customSsoRole, setCustomSsoRole] = useState<"STUDENT" | "TEACHER" | "PARENT">("STUDENT");
 
-  const handleSsoLogin = async (
-    provider: "GOOGLE" | "MICROSOFT",
-    email: string,
-    fullName: string,
-    role: "STUDENT" | "TEACHER" | "PARENT"
-  ) => {
+  // Google trả về ID token đã ký; email, họ tên, ảnh đại diện do backend đọc từ token đã xác minh.
+  const handleGoogleCredential = async (idToken: string) => {
     setSsoLoading(true);
     setSsoError(null);
     try {
       const { user } = await api.loginWithOAuth({
-        provider,
-        email,
-        fullName,
-        role,
-        avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + encodeURIComponent(email.split("@")[0]),
+        provider: "GOOGLE",
+        token: idToken,
+        role: customSsoRole,
       });
 
       setFailedAttempts(0);
@@ -283,7 +276,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <button
             type="button"
             onClick={() => {
-              setSsoProvider("GOOGLE");
+              setSsoError(null);
               setIsSsoModalOpen(true);
             }}
             className="w-full flex items-center justify-center gap-3 py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-full font-bold text-xs text-slate-700 shadow-2xs transition cursor-pointer"
@@ -732,7 +725,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#1865F2]" />
-                <span>Đăng Nhập SSO Nhà Trường & Google Workspace</span>
+                <span>Đăng nhập bằng Google</span>
               </h3>
               <button
                 onClick={() => setIsSsoModalOpen(false)}
@@ -751,111 +744,53 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
             <div className="space-y-3 text-xs">
               <p className="text-slate-600 leading-relaxed">
-                Đăng nhập 1 chạm an toàn bằng tài khoản Google Workspace for Education hoặc Microsoft 365 Education theo chuẩn OAuth 2.0 / SAML 2.0.
+                Đăng nhập bằng tài khoản Google của nhà trường (Google Workspace for Education) hoặc Gmail cá nhân. Mật khẩu
+                Google không đi qua DMKLab: Google xác thực bạn rồi gửi cho hệ thống một chứng nhận đã ký.
               </p>
 
               <div>
-                <label htmlFor="sso_provider_select" className="block font-bold text-slate-700 mb-1">
-                  Nhà cung cấp danh tính (IdP):
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSsoProvider("GOOGLE")}
-                    className={`py-2 px-3 rounded-xl border text-center font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      ssoProvider === "GOOGLE"
-                        ? "border-[#1865F2] bg-blue-50/50 text-[#1865F2]"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Google Workspace
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSsoProvider("MICROSOFT")}
-                    className={`py-2 px-3 rounded-xl border text-center font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      ssoProvider === "MICROSOFT"
-                        ? "border-[#1865F2] bg-blue-50/50 text-[#1865F2]"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Microsoft 365
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="sso_email_input" className="block font-bold text-slate-700 mb-1">
-                  Email trường học (@school.edu.vn):
-                </label>
-                <input
-                  id="sso_email_input"
-                  type="email"
-                  placeholder="ví dụ: an.minh@hanoi.edu.vn"
-                  value={customSsoEmail}
-                  onChange={(e) => setCustomSsoEmail(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sso_fullname_input" className="block font-bold text-slate-700 mb-1">
-                  Họ và tên học sinh / giáo viên:
-                </label>
-                <input
-                  id="sso_fullname_input"
-                  type="text"
-                  placeholder="ví dụ: Nguyễn Minh An"
-                  value={customSsoFullName}
-                  onChange={(e) => setCustomSsoFullName(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
-                />
-              </div>
-
-              <div>
                 <label htmlFor="sso_role_select" className="block font-bold text-slate-700 mb-1">
-                  Vai trò đăng nhập:
+                  Nếu đây là lần đầu, tạo tài khoản với vai trò:
                 </label>
                 <select
                   id="sso_role_select"
                   value={customSsoRole}
-                  onChange={(e) => setCustomSsoRole(e.target.value as any)}
+                  disabled={ssoLoading}
+                  onChange={(e) => setCustomSsoRole(e.target.value as "STUDENT" | "TEACHER" | "PARENT")}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
                 >
                   <option value="STUDENT">Học sinh K-12</option>
                   <option value="TEACHER">Giáo viên bộ môn</option>
                   <option value="PARENT">Phụ huynh học sinh</option>
                 </select>
+                <p className="text-[11px] text-slate-400 mt-1">Tài khoản đã có sẽ giữ nguyên vai trò hiện tại.</p>
               </div>
 
-              <div className="pt-2 flex flex-col gap-2">
-                <button
-                  type="button"
+              <div className="pt-1">
+                <GoogleSignInButton
                   disabled={ssoLoading}
-                  onClick={() => {
-                    const email = customSsoEmail.trim() || (ssoProvider === "GOOGLE" ? "an.google@dmklab.edu.vn" : "mai.ms@dmklab.edu.vn");
-                    const name = customSsoFullName.trim() || (customSsoRole === "TEACHER" ? "Cô Nguyễn Thị Mai" : "Nguyễn Minh An");
-                    handleSsoLogin(ssoProvider, email, name, customSsoRole);
-                  }}
-                  className="w-full py-2.5 bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {ssoLoading ? (
-                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>Xác thực & Đăng nhập ngay</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSsoModalOpen(false)}
-                  className="w-full py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-                >
-                  Đóng
-                </button>
+                  onCredential={handleGoogleCredential}
+                  onError={(message) => setSsoError(message)}
+                />
+                {ssoLoading && (
+                  <p className="flex items-center justify-center gap-2 text-[11px] text-slate-500 mt-2">
+                    <span className="inline-block w-3.5 h-3.5 border-2 border-[#1865F2] border-t-transparent rounded-full animate-spin" />
+                    Đang xác minh với Google…
+                  </p>
+                )}
               </div>
+
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Đăng nhập bằng Microsoft 365 Education sẽ được hỗ trợ sau.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setIsSsoModalOpen(false)}
+                className="w-full py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>
