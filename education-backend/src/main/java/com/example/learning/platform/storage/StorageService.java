@@ -19,6 +19,14 @@ public interface StorageService {
     String getPublicUrl(String storageKey);
 
     /**
+     * URL phát HLS (.m3u8) đa độ phân giải cho một video đã tải lên, hoặc null nếu nhà cung cấp
+     * không tự tạo được HLS (khi đó phát thẳng tệp gốc).
+     */
+    default String getHlsUrl(String storageKey) {
+        return null;
+    }
+
+    /**
      * Kiểm tra trạng thái và thông tin nhà cung cấp lưu trữ (R2 vs S3)
      */
     StorageDto.StorageProviderInfo getProviderInfo();

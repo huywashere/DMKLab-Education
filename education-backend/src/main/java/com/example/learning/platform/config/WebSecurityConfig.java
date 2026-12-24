@@ -63,7 +63,10 @@ public class WebSecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/**").permitAll()
-                .requestMatchers("/api/v1/notifications/**").permitAll()
+                // Gửi email đi bằng tài khoản Resend/SMTP của hệ thống: không được mở công khai,
+                // nếu không ai cũng gửi được email tới địa chỉ bất kỳ (open relay).
+                .requestMatchers("/api/v1/notifications/email/test").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                .requestMatchers("/api/v1/notifications/**").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/public/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/grades/**", "/api/v1/subjects/**", "/api/v1/courses/**", "/api/v1/lessons/**", "/api/v1/quizzes/**").permitAll()
                 .requestMatchers("/api/v1/internal/**", "/api/v1/admin/media/transcode-callback").permitAll()
@@ -73,7 +76,11 @@ public class WebSecurityConfig {
                 .requestMatchers("/api/v1/ai/admin/chat").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/ai/**", "/api/v1/progress/**").authenticated()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/actuator/**").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                // Số liệu nội bộ chỉ cho Prometheus trong mạng Docker/máy chủ (Nginx không chuyển /actuator ra ngoài).
+                .requestMatchers("/actuator/**").access(new org.springframework.security.web.access.expression.WebExpressionAuthorizationManager(
+                        "hasIpAddress('127.0.0.1') or hasIpAddress('::1') or hasIpAddress('10.0.0.0/8')"
+                                + " or hasIpAddress('172.16.0.0/12') or hasIpAddress('192.168.0.0/16')"))
                 .requestMatchers("/api/v1/auth/me", "/api/v1/auth/profile", "/api/v1/auth/change-password").authenticated()
                 .anyRequest().authenticated()
             )

@@ -59,6 +59,9 @@ interface SocraticChatbotProps {
   activeBookTitle?: string;
   activeChapterTitle?: string;
   onNavigateToLesson?: (lessonId: string) => void;
+  /** Câu hỏi soạn sẵn: điền vào ô nhập khi khung chat mở (học sinh sửa rồi tự bấm gửi). */
+  draftPrompt?: string;
+  onDraftConsumed?: () => void;
 }
 
 interface TutorModeItem {
@@ -118,6 +121,8 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   activeBookTitle,
   activeChapterTitle,
   onNavigateToLesson,
+  draftPrompt,
+  onDraftConsumed,
 }) => {
   const [selectedMode, setSelectedMode] = useState<TutorMode>("SOCRATIC");
   const [selectedGrade, setSelectedGrade] = useState<number>(currentUser.gradeLevel || 5);
@@ -174,6 +179,14 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Điền câu hỏi soạn sẵn (ví dụ từ nút "Hỏi AI về đoạn này" trong video) khi khung chat mở.
+  useEffect(() => {
+    if (!isOpen || !draftPrompt) return;
+    setInput(draftPrompt);
+    onDraftConsumed?.();
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, [isOpen, draftPrompt, onDraftConsumed]);
 
   // Huấn luyện chuyên sâu (In-Context Knowledge Grounding)
   const [customKnowledge, setCustomKnowledge] = useState<string>("");

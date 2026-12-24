@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/huywashere/dmklab-ai-proxy/internal/auth"
 	"github.com/huywashere/dmklab-ai-proxy/internal/cache"
 	"github.com/huywashere/dmklab-ai-proxy/internal/config"
 	"github.com/huywashere/dmklab-ai-proxy/internal/openai"
@@ -44,15 +45,38 @@ func NewStreamHandler(
 }
 
 func (h *StreamHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Enable CORS for frontend
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	// CORS chỉ cho các origin frontend đã khai báo (không dùng "*").
+	if origin := r.Header.Get("Origin"); origin != "" && h.originAllowed(origin) {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Vary", "Origin")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+	}
 
 	if r.Method == http.MethodOptions {
-		w.WriteHeader(http.StatusOK)
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+
+	// Chỉ người dùng đã đăng nhập (JWT hợp lệ do backend cấp) mới được gọi AI qua proxy.
+	if h.cfg.JWTSecret == "" {
+		http.Error(w, "AI proxy chưa cấu hình JWT_SECRET", http.StatusServiceUnavailable)
+		return
+	}
+	token, err := auth.BearerToken(r.Header.Get("Authorization"))
+	if err == nil {
+		_, err = auth.Verify(token, []byte(h.cfg.JWTSecret), time.Now())
+	}
+	if err != nil {
+		http.Error(w, "Yêu cầu đăng nhập", http.StatusUnauthorized)
+		return
+	}
+	// GET đưa câu hỏi lên URL (lọt vào log); chỉ nhận POST.
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -207,4 +231,13 @@ func (h *StreamHandler) GetActiveConnections() int64 {
 
 func (h *StreamHandler) GetTotalServed() int64 {
 	return h.totalServed.Load()
+}
+
+func (h *StreamHandler) originAllowed(origin string) bool {
+	for _, o := range h.cfg.AllowedOrigins {
+		if o == origin {
+			return true
+		}
+	}
+	return false
 }

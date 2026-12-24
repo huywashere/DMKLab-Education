@@ -83,6 +83,8 @@ export default function HomePage() {
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   // Bài đang mở trong phòng học: gửi kèm câu hỏi để gia sư AI tìm tài liệu đúng bài/môn
   const [chatLesson, setChatLesson] = useState<Lesson | null>(null);
+  // Câu hỏi soạn sẵn (ví dụ "Hỏi AI về đoạn này" trong video) để điền vào khung chat.
+  const [chatDraft, setChatDraft] = useState<string | undefined>(undefined);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
   useEffect(() => {
@@ -328,7 +330,10 @@ export default function HomePage() {
                 setActiveView("home");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              onOpenAiChat={() => setIsAiChatOpen(true)}
+              onOpenAiChat={(draft) => {
+                if (draft) setChatDraft(draft);
+                setIsAiChatOpen(true);
+              }}
               onCompleteLesson={handleCompleteLesson}
               onActiveLessonChange={setChatLesson}
             />
@@ -340,6 +345,8 @@ export default function HomePage() {
         currentUser={currentUser || MOCK_USERS.student}
         activeLessonId={activeView === "lesson" ? chatLesson?.id : undefined}
         activeLessonTitle={activeView === "lesson" ? chatLesson?.title : undefined}
+        draftPrompt={chatDraft}
+        onDraftConsumed={() => setChatDraft(undefined)}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}

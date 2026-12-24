@@ -3,6 +3,7 @@ package com.example.learning.identity.controller;
 import com.example.learning.identity.dto.AuthDto;
 import com.example.learning.identity.entity.User;
 import com.example.learning.identity.entity.UserRole;
+import com.example.learning.identity.service.OAuthTokenVerifier;
 import com.example.learning.identity.service.UserService;
 import com.example.learning.platform.email.EmailService;
 import com.example.learning.platform.notification.NotificationController;
@@ -45,6 +46,9 @@ class OAuthAndNotificationTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private OAuthTokenVerifier oauthTokenVerifier;
+
     @InjectMocks
     private AuthController authController;
 
@@ -84,7 +88,9 @@ class OAuthAndNotificationTest {
                 .streakDays(1)
                 .build();
 
-        when(userService.findAll()).thenReturn(Collections.emptyList());
+        when(oauthTokenVerifier.verify("GOOGLE", "google-id-token")).thenReturn(
+                new OAuthTokenVerifier.VerifiedIdentity("an.nguyen@thcs-chuvanan.edu.vn", "Nguyễn Hoàng An", null));
+        when(userService.existsByEmail("an.nguyen@thcs-chuvanan.edu.vn")).thenReturn(false);
         when(userService.registerOrLoginOAuth(any(AuthDto.OAuthLoginRequest.class))).thenReturn(mockStudent);
         when(userService.toDto(mockStudent)).thenReturn(userDto);
         when(tokenProvider.generateToken(mockStudent)).thenReturn("mock.jwt.google.token");
@@ -92,7 +98,9 @@ class OAuthAndNotificationTest {
 
         AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()
                 .provider("GOOGLE")
-                .email("an.nguyen@thcs-chuvanan.edu.vn")
+                .token("google-id-token")
+                // email do trình duyệt gửi bị bỏ qua: backend dùng email trong token đã xác minh
+                .email("attacker-chosen@evil.example")
                 .fullName("Nguyễn Hoàng An")
                 .avatarUrl("https://lh3.googleusercontent.com/sample")
                 .build();
@@ -109,49 +117,41 @@ class OAuthAndNotificationTest {
     }
 
     @Test
-    @DisplayName("SSO 1-Click: Đăng nhập Microsoft 365 Education")
-    void testMicrosoftOAuthLogin() throws Exception {
-        UUID teacherId = UUID.randomUUID();
-        User mockTeacher = User.builder()
-                .id(teacherId)
-                .username("phuong.mai")
-                .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
-                .role(UserRole.TEACHER)
-                .energyPoints(1000)
-                .streakDays(1)
-                .active(true)
+    @DisplayName("SSO bảo mật: không có token Google hợp lệ thì không đăng nhập được, dù gửi email của người khác")
+    void rejectsSsoWithoutToken() throws Exception {
+        AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()
+                .provider("GOOGLE")
+                .email("admin@dmklab.edu.vn")
+                .role("SUPER_ADMIN")
                 .build();
 
-        AuthDto.UserDto teacherDto = AuthDto.UserDto.builder()
-                .id(teacherId.toString())
-                .username("phuong.mai")
-                .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
-                .role("TEACHER")
-                .energyPoints(1000)
-                .streakDays(1)
-                .build();
+        authMockMvc.perform(post("/api/v1/auth/oauth/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isBadRequest());
+        verify(userService, never()).registerOrLoginOAuth(any());
+        verifyNoInteractions(tokenProvider);
+    }
 
-        when(userService.findAll()).thenReturn(Collections.emptyList());
-        when(userService.registerOrLoginOAuth(any(AuthDto.OAuthLoginRequest.class))).thenReturn(mockTeacher);
-        when(userService.toDto(mockTeacher)).thenReturn(teacherDto);
-        when(tokenProvider.generateToken(mockTeacher)).thenReturn("mock.jwt.microsoft.token");
-        when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
+    @Test
+    @DisplayName("SSO bảo mật: Microsoft 365 chưa xác minh được token nên bị từ chối (501)")
+    void microsoftSsoIsRefusedUntilTokenVerificationExists() throws Exception {
+        when(oauthTokenVerifier.verify("MICROSOFT", "ms-token")).thenThrow(
+                new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_IMPLEMENTED, "chưa hỗ trợ"));
 
         AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()
                 .provider("MICROSOFT")
+                .token("ms-token")
                 .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
                 .build();
 
         authMockMvc.perform(post("/api/v1/auth/oauth/microsoft")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").value("mock.jwt.microsoft.token"))
-                .andExpect(jsonPath("$.data.user.role").value("TEACHER"));
+                .andExpect(status().isNotImplemented());
+        verify(userService, never()).registerOrLoginOAuth(any());
+        verifyNoInteractions(tokenProvider);
     }
 
     @Test

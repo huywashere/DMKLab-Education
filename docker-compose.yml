@@ -84,6 +84,7 @@ services:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       CLOUDINARY_ROOT_FOLDER: ${CLOUDINARY_ROOT_FOLDER:-dmklab}
+      CLOUDINARY_HLS_EAGER: ${CLOUDINARY_HLS_EAGER:-}
       UPLOAD_MAX_VIDEO_BYTES: ${UPLOAD_MAX_VIDEO_BYTES:-104857600}
       UPLOAD_MAX_IMAGE_BYTES: ${UPLOAD_MAX_IMAGE_BYTES:-10485760}
       UPLOAD_MAX_DOCUMENT_BYTES: ${UPLOAD_MAX_DOCUMENT_BYTES:-10485760}
@@ -95,6 +96,7 @@ services:
       S3_ENDPOINT: http://minio:9000
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000}
       # Để trống = gia sư dùng bộ máy trả lời dự phòng (không gọi OpenAI)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -215,6 +217,9 @@ services:
       REDIS_PASSWORD: ""
       CACHE_TTL_MINUTES: 1440
       TYPING_CADENCE_MS: 25
+      # Chỉ người đã đăng nhập (JWT do backend cấp) mới gọi được proxy; CORS chỉ cho frontend.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000}
     ports:
       - "8086:8086"
     depends_on:

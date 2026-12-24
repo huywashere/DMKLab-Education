@@ -35,6 +35,11 @@ public class StorageProperties {
          * đã được cấu hình dùng thuật toán ký SHA-256.
          */
         private String signatureAlgorithm = "sha1";
+        /**
+         * Biến đổi "eager" yêu cầu Cloudinary tạo sẵn bản HLS ngay khi tải video lên (chạy nền),
+         * ví dụ "sp_auto,f_m3u8". Để trống thì Cloudinary tạo HLS ở lần phát đầu tiên.
+         */
+        private String hlsEager = "";
 
         public boolean isConfigured() {
             return cloudName != null && !cloudName.isBlank()

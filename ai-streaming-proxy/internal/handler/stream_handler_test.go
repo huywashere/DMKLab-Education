@@ -3,6 +3,11 @@ package handler
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha512"
+	"encoding/base64"
+	"fmt"
+	"time"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +22,7 @@ import (
 func TestSSEStreamingFormat(t *testing.T) {
 	cfg := &config.Config{
 		OpenAIKey:       "mock-key",
+		JWTSecret:       testSecret,
 		TypingCadenceMs: 1, // fast for testing
 	}
 	promptCache := cache.NewPromptCache(context.Background(), cfg)
@@ -32,6 +38,7 @@ func TestSSEStreamingFormat(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(reqBody))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+testToken())
 	w := httptest.NewRecorder()
 
 	handler.ServeHTTP(w, req)
@@ -61,6 +68,7 @@ func TestSSEStreamingFormat(t *testing.T) {
 func TestPromptCacheHit(t *testing.T) {
 	cfg := &config.Config{
 		OpenAIKey:       "mock-key",
+		JWTSecret:       testSecret,
 		TypingCadenceMs: 1,
 	}
 	promptCache := cache.NewPromptCache(context.Background(), cfg)
@@ -77,7 +85,7 @@ func TestPromptCacheHit(t *testing.T) {
 		Mode:       "SOCRATIC",
 	})
 	w1 := httptest.NewRecorder()
-	handler.ServeHTTP(w1, httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(reqBody1)))
+	handler.ServeHTTP(w1, authed(httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(reqBody1))))
 
 	body1 := w1.Body.String()
 	if strings.Contains(body1, "\"cached\":true") {
@@ -92,7 +100,7 @@ func TestPromptCacheHit(t *testing.T) {
 		Mode:       "SOCRATIC",
 	})
 	w2 := httptest.NewRecorder()
-	handler.ServeHTTP(w2, httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(reqBody2)))
+	handler.ServeHTTP(w2, authed(httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(reqBody2))))
 
 	body2 := w2.Body.String()
 	if !strings.Contains(body2, "\"cached\":true") {
@@ -102,5 +110,31 @@ func TestPromptCacheHit(t *testing.T) {
 	stats := promptCache.GetStats()
 	if stats.CacheHits < 1 {
 		t.Errorf("Expected at least 1 cache hit, got %d", stats.CacheHits)
+	}
+}
+
+const testSecret = "handler-test-secret-that-is-long-enough-0123456789"
+
+func testToken() string {
+	head := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS512"}`))
+	body := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf(`{"sub":"student-1","exp":%d}`, time.Now().Add(time.Hour).Unix())))
+	mac := hmac.New(sha512.New, []byte(testSecret))
+	mac.Write([]byte(head + "." + body))
+	return head + "." + body + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+func authed(r *http.Request) *http.Request {
+	r.Header.Set("Authorization", "Bearer "+testToken())
+	return r
+}
+
+func TestStreamRejectsAnonymous(t *testing.T) {
+	cfg := &config.Config{OpenAIKey: "mock-key", TypingCadenceMs: 1, JWTSecret: testSecret}
+	handler := NewStreamHandler(cfg, cache.NewPromptCache(context.Background(), cfg), openai.NewStreamClient(cfg))
+	body, _ := json.Marshal(StreamRequest{Message: "Xin chào"})
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/v1/ai/stream", bytes.NewBuffer(body)))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without token, got %d", w.Code)
 	}
 }

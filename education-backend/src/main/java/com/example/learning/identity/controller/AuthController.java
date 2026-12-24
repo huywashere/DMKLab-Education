@@ -2,6 +2,7 @@ package com.example.learning.identity.controller;
 
 import com.example.learning.identity.dto.AuthDto;
 import com.example.learning.identity.entity.User;
+import com.example.learning.identity.service.OAuthTokenVerifier;
 import com.example.learning.identity.service.UserService;
 import com.example.learning.platform.api.ApiResponse;
 import java.util.UUID;
@@ -26,6 +27,7 @@ public class AuthController {
     private final UserService userService;
     private final JwtTokenProvider tokenProvider;
     private final JwtBlacklistService jwtBlacklistService;
+    private final OAuthTokenVerifier oauthTokenVerifier;
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký tài khoản mới và cấp JWT")
@@ -89,10 +91,20 @@ public class AuthController {
 
     private ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> handleOAuthLogin(
             AuthDto.OAuthLoginRequest req, String providerTitle) {
-        String email = req.getEmail().toLowerCase().trim();
-        boolean isNew = !userService.findAll().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(email));
+        // Chỉ tin email trong token đã được nhà cung cấp xác minh, không tin email trình duyệt gửi lên.
+        OAuthTokenVerifier.VerifiedIdentity identity = oauthTokenVerifier.verify(req.getProvider(), req.getToken());
+        req.setEmail(identity.email());
+        if (identity.name() != null) req.setFullName(identity.name());
+        req.setAvatarUrl(identity.picture());
+
+        String email = identity.email();
+        boolean isNew = !userService.existsByEmail(email);
 
         User user = userService.registerOrLoginOAuth(req);
+        if (!user.isActive()) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Tài khoản đã bị vô hiệu hóa.");
+        }
         String token = tokenProvider.generateToken(user);
         String refreshToken = tokenProvider.generateRefreshToken(user);
 

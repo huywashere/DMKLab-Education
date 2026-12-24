@@ -32,7 +32,6 @@ import {
   type VidstackPlayerProps,
   type VidstackChapter,
   VIETNAMESE_TRANSLATIONS,
-  DEFAULT_VTT_CONTENT,
   generateChaptersVtt,
   formatDisplayTime,
 } from "@/lib/video-helpers";
@@ -112,19 +111,11 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
       };
     }, []);
 
-    // Tạo blob URL cho phụ đề
+    // Chỉ gắn phụ đề khi bài học có tệp phụ đề thật. Không dùng phụ đề mẫu: nội dung mẫu
+    // (về phân số) sẽ hiện sai trên video của môn khác.
     useEffect(() => {
       if (!isClient) return;
-      if (subtitlesUrl) {
-        setSubtitlesBlobUrl(subtitlesUrl);
-        return;
-      }
-      const blob = new Blob([DEFAULT_VTT_CONTENT], { type: "text/vtt" });
-      const blobUrl = URL.createObjectURL(blob);
-      setSubtitlesBlobUrl(blobUrl);
-      return () => {
-        URL.revokeObjectURL(blobUrl);
-      };
+      setSubtitlesBlobUrl(subtitlesUrl || null);
     }, [isClient, subtitlesUrl]);
 
     // Tạo blob URL cho chapters VTT (chỉ tạo lại khi nội dung chapters hoặc mốc duration thay đổi thực sự)

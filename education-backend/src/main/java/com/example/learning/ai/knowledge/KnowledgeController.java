@@ -51,7 +51,7 @@ public class KnowledgeController {
         KnowledgeService.DocumentView doc = knowledgeService.ingestUpload(
                 file.getOriginalFilename(), file.getBytes(), title, subjectId, gradeLevel, principal.getId());
         auditService.logAction(principal.getId(), "KNOWLEDGE_DOCUMENT_UPLOAD", "KNOWLEDGE_DOCUMENT", doc.id().toString(),
-                "Nạp tài liệu '" + doc.title() + "' (" + doc.chunkCount() + " đoạn)", "127.0.0.1");
+                "Nạp tài liệu '" + doc.title() + "' (" + doc.chunkCount() + " đoạn)", com.example.learning.platform.security.ClientIp.current());
         return ResponseEntity.ok(ApiResponse.success("Đã nạp tài liệu vào kho tri thức", doc));
     }
 
@@ -60,7 +60,7 @@ public class KnowledgeController {
     public ResponseEntity<ApiResponse<String>> delete(@PathVariable UUID id, @AuthenticationPrincipal UserPrincipal principal) {
         knowledgeService.deleteDocument(id);
         auditService.logAction(principal.getId(), "KNOWLEDGE_DOCUMENT_DELETE", "KNOWLEDGE_DOCUMENT", id.toString(),
-                "Xóa tài liệu khỏi kho tri thức", "127.0.0.1");
+                "Xóa tài liệu khỏi kho tri thức", com.example.learning.platform.security.ClientIp.current());
         return ResponseEntity.ok(ApiResponse.success("Đã xóa tài liệu"));
     }
 
@@ -69,7 +69,7 @@ public class KnowledgeController {
     public ResponseEntity<ApiResponse<KnowledgeService.SyncResult>> syncLessons(@AuthenticationPrincipal UserPrincipal principal) {
         KnowledgeService.SyncResult result = knowledgeService.syncLessons(principal.getId());
         auditService.logAction(principal.getId(), "KNOWLEDGE_SYNC_LESSONS", "KNOWLEDGE_DOCUMENT", "LESSONS",
-                "Đồng bộ " + result.lessons() + " bài học (" + result.chunks() + " đoạn)", "127.0.0.1");
+                "Đồng bộ " + result.lessons() + " bài học (" + result.chunks() + " đoạn)", com.example.learning.platform.security.ClientIp.current());
         return ResponseEntity.ok(ApiResponse.success("Đã đồng bộ bài học", result));
     }
 

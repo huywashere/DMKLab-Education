@@ -33,10 +33,12 @@ import {
 
 
 import React, { useState, useEffect, useRef } from "react";
-import { User, MediaAsset } from "@/types";
-import { MOCK_MEDIA_ASSETS } from "@/lib/mock-data";
+import { User } from "@/types";
 import {
   api,
+  MediaAssetItem,
+  MediaLessonOption,
+  readVideoDuration,
   AdminOverviewReport,
   AdminUserItem,
   BackendAuditLog,
@@ -102,6 +104,20 @@ import {
   Sparkles,
   Lightbulb,
 } from "lucide-react";
+
+const formatDuration = (secs: number) => {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = Math.floor(secs % 60);
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+
+const lessonOptionLabel = (l: MediaLessonOption) =>
+  `${l.gradeName} · ${l.subjectName} · ${l.title}${l.hasVideo ? " (đã có video)" : ""}${
+    l.published ? "" : " [chưa xuất bản]"
+  }`;
 
 export type AdminTabType =
   | "overview"
@@ -578,6 +594,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Danh sách tệp đã tải lên và bài học để gắn video
+  const [mediaAssets, setMediaAssets] = useState<MediaAssetItem[]>([]);
+  const [lessonOptions, setLessonOptions] = useState<MediaLessonOption[]>([]);
+  const [uploadLessonId, setUploadLessonId] = useState("");
+  const [isMediaLoading, setIsMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [assigningAssetId, setAssigningAssetId] = useState<string | null>(null);
+
   // Admin AI Chat State
   const [adminAiMessages, setAdminAiMessages] = useState<
     { role: "user" | "assistant"; text: string; time: string }[]
@@ -621,7 +645,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     loadDashboardData();
   }, [roleFilter]);
 
-  // Tải tệp thật: xin chữ ký/URL từ backend, rồi trình duyệt tải thẳng lên Cloudinary (hoặc R2)
+  const loadMedia = async () => {
+    setIsMediaLoading(true);
+    setMediaError(null);
+    try {
+      const [assets, lessons] = await Promise.all([api.getMediaAssets(), api.getMediaLessonOptions()]);
+      setMediaAssets(assets);
+      setLessonOptions(lessons);
+    } catch (err: unknown) {
+      setMediaError(getErrorMessage(err, "Không tải được danh sách tệp."));
+    } finally {
+      setIsMediaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "media") loadMedia();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
+  const handleAssignLesson = async (asset: MediaAssetItem, lessonId: string) => {
+    setAssigningAssetId(asset.id);
+    setMediaError(null);
+    try {
+      const updated = await api.assignMediaToLesson(asset.id, lessonId, asset.durationSeconds ?? undefined);
+      setMediaAssets((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setLessonOptions((prev) => prev.map((l) => (l.id === lessonId ? { ...l, hasVideo: true } : l)));
+      api.getAdminAuditLogs().then(setAuditLogs);
+    } catch (err: unknown) {
+      setMediaError(getErrorMessage(err, "Không gắn được video vào bài học."));
+    } finally {
+      setAssigningAssetId(null);
+    }
+  };
+
+  // Tải tệp thật: xin chữ ký/URL từ backend, trình duyệt tải thẳng lên Cloudinary (hoặc R2),
+  // rồi báo backend để lưu vào danh sách và (nếu chọn) gắn video vào bài học.
   const handleUploadFile = async (file: File) => {
     setUploadError(null);
     setUploadedAsset(null);
@@ -636,12 +695,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         throw new Error(target.message || "Kho lưu trữ chưa được cấu hình.");
       }
 
+      const durationSeconds = await readVideoDuration(file);
       setUploadStatus(`Đang tải ${formatBytes(file.size)} lên ${target.provider}...`);
       const result = await uploadFileToStorage(file, target, setUploadProgress);
 
       setUploadProgress(100);
       setUploadedAsset(result);
-      setUploadStatus("Tải lên thành công!");
+      setUploadStatus("Đang lưu vào danh sách tệp...");
+      const isVideo = file.type.startsWith("video/");
+      const saved = await api.registerMediaAsset({
+        storageKey: result.storageKey,
+        filename: file.name,
+        contentType: file.type,
+        sizeBytes: result.bytes || file.size,
+        lessonId: isVideo && uploadLessonId ? uploadLessonId : undefined,
+        durationSeconds,
+      });
+      setMediaAssets((prev) => [saved, ...prev.filter((a) => a.id !== saved.id)]);
+      if (saved.lessonId) {
+        setLessonOptions((prev) => prev.map((l) => (l.id === saved.lessonId ? { ...l, hasVideo: true } : l)));
+      }
+      setUploadStatus(
+        saved.lessonTitle ? `Tải lên thành công và đã gắn vào bài "${saved.lessonTitle}"!` : "Tải lên thành công!"
+      );
       api.getAdminAuditLogs().then(setAuditLogs);
     } catch (err: unknown) {
       setUploadError(getErrorMessage(err, "Tải lên thất bại."));
@@ -1553,6 +1629,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+              <label htmlFor="upload-lesson" className="font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                Gắn video vào bài học:
+              </label>
+              <select
+                id="upload-lesson"
+                value={uploadLessonId}
+                onChange={(e) => setUploadLessonId(e.target.value)}
+                disabled={isUploading}
+                className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-2 disabled:opacity-50"
+              >
+                <option value="">Không gắn (chỉ lưu tệp)</option>
+                {lessonOptions.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {lessonOptionLabel(l)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">
+              Chỉ áp dụng cho video. Gắn video sẽ thay video hiện tại của bài đó; học sinh thấy ngay sau khi tải xong.
+            </p>
+
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleFileDrop}
@@ -1634,42 +1733,73 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Media Assets Table */}
           <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200/90 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
-              <span>Danh Sách Video Bài Giảng Đã Lưu Trữ Trên R2 & Trạng Thái Transcoding</span>
-              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{MOCK_MEDIA_ASSETS.length} tài nguyên</span>
+              <span>Tệp Đã Tải Lên & Bài Học Được Gắn Video</span>
+              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{mediaAssets.length} tệp</span>
             </div>
+
+            {mediaError && (
+              <p role="alert" className="px-4 pt-3 text-xs font-semibold text-red-600">
+                {mediaError}
+              </p>
+            )}
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700/80">
                   <tr>
-                    <th className="p-3.5">Tên File Gốc</th>
-                    <th className="p-3.5">Storage Key (R2/S3)</th>
-                    <th className="p-3.5">Dung Lượng</th>
-                    <th className="p-3.5">Trạng Thái</th>
-                    <th className="p-3.5">CDN HLS Endpoint</th>
+                    <th className="p-3.5">Tên tệp</th>
+                    <th className="p-3.5">Loại</th>
+                    <th className="p-3.5">Dung lượng</th>
+                    <th className="p-3.5">Thời lượng</th>
+                    <th className="p-3.5">Bài học</th>
+                    <th className="p-3.5">Phát</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                  {MOCK_MEDIA_ASSETS.map((m) => (
-                    <tr key={m.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                      <td className="p-3.5 font-bold text-slate-900 dark:text-slate-100">{m.originalFilename}</td>
-                      <td className="p-3.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">{m.storageKey}</td>
-                      <td className="p-3.5 font-semibold">{Math.round(m.fileSizeBytes / (1024 * 1024))} MB</td>
-                      <td className="p-3.5">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            m.status === "READY"
-                              ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800"
-                              : m.status === "TRANSCODING"
-                                ? "bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 animate-pulse"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                          }`}
-                        >
-                          {m.status === "READY" ? "Sẵn Sàng (Ready)" : "Đang chuyển mã HLS..."}
-                        </span>
+                  {mediaAssets.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-slate-500 dark:text-slate-400">
+                        {isMediaLoading ? "Đang tải danh sách tệp..." : "Chưa có tệp nào được tải lên."}
                       </td>
-                      <td className="p-3.5 font-mono text-[11px] text-blue-600 dark:text-blue-400 truncate max-w-xs">
-                        {m.hlsUrl || "Chờ xử lý..."}
+                    </tr>
+                  )}
+                  {mediaAssets.map((m) => (
+                    <tr key={m.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                      <td className="p-3.5 font-bold text-slate-900 dark:text-slate-100 max-w-[220px] truncate" title={m.originalFilename}>
+                        {m.originalFilename}
+                      </td>
+                      <td className="p-3.5">{m.category === "VIDEO" ? "Video" : m.category === "IMAGE" ? "Ảnh" : "Tài liệu"}</td>
+                      <td className="p-3.5 font-semibold">{formatBytes(m.sizeBytes)}</td>
+                      <td className="p-3.5">{m.durationSeconds ? formatDuration(m.durationSeconds) : "—"}</td>
+                      <td className="p-3.5 min-w-[220px]">
+                        {m.category !== "VIDEO" ? (
+                          <span className="text-slate-400">—</span>
+                        ) : (
+                          <select
+                            aria-label={`Gắn ${m.originalFilename} vào bài học`}
+                            value={m.lessonId ?? ""}
+                            disabled={assigningAssetId === m.id}
+                            onChange={(e) => e.target.value && handleAssignLesson(m, e.target.value)}
+                            className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs disabled:opacity-50"
+                          >
+                            <option value="">— Chưa gắn bài học —</option>
+                            {lessonOptions.map((l) => (
+                              <option key={l.id} value={l.id}>
+                                {lessonOptionLabel(l)}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </td>
+                      <td className="p-3.5">
+                        <a
+                          href={m.hlsUrl || m.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-blue-600 dark:text-blue-400 underline"
+                        >
+                          {m.hlsUrl ? "HLS" : "Mở tệp"}
+                        </a>
                       </td>
                     </tr>
                   ))}

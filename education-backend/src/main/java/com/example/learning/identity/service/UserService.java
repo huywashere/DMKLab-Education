@@ -40,6 +40,12 @@ public class UserService {
         return userRepository.findAll();
     }
 
+    /** Kiểm tra bằng một truy vấn EXISTS thay vì tải toàn bộ bảng users. */
+    @Transactional(readOnly = true)
+    public boolean existsByEmail(String email) {
+        return email != null && userRepository.existsByEmail(email.toLowerCase().trim());
+    }
+
     @Transactional(readOnly = true)
     public User findById(UUID id) {
         return userRepository.findById(id)
@@ -188,13 +194,15 @@ public class UserService {
             }
 
             // Tự động nhận diện vai trò
+            // Tài khoản tự tạo qua SSO chỉ được là học sinh/giáo viên/phụ huynh, giống đăng ký thường:
+            // không bao giờ để người gọi tự cấp quyền ADMIN/SUPER_ADMIN.
             UserRole role = UserRole.STUDENT;
             if (req.getRole() != null && !req.getRole().isBlank()) {
-                try {
-                    role = UserRole.valueOf(req.getRole().toUpperCase());
-                } catch (IllegalArgumentException ignored) {
-                    role = UserRole.STUDENT;
-                }
+                role = switch (req.getRole().trim().toUpperCase()) {
+                    case "TEACHER" -> UserRole.TEACHER;
+                    case "PARENT" -> UserRole.PARENT;
+                    default -> UserRole.STUDENT;
+                };
             } else if (email.contains("gv") || email.contains("teacher") || email.contains("giaovien") || 
                        (req.getFullName() != null && (req.getFullName().toLowerCase().startsWith("thầy") || req.getFullName().toLowerCase().startsWith("cô")))) {
                 role = UserRole.TEACHER;

@@ -38,6 +38,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   currentUser,
   selectedGrade,
   onOpenLesson,
+  onOpenAiChat,
 }) => {
   // Bài học tiếp tục (Resume Learning)
   const currentLesson = MOCK_LESSONS[1]; // Bài 2: Quy đồng mẫu số

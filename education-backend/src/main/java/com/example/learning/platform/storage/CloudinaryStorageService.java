@@ -71,6 +71,12 @@ public class CloudinaryStorageService implements StorageService {
         Map<String, String> signedParams = new TreeMap<>();
         signedParams.put("public_id", publicId);
         signedParams.put("timestamp", timestamp);
+        String eager = c.getHlsEager();
+        if ("video".equals(resourceType) && eager != null && !eager.isBlank()) {
+            // Mọi tham số gửi kèm (trừ file, api_key) đều phải nằm trong chữ ký.
+            signedParams.put("eager", eager.trim());
+            signedParams.put("eager_async", "true");
+        }
         String signature = sign(signedParams, c.getApiSecret(), c.getSignatureAlgorithm());
 
         Map<String, String> formFields = new LinkedHashMap<>(signedParams);
@@ -87,7 +93,7 @@ public class CloudinaryStorageService implements StorageService {
                 .fileFieldName("file")
                 .storageKey(storageKey)
                 .publicCdnUrl(getPublicUrl(storageKey))
-                .hlsStreamingUrl(null)
+                .hlsStreamingUrl(getHlsUrl(storageKey))
                 .expiresInSeconds(SIGNATURE_VALIDITY_SECONDS)
                 .provider("Cloudinary (Signed Upload)")
                 .isLiveConfigured(true)
@@ -99,6 +105,24 @@ public class CloudinaryStorageService implements StorageService {
     public String getPublicUrl(String storageKey) {
         if (storageKey == null || storageKey.isBlank()) return "";
         return DELIVERY_BASE + properties.getCloudinary().getCloudName() + "/" + storageKey.replaceAll("^/+", "");
+    }
+
+    /**
+     * HLS đa độ phân giải của Cloudinary: thêm "sp_auto" (streaming profile tự động) và đổi đuôi
+     * thành .m3u8, ví dụ https://res.cloudinary.com/&lt;cloud&gt;/video/upload/sp_auto/&lt;public_id&gt;.m3u8.
+     */
+    @Override
+    public String getHlsUrl(String storageKey) {
+        String prefix = "video/upload/";
+        if (storageKey == null) return null;
+        String key = storageKey.replaceAll("^/+", "");
+        if (!key.startsWith(prefix)) return null;
+        String publicId = key.substring(prefix.length());
+        int slash = publicId.lastIndexOf('/');
+        int dot = publicId.lastIndexOf('.');
+        if (dot > slash) publicId = publicId.substring(0, dot);
+        if (publicId.isBlank()) return null;
+        return DELIVERY_BASE + properties.getCloudinary().getCloudName() + "/" + prefix + "sp_auto/" + publicId + ".m3u8";
     }
 
     @Override

@@ -62,14 +62,26 @@ public class AdminController {
             @RequestParam(required = false) String role,
             @RequestParam(required = false) String q) {
 
-        List<User> users = userRepository.findAll();
+        UserRole roleFilter = null;
+        if (role != null && !role.isBlank()) {
+            try {
+                roleFilter = UserRole.valueOf(role.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.ok(ApiResponse.success(List.of()));
+            }
+        }
+        String pattern = "%";
+        if (q != null && !q.isBlank()) {
+            String escaped = q.trim().toLowerCase()
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            pattern = "%" + (escaped.length() > 100 ? escaped.substring(0, 100) : escaped) + "%";
+        }
+
+        // Lọc và giới hạn trong PostgreSQL, không tải toàn bộ bảng users lên bộ nhớ.
+        List<User> users = userRepository.searchForAdmin(roleFilter, pattern,
+                org.springframework.data.domain.PageRequest.of(0, 500));
 
         List<AdminDto.AdminUserItem> result = users.stream()
-                .filter(u -> role == null || role.isBlank() || u.getRole().name().equalsIgnoreCase(role))
-                .filter(u -> q == null || q.isBlank() ||
-                        u.getFullName().toLowerCase().contains(q.toLowerCase()) ||
-                        u.getUsername().toLowerCase().contains(q.toLowerCase()) ||
-                        u.getEmail().toLowerCase().contains(q.toLowerCase()))
                 .map(u -> AdminDto.AdminUserItem.builder()
                         .id(u.getId())
                         .username(u.getUsername())
@@ -108,7 +120,7 @@ public class AdminController {
                 "USER",
                 userId.toString(),
                 "Cập nhật trạng thái người dùng: " + user.getUsername() + " -> " + (req.isActive() ? "Kích hoạt" : "Vô hiệu hóa"),
-                "127.0.0.1"
+                com.example.learning.platform.security.ClientIp.current()
         );
 
         AdminDto.AdminUserItem resItem = AdminDto.AdminUserItem.builder()
@@ -153,7 +165,7 @@ public class AdminController {
         try {
             upload = uploadPolicy.validate(req.getFilename(), req.getContentType(), req.getFileSizeBytes());
         } catch (UploadPolicy.UnsafeFilenameException e) {
-            auditService.logAction(principal.getId(), "MALICIOUS_UPLOAD_BLOCKED", "SECURITY", e.getFilename(), "Phát hiện tệp tin chứa phần mở rộng thực thi hoặc ký tự nguy hiểm bị cấm", "127.0.0.1");
+            auditService.logAction(principal.getId(), "MALICIOUS_UPLOAD_BLOCKED", "SECURITY", e.getFilename(), "Phát hiện tệp tin chứa phần mở rộng thực thi hoặc ký tự nguy hiểm bị cấm", com.example.learning.platform.security.ClientIp.current());
             throw e;
         }
 
@@ -170,7 +182,7 @@ public class AdminController {
                 "MEDIA_ASSET",
                 r2Res.getStorageKey(),
                 "Yêu cầu upload qua " + r2Res.getProvider() + " cho tệp: " + upload.filename() + " (" + upload.sizeBytes() + " bytes)",
-                "127.0.0.1"
+                com.example.learning.platform.security.ClientIp.current()
         );
 
         AdminDto.UploadUrlResponse response = AdminDto.UploadUrlResponse.builder()
@@ -203,6 +215,14 @@ public class AdminController {
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> submitTranscodeJob(
             @RequestBody AdminDto.TranscodeSubmitRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
+
+        // Worker Go chỉ đọc được tệp từ R2/MinIO. Với Cloudinary, HLS do Cloudinary tự tạo (sp_auto),
+        // nên không gửi job vào hàng đợi để tránh worker xử lý một tệp nó không tải được.
+        if ("CLOUDINARY".equalsIgnoreCase(storageService.getProviderInfo().getActiveProvider())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Đang dùng Cloudinary: video được Cloudinary tự chuyển sang HLS, không cần worker nén video.");
+        }
 
         String jobId = UUID.randomUUID().toString();
         String watermark = req.getWatermarkText() != null ? req.getWatermarkText() : "DMKLab Education K12";
@@ -238,7 +258,7 @@ public class AdminController {
                 "VIDEO_HLS",
                 req.getStorageKey(),
                 "Khởi chạy nén HLS Adaptive Bitrate qua Golang Worker (Job: " + jobId + ")",
-                "127.0.0.1"
+                com.example.learning.platform.security.ClientIp.current()
         );
 
         java.util.Map<String, Object> res = new java.util.HashMap<>();
@@ -274,7 +294,7 @@ public class AdminController {
                 "VIDEO_HLS",
                 req.getJobId(),
                 "Golang Transcoder hoàn tất job " + req.getJobId() + " (" + req.getUploadedFiles() + " files HLS). Stream: " + req.getHlsMasterUrl(),
-                "127.0.0.1"
+                com.example.learning.platform.security.ClientIp.current()
         );
 
         return ResponseEntity.ok(ApiResponse.success("Đã ghi nhận kết quả chuyển đổi HLS từ Golang Worker."));
@@ -303,7 +323,7 @@ public class AdminController {
             @AuthenticationPrincipal UserPrincipal principal) {
         jwtBlacklistService.revokeAllSessionsForUser(userId);
         UUID actorId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
-        auditService.logAction(actorId, "REVOKE_ALL_SESSIONS", "USER", userId.toString(), "Thu hồi toàn bộ phiên đăng nhập của người dùng qua JWT Blacklist", "127.0.0.1");
+        auditService.logAction(actorId, "REVOKE_ALL_SESSIONS", "USER", userId.toString(), "Thu hồi toàn bộ phiên đăng nhập của người dùng qua JWT Blacklist", com.example.learning.platform.security.ClientIp.current());
         return ResponseEntity.ok(ApiResponse.success("Đã thu hồi thành công toàn bộ phiên đăng nhập của người dùng."));
     }
 
@@ -333,7 +353,7 @@ public class AdminController {
                 if (cache != null) cache.clear();
             }
             UUID actorId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
-            auditService.logAction(actorId, "CACHE_FLUSH_ALL", "SYSTEM", "ALL", "Đã xóa toàn bộ bộ đệm cache hệ thống", "127.0.0.1");
+            auditService.logAction(actorId, "CACHE_FLUSH_ALL", "SYSTEM", "ALL", "Đã xóa toàn bộ bộ đệm cache hệ thống", com.example.learning.platform.security.ClientIp.current());
             return ResponseEntity.ok(ApiResponse.success("Đã làm mới thành công toàn bộ cache hệ thống!"));
         } else {
             var cache = cacheManager.getCache(namespace);

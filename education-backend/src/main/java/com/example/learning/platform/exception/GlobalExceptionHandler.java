@@ -47,6 +47,21 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(GENERIC_ERROR_MESSAGE));
     }
 
+    // Lỗi cơ sở dữ liệu chứa câu SQL, tên bảng/cột: chỉ ghi log, không trả về client.
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(RuntimeException ex) {
+        log.warn("Data integrity violation", ex);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error("Dữ liệu bị trùng hoặc không hợp lệ."));
+    }
+
+    @ExceptionHandler({org.springframework.dao.DataAccessException.class, jakarta.persistence.PersistenceException.class})
+    public ResponseEntity<ApiResponse<Void>> handleDataAccess(RuntimeException ex) {
+        log.error("Database error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiResponse.error(GENERIC_ERROR_MESSAGE));
+    }
+
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ApiResponse<Void>> handleRateLimit(RateLimitExceededException ex) {
         log.warn("RateLimitExceeded: {}", ex.getMessage());

@@ -103,4 +103,31 @@ class CloudinaryStorageServiceTest {
         assertNull(res.getFormFields());
         assertFalse(service.getProviderInfo().isConfigured());
     }
+
+    @Test
+    void buildsHlsUrlWithAutoStreamingProfileForVideosOnly() {
+        assertEquals("https://res.cloudinary.com/demo-cloud/video/upload/sp_auto/dmklab/videos/abc_bai1.m3u8",
+                service.getHlsUrl("video/upload/dmklab/videos/abc_bai1.mp4"));
+        assertNull(service.getHlsUrl("image/upload/dmklab/images/a.png"));
+        assertNull(service.getHlsUrl(null));
+    }
+
+    @Test
+    void eagerHlsIsSignedOnlyWhenConfiguredAndOnlyForVideos() {
+        assertFalse(service.createPresignedUploadUrl("a.mp4", "video/mp4", 10L, "videos")
+                .getFormFields().containsKey("eager"));
+
+        properties.getCloudinary().setHlsEager("sp_auto,f_m3u8");
+        Map<String, String> video = service.createPresignedUploadUrl("a.mp4", "video/mp4", 10L, "videos").getFormFields();
+        assertEquals("sp_auto,f_m3u8", video.get("eager"));
+        assertEquals("true", video.get("eager_async"));
+        // Chữ ký phải bao gồm eager và eager_async, nếu không Cloudinary từ chối.
+        Map<String, String> signed = new TreeMap<>(video);
+        signed.remove("api_key");
+        signed.remove("signature");
+        assertEquals(CloudinaryStorageService.sign(signed, "test-secret", "sha1"), video.get("signature"));
+
+        Map<String, String> image = service.createPresignedUploadUrl("a.png", "image/png", 10L, "images").getFormFields();
+        assertFalse(image.containsKey("eager"));
+    }
 }

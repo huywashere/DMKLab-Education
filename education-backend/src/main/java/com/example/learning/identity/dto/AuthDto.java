@@ -65,9 +65,10 @@ public class AuthDto {
         @NotBlank(message = "Nhà cung cấp OAuth không được để trống (GOOGLE hoặc MICROSOFT)")
         private String provider; // GOOGLE hoặc MICROSOFT
 
+        @NotBlank(message = "Thiếu token đăng nhập từ nhà cung cấp SSO")
         private String token; // ID Token / Credential từ Google hoặc Microsoft
 
-        @NotBlank(message = "Email không được để trống")
+        /** Bỏ qua: backend chỉ dùng email nằm trong token đã xác minh. */
         @Email(message = "Email không đúng định dạng")
         private String email;
 

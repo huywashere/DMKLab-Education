@@ -234,7 +234,54 @@ export interface UploadedMediaResult {
   publicId?: string;
 }
 
-export const UPLOAD_ACCEPT = ".mp4,.m4v,.mov,.webm,.png,.jpg,.jpeg,.webp,.svg,.pdf";
+export interface MediaAssetItem {
+  id: string;
+  storageKey: string;
+  provider: string;
+  category: "VIDEO" | "IMAGE" | "DOCUMENT";
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  url: string;
+  /** URL HLS (.m3u8) nếu kho lưu trữ tự tạo được (Cloudinary). */
+  hlsUrl?: string | null;
+  durationSeconds?: number | null;
+  lessonId?: string | null;
+  lessonTitle?: string | null;
+  createdAt: string;
+}
+
+export interface MediaLessonOption {
+  id: string;
+  title: string;
+  subjectName: string;
+  gradeName: string;
+  published: boolean;
+  hasVideo: boolean;
+}
+
+/** Đọc thời lượng video ngay trong trình duyệt (giây), trả về undefined nếu không đọc được. */
+export function readVideoDuration(file: File): Promise<number | undefined> {
+  if (typeof window === "undefined" || !file.type.startsWith("video/")) {
+    return Promise.resolve(undefined);
+  }
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    const done = (value: number | undefined) => {
+      URL.revokeObjectURL(url);
+      resolve(value);
+    };
+    video.preload = "metadata";
+    video.onloadedmetadata = () =>
+      done(Number.isFinite(video.duration) && video.duration > 0 ? Math.round(video.duration) : undefined);
+    video.onerror = () => done(undefined);
+    setTimeout(() => done(undefined), 8000);
+    video.src = url;
+  });
+}
+
+export const UPLOAD_ACCEPT =".mp4,.m4v,.mov,.webm,.png,.jpg,.jpeg,.webp,.svg,.pdf";
 
 /**
  * Tải file thẳng từ trình duyệt lên kho lưu trữ bằng URL/chữ ký do backend cấp.
@@ -633,10 +680,11 @@ export const api = {
       throw new Error(json.message || "Đăng nhập SSO không thành công.");
     }
 
-    const { accessToken, user: rawUser, newUser, schoolDomain } = json.data;
+    const { accessToken, refreshToken, user: rawUser, newUser, schoolDomain } = json.data;
     this.setToken(accessToken);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("dmk_refresh_token", accessToken);
+    if (typeof window !== "undefined" && refreshToken) {
+      // Trước đây lưu nhầm access token làm refresh token, nên phiên SSO không làm mới được.
+      localStorage.setItem("dmk_refresh_token", refreshToken);
     }
 
     const user: User = {
@@ -668,7 +716,7 @@ export const api = {
   }): Promise<string> {
     const res = await fetch(`${API_BASE}/notifications/parent/weekly-report`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json().catch(() => ({}));
@@ -686,7 +734,7 @@ export const api = {
   }): Promise<string> {
     const res = await fetch(`${API_BASE}/notifications/study-reminder`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json().catch(() => ({}));
@@ -765,7 +813,8 @@ export const api = {
           title: l.title,
           description: l.description || "",
           contentType: "VIDEO",
-          videoUrl: l.videoUrl || "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          // Bài chưa gắn video: để trống để phòng học hiện "chưa có video" thay vì phát video lạ.
+          videoUrl: l.videoUrl || undefined,
           durationSeconds: l.videoDurationSeconds || 600,
           orderNum: l.displayOrder || index + 1,
           isCompleted: false,
@@ -820,12 +869,16 @@ export const api = {
     lessonId: string,
     positionSeconds: number,
     durationSeconds: number,
-    isCompleted: boolean
+    isCompleted: boolean,
+    /** true khi gửi lúc đóng tab/rời trang: trình duyệt vẫn gửi xong request. */
+    keepalive = false
   ): Promise<BackendProgressResponse | null> {
+    if (!this.getToken()) return null; // Khách chưa đăng nhập: không có tiến độ để lưu.
     const targetId = normalizeLessonId(lessonId);
     try {
       const res = await fetch(`${API_BASE}/lessons/${targetId}/progress`, {
         method: "PUT",
+        keepalive,
         headers: this.getAuthHeaders(),
         body: JSON.stringify({ positionSeconds, durationSeconds, isCompleted }),
       });
@@ -959,7 +1012,7 @@ export const api = {
 
     fetch(proxyUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify({
         message,
         mode: options.mode || "SOCRATIC",
@@ -1196,6 +1249,62 @@ export const api = {
     const json = await res.json();
     if (!res.ok || !json.success) {
       throw new Error(json.message || "Lỗi cấp URL ký");
+    }
+    return json.data;
+  },
+
+  /** Báo backend tệp vừa tải lên thành công; backend tự tính URL phát từ storageKey. */
+  async registerMediaAsset(data: {
+    storageKey: string;
+    filename: string;
+    contentType: string;
+    sizeBytes: number;
+    lessonId?: string;
+    durationSeconds?: number;
+  }): Promise<MediaAssetItem> {
+    const res = await fetch(`${API_BASE}/admin/media/assets`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không ghi nhận được tệp đã tải lên.", res.status);
+    }
+    return json.data;
+  },
+
+  async getMediaAssets(): Promise<MediaAssetItem[]> {
+    const res = await fetch(`${API_BASE}/admin/media/assets`, { headers: this.getAuthHeaders() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không tải được danh sách tệp.", res.status);
+    }
+    return json.data;
+  },
+
+  async assignMediaToLesson(
+    assetId: string,
+    lessonId: string,
+    durationSeconds?: number
+  ): Promise<MediaAssetItem> {
+    const res = await fetch(`${API_BASE}/admin/media/assets/${encodeURIComponent(assetId)}/lesson`, {
+      method: "PUT",
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ lessonId, durationSeconds }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không gắn được video vào bài học.", res.status);
+    }
+    return json.data;
+  },
+
+  async getMediaLessonOptions(): Promise<MediaLessonOption[]> {
+    const res = await fetch(`${API_BASE}/admin/media/lessons`, { headers: this.getAuthHeaders() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không tải được danh sách bài học.", res.status);
     }
     return json.data;
   },

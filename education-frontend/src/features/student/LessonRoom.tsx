@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Lesson } from "@/types";
 import { MOCK_LESSONS } from "@/lib/mock-data";
 import { api } from "@/lib/api";
@@ -38,7 +38,8 @@ import { ShimmerButton } from "@/components/ui";
 interface LessonRoomProps {
   currentLesson: Lesson;
   onBack: () => void;
-  onOpenAiChat: () => void;
+  /** Mở khung chat AI; draft (nếu có) được điền sẵn vào ô nhập để học sinh sửa rồi gửi. */
+  onOpenAiChat: (draft?: string) => void;
   onCompleteLesson: (lessonId: string) => void;
   /** Báo bài đang học (kể cả khi đổi bài trong danh sách) để gia sư AI trả lời đúng chủ đề. */
   onActiveLessonChange?: (lesson: Lesson) => void;
@@ -203,13 +204,9 @@ const FractionVisualizerWidget: React.FC = () => {
   );
 };
 
-// Mốc thời gian chương học chuẩn hóa cho bài giảng phân số
-const LESSON_CHAPTERS = [
-  { time: 0, title: "00:00 - Giới thiệu bài học" },
-  { time: 120, title: "02:00 - Khái niệm Tử số và Mẫu số" },
-  { time: 330, title: "05:30 - Ví dụ thực tế: Cắt bánh Pizza" },
-  { time: 480, title: "08:00 - Rút gọn phân số & Tổng kết" },
-];
+// Bài học chưa có dữ liệu mục lục chương: không hiện mốc giả (trước đây mọi bài đều dùng chung
+// mục lục của bài phân số).
+const NO_CHAPTERS: { time: number; title: string }[] = [];
 
 export const LessonRoom: React.FC<LessonRoomProps> = ({
   currentLesson: initialLesson,
@@ -219,6 +216,11 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   onActiveLessonChange,
 }) => {
   const [activeLesson, setActiveLesson] = useState<Lesson>(initialLesson);
+
+  // Mở bài khác từ bên ngoài (ví dụ từ trang chủ) khi đang ở phòng học: chuyển sang bài mới.
+  useEffect(() => {
+    setActiveLesson(initialLesson);
+  }, [initialLesson]);
 
   useEffect(() => {
     onActiveLessonChange?.(activeLesson);
@@ -266,7 +268,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     setNoteRateLimitAlert(null);
   };
 
-  const CHAPTERS = LESSON_CHAPTERS;
+  const CHAPTERS = NO_CHAPTERS;
 
   const jumpToChapter = (seconds: number) => {
     if (playerRef.current) {
@@ -283,22 +285,59 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [masteryState, setMasteryState] = useState(activeLesson.masteryLevel);
 
-  // Heartbeat tiến độ xem video mỗi 12s
+  // Vị trí xem mới nhất của bài đang mở (ref để còn đọc được khi đổi bài / đóng tab).
+  const positionRef = useRef(0);
+  const durationRef = useRef(0);
+  const lastSavedRef = useRef(-1);
+
   useEffect(() => {
+    positionRef.current = activeLesson.positionSeconds || 0;
+    durationRef.current = activeLesson.durationSeconds || 0;
+    // Vị trí ban đầu đã có trên server: chưa xem thêm thì không gửi lại.
+    lastSavedRef.current = Math.floor(activeLesson.positionSeconds || 0);
+  }, [activeLesson.id, activeLesson.positionSeconds, activeLesson.durationSeconds]);
+
+  /** Lưu vị trí đang xem; bỏ qua nếu chưa xem hoặc vị trí không đổi so với lần lưu trước. */
+  const saveProgress = useCallback(
+    (lessonId: string, keepalive = false) => {
+      const pos = Math.floor(positionRef.current);
+      if (pos <= 0 || pos === lastSavedRef.current) return false;
+      lastSavedRef.current = pos;
+      api.updateLessonProgress(lessonId, pos, Math.floor(durationRef.current), false, keepalive);
+      return true;
+    },
+    []
+  );
+
+  // Heartbeat tiến độ xem video mỗi 12s khi đang phát
+  useEffect(() => {
+    if (!isPlaying) return;
     const interval = setInterval(() => {
-      if (isPlaying && playerRef.current) {
-        const pos = Math.floor(playerRef.current.getCurrentTime());
-        const dur = Math.floor(
-          playerRef.current.getDuration() || activeLesson.durationSeconds || 600
-        );
-        api.updateLessonProgress(activeLesson.id, pos, dur, false);
-        setSaveStatus(`Đã lưu tiến độ lúc ${formatTime(pos)}`);
+      if (saveProgress(activeLesson.id)) {
+        setSaveStatus(`Đã lưu tiến độ lúc ${formatTime(positionRef.current)}`);
         setTimeout(() => setSaveStatus(null), 3000);
       }
     }, 12000);
-
     return () => clearInterval(interval);
-  }, [isPlaying, activeLesson.id, activeLesson.durationSeconds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, activeLesson.id, saveProgress]);
+
+  // Lưu khi đổi bài / rời phòng học, và khi đóng tab hoặc ẩn trang (keepalive để request
+  // vẫn được gửi khi trang đang đóng).
+  useEffect(() => {
+    const lessonId = activeLesson.id;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") saveProgress(lessonId, true);
+    };
+    const onPageHide = () => saveProgress(lessonId, true);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onPageHide);
+      saveProgress(lessonId, true);
+    };
+  }, [activeLesson.id, saveProgress]);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -469,12 +508,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           } space-y-6 transition-all duration-300`}
         >
           {/* Vidstack Video Player with Modern Ambient Glow and Top Overlay HUD */}
+          {activeLesson.videoUrl ? (
           <VidstackPlayer
             ref={playerRef}
-            src={
-              activeLesson.videoUrl ||
-              "https://files.vidstack.io/sprite-fight/720p.mp4"
-            }
+            src={activeLesson.videoUrl}
             title={activeLesson.title}
             initialTime={activeLesson.positionSeconds || 0}
             chapters={CHAPTERS}
@@ -482,28 +519,42 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             isTheaterMode={isTheaterMode}
             onToggleTheater={() => setIsTheaterMode((prev) => !prev)}
             onAskAi={(time, chapter) => {
-              onOpenAiChat();
+              const where = `${formatTime(time)}${chapter ? ` (${chapter})` : ""}`;
+              onOpenAiChat(
+                `Em chưa hiểu đoạn ở phút ${where} trong bài "${activeLesson.title}". Thầy/cô gợi ý giúp em với ạ.`
+              );
             }}
             onTimeUpdate={(curTime, dur) => {
               setCurrentTime(curTime);
+              positionRef.current = curTime;
+              if (dur > 0) durationRef.current = dur;
               if (dur > 0 && dur !== duration) {
                 setDuration(dur);
               }
             }}
             onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
+            onPause={() => {
+              setIsPlaying(false);
+              saveProgress(activeLesson.id);
+            }}
             onEnded={() => {
               setIsPlaying(false);
-              api.updateLessonProgress(
-                activeLesson.id,
-                Math.floor(duration),
-                Math.floor(duration),
-                true
-              );
+              const total = Math.floor(durationRef.current || duration);
+              lastSavedRef.current = total;
+              api.updateLessonProgress(activeLesson.id, total, total, true);
             }}
           />
+          ) : (
+            <div className="w-full aspect-video rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center gap-2 text-center px-6">
+              <p className="text-sm font-bold text-white">Bài này chưa có video</p>
+              <p className="text-xs text-slate-400 max-w-sm">
+                Giáo viên chưa gắn video cho bài học. Em vẫn có thể đọc nội dung, làm bài tập và hỏi gia sư AI bên dưới.
+              </p>
+            </div>
+          )}
 
-          {/* Solid Chapter Timeline Markers Bar */}
+          {/* Solid Chapter Timeline Markers Bar (chỉ hiện khi bài có mục lục chương thật) */}
+          {CHAPTERS.length > 0 && (
           <div className="bg-[#081C3D] dark:bg-[#071328] text-white p-3 sm:p-3.5 rounded-2xl flex items-center gap-2 overflow-x-auto text-xs no-scrollbar shadow-xs border border-slate-700/60 dark:border-slate-800">
             <span className="text-slate-400 font-bold shrink-0 text-[11px] uppercase tracking-wider flex items-center gap-1.5 px-2">
               <Clock className="w-3.5 h-3.5 text-[#1865F2]" /> Chương học:
@@ -523,6 +574,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
               </button>
             ))}
           </div>
+          )}
 
           {/* Interactive Workspace Tabs (Visualizer / Quiz / Notes) */}
           <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
@@ -686,7 +738,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
                         <div className="flex items-center gap-3 w-full sm:w-auto">
                           <button
-                            onClick={onOpenAiChat}
+                            onClick={() => onOpenAiChat()}
                             className="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Sparkles className="w-3.5 h-3.5 text-[#14BF96]" />
@@ -995,7 +1047,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             </p>
 
             <button
-              onClick={onOpenAiChat}
+              onClick={() => onOpenAiChat()}
               className="w-full py-3 rounded-full bg-[#14BF96] hover:bg-[#0FA882] active:scale-[0.98] text-slate-950 font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-md"
             >
               <BrainCircuit className="w-4 h-4" />

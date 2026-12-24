@@ -15,6 +15,10 @@ type Config struct {
 	RedisPassword   string
 	CacheTTLMinutes int
 	TypingCadenceMs int
+	// JWTSecret giống backend Java: chỉ người đã đăng nhập mới dùng được proxy.
+	JWTSecret string
+	// AllowedOrigins: các origin frontend được gọi proxy từ trình duyệt (CORS).
+	AllowedOrigins []string
 }
 
 func LoadConfig() *Config {
@@ -52,7 +56,19 @@ func LoadConfig() *Config {
 		RedisPassword:   getEnv("REDIS_PASSWORD", ""),
 		CacheTTLMinutes: getEnvAsInt("CACHE_TTL_MINUTES", 1440),
 		TypingCadenceMs: getEnvAsInt("TYPING_CADENCE_MS", 25),
+		JWTSecret:       getEnv("JWT_SECRET", ""),
+		AllowedOrigins:  splitList(getEnv("FRONTEND_ORIGINS", "http://localhost:3000")),
 	}
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func (c *Config) IsLiveOpenAI() bool {

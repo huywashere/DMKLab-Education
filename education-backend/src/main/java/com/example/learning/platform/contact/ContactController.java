@@ -60,7 +60,7 @@ public class ContactController {
             @Valid @RequestBody ContactRequest request,
             HttpServletRequest servletRequest) {
 
-        String clientIp = servletRequest.getRemoteAddr();
+        String clientIp = com.example.learning.platform.security.ClientIp.resolve(servletRequest);
 
         // 1. Kiểm tra Honeypot Bot Trap: nếu trường này có dữ liệu -> Chặn spam bot
         if (StringUtils.hasText(request.getHoneypot())) {

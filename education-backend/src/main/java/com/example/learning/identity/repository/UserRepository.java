@@ -20,6 +20,17 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     long countByRole(UserRole role);
 
+    /**
+     * Tìm người dùng cho trang quản trị ngay trong PostgreSQL (thay vì tải cả bảng users lên bộ nhớ).
+     * pattern là chuỗi LIKE đã viết thường, ví dụ "%an%" ("%" khi không lọc); dùng index trigram V13.
+     */
+    @Query("SELECT u FROM User u WHERE (:role IS NULL OR u.role = :role) AND ("
+            + "LOWER(u.fullName) LIKE :pattern OR LOWER(u.username) LIKE :pattern OR LOWER(u.email) LIKE :pattern) "
+            + "ORDER BY u.createdAt DESC")
+    java.util.List<User> searchForAdmin(@Param("role") UserRole role,
+                                        @Param("pattern") String pattern,
+                                        org.springframework.data.domain.Pageable page);
+
     @Query("SELECT COALESCE(SUM(u.energyPoints), 0) FROM User u")
     long sumEnergyPoints();
 
