@@ -2,7 +2,6 @@ import { Grade, Subject, Lesson, Question, User } from "@/types";
 
 const API_BASE = "/api/v1";
 const AI_API_BASE = "/api/v1";
-const TOKEN_KEY = "khan_k12_jwt_token";
 
 export interface BackendGrade {
   id: string;
@@ -33,6 +32,17 @@ export interface BackendLesson {
   createdAt?: string;
 }
 
+export interface AdminLesson {
+  id: string;
+  subjectId: string;
+  subject: string;
+  grade: string;
+  title: string;
+  videoUrl: string;
+  durationSeconds: number;
+  published: boolean;
+}
+
 export interface BackendQuizQuestion {
   id: string;
   question: string;
@@ -40,7 +50,6 @@ export interface BackendQuizQuestion {
   optionB: string;
   optionC?: string;
   optionD?: string;
-  correctAnswer: string;
   explanation?: string;
   displayOrder: number;
 }
@@ -61,18 +70,17 @@ export interface BackendProgressSummary {
 }
 
 export interface QuizSubmissionResult {
-  lessonId: string;
   totalQuestions: number;
-  correctAnswers: number;
+  correctAnswersCount: number;
   scorePercentage: number;
-  passed: boolean;
-  pointsEarned: number;
-  feedback: string;
-  questionResults: {
+  isPassed: boolean;
+  energyPointsAwarded: number;
+  feedbackMessage: string;
+  details: {
     questionId: string;
-    submittedAnswer: string;
+    selectedOption: string;
     correctAnswer: string;
-    correct: boolean;
+    isCorrect: boolean;
     explanation: string;
   }[];
 }
@@ -236,31 +244,20 @@ export function normalizeQuestionId(id: string): string {
 }
 
 export const api = {
-  // Token Management
+  // Auth is carried by same-site HttpOnly cookies managed by the Next.js API proxy.
   getToken(): string | null {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(TOKEN_KEY);
-  },
-
-  setToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TOKEN_KEY, token);
-    }
+    return null;
   },
 
   clearToken(): void {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem("dmk_refresh_token");
-    }
+    if (typeof window === "undefined") return;
+    localStorage.removeItem("khan_k12_jwt_token");
+    localStorage.removeItem("dmk_refresh_token");
+    void fetch(`${API_BASE}/auth/logout`, { method: "POST", keepalive: true });
   },
 
   getAuthHeaders(): HeadersInit {
-    const token = this.getToken();
-    return {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
+    return { "Content-Type": "application/json" };
   },
 
   // Auth & Profile APIs
@@ -282,10 +279,10 @@ export const api = {
       throw new Error(json.message || "Đăng nhập không thành công");
     }
 
-    const { accessToken, refreshToken, user: rawUser } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined" && refreshToken) {
-      localStorage.setItem("dmk_refresh_token", refreshToken);
+    const { user: rawUser } = json.data;
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("khan_k12_jwt_token");
+      localStorage.removeItem("dmk_refresh_token");
     }
 
     const user: User = {
@@ -302,7 +299,7 @@ export const api = {
       createdAt: rawUser.createdAt,
     };
 
-    return { user, token: accessToken };
+    return { user, token: "" };
   },
 
   async register(data: {
@@ -329,10 +326,10 @@ export const api = {
       throw new Error(json.message || "Đăng ký không thành công");
     }
 
-    const { accessToken, refreshToken, user: rawUser } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined" && refreshToken) {
-      localStorage.setItem("dmk_refresh_token", refreshToken);
+    const { user: rawUser } = json.data;
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("khan_k12_jwt_token");
+      localStorage.removeItem("dmk_refresh_token");
     }
 
     const user: User = {
@@ -349,13 +346,10 @@ export const api = {
       createdAt: rawUser.createdAt,
     };
 
-    return { user, token: accessToken };
+    return { user, token: "" };
   },
 
   async getMyProfile(): Promise<User | null> {
-    const token = this.getToken();
-    if (!token) return null;
-
     try {
       const res = await fetch(`${API_BASE}/auth/me`, {
         method: "GET",
@@ -433,30 +427,14 @@ export const api = {
     }
     return json.message || "Đổi mật khẩu thành công!";
   },
-  // Silent Refresh Token (Cơ chế làm mới phiên không gián đoạn)
-  async refreshToken(customRefreshToken?: string): Promise<{ accessToken: string; user: User } | null> {
+  async refreshToken(): Promise<{ accessToken: string; user: User } | null> {
     try {
-      const storedRefresh =
-        customRefreshToken ||
-        (typeof window !== "undefined" ? localStorage.getItem("dmk_refresh_token") : null);
-      if (!storedRefresh) return null;
-
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken: storedRefresh }),
-      });
+      const res = await fetch(`${API_BASE}/auth/refresh`, { method: "POST" });
       const json = await res.json();
-      if (res.ok && json.success && json.data) {
-        this.setToken(json.data.accessToken);
-        if (json.data.refreshToken && typeof window !== "undefined") {
-          localStorage.setItem("dmk_refresh_token", json.data.refreshToken);
-        }
-        return { accessToken: json.data.accessToken, user: json.data.user };
+      if (res.ok && json.success && json.data?.user) {
+        return { accessToken: "", user: json.data.user };
       }
-    } catch {
-      // ignore
-    }
+    } catch { /* session expired */ }
     return null;
   },
 
@@ -488,52 +466,6 @@ export const api = {
     return json.data || json.message || "Đặt lại mật khẩu thành công!";
   },
 
-  // 1-Click SSO OAuth2 (Google Workspace for Education & Microsoft 365)
-  async loginWithOAuth(data: {
-    provider: "GOOGLE" | "MICROSOFT";
-    email: string;
-    fullName?: string;
-    avatarUrl?: string;
-    role?: string;
-    token?: string;
-  }): Promise<{ user: User; token: string; isNewUser: boolean; schoolDomain: string }> {
-    const endpoint =
-      data.provider === "GOOGLE" ? `${API_BASE}/auth/oauth/google` : `${API_BASE}/auth/oauth/microsoft`;
-
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.success) {
-      throw new Error(json.message || "Đăng nhập SSO không thành công.");
-    }
-
-    const { accessToken, user: rawUser, newUser, schoolDomain } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("dmk_refresh_token", accessToken);
-    }
-
-    const user: User = {
-      id: rawUser.id,
-      username: rawUser.username,
-      fullName: rawUser.fullName,
-      email: rawUser.email,
-      role: rawUser.role,
-      avatarUrl:
-        rawUser.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${rawUser.username}`,
-      bio: rawUser.bio || "Học viên DMKLab Education K-12",
-      energyPoints: rawUser.energyPoints || 1000,
-      streakDays: rawUser.streakDays || 1,
-      createdAt: rawUser.createdAt,
-    };
-
-    return { user, token: accessToken, isNewUser: Boolean(newUser), schoolDomain: schoolDomain || "" };
-  },
-
   // Dịch vụ thông báo: Gửi báo cáo tuần cho phụ huynh K-12
   async sendParentWeeklyReport(data: {
     parentEmail: string;
@@ -546,7 +478,7 @@ export const api = {
   }): Promise<string> {
     const res = await fetch(`${API_BASE}/notifications/parent/weekly-report`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json().catch(() => ({}));
@@ -564,7 +496,7 @@ export const api = {
   }): Promise<string> {
     const res = await fetch(`${API_BASE}/notifications/study-reminder`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: this.getAuthHeaders(),
       body: JSON.stringify(data),
     });
     const json = await res.json().catch(() => ({}));
@@ -674,13 +606,13 @@ export const api = {
           explanation: q.explanation || "",
           points: 10,
           options: [
-            { id: "opt-a", text: q.optionA, isCorrect: q.correctAnswer === "A" },
-            { id: "opt-b", text: q.optionB, isCorrect: q.correctAnswer === "B" },
+            { id: "opt-a", text: q.optionA, isCorrect: false },
+            { id: "opt-b", text: q.optionB, isCorrect: false },
             ...(q.optionC
-              ? [{ id: "opt-c", text: q.optionC, isCorrect: q.correctAnswer === "C" }]
+              ? [{ id: "opt-c", text: q.optionC, isCorrect: false }]
               : []),
             ...(q.optionD
-              ? [{ id: "opt-d", text: q.optionD, isCorrect: q.correctAnswer === "D" }]
+              ? [{ id: "opt-d", text: q.optionD, isCorrect: false }]
               : []),
           ],
         }));
@@ -746,7 +678,7 @@ export const api = {
     const targetId = normalizeLessonId(lessonId);
     const normalizedAnswers = answers.map((a) => ({
       questionId: normalizeQuestionId(a.questionId),
-      selectedAnswer: a.selectedAnswer,
+      selectedOption: a.selectedAnswer,
     }));
     const res = await fetch(`${API_BASE}/lessons/${targetId}/quiz/submit`, {
       method: "POST",
@@ -937,6 +869,50 @@ export const api = {
     } catch {
       return [];
     }
+  },
+
+  async revokeUserSessions(userId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/revoke-sessions`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || "Không thể thu hồi phiên đăng nhập.");
+    }
+  },
+
+  async getAdminLessons(): Promise<AdminLesson[]> {
+    const res = await fetch(`${API_BASE}/admin/lessons`, { headers: this.getAuthHeaders() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể tải bài giảng.");
+    return json.data;
+  },
+
+  async createAdminLesson(data: { subjectId: string; title: string; videoUrl: string; durationSeconds: number; published: boolean }): Promise<AdminLesson> {
+    const res = await fetch(`${API_BASE}/admin/lessons`, {
+      method: "POST", headers: this.getAuthHeaders(), body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể tạo bài giảng.");
+    return json.data;
+  },
+
+  async setAdminLessonPublication(id: string, published: boolean): Promise<AdminLesson> {
+    const res = await fetch(`${API_BASE}/admin/lessons/${encodeURIComponent(id)}/publication`, {
+      method: "PATCH", headers: this.getAuthHeaders(), body: JSON.stringify({ published }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể cập nhật bài giảng.");
+    return json.data;
+  },
+
+  async deleteAdminLesson(id: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/lessons/${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể xóa bài giảng.");
   },
 
   async toggleUserStatus(userId: string, active: boolean): Promise<AdminUserItem> {

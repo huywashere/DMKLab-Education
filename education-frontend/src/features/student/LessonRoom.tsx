@@ -306,52 +306,44 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
   const handleSubmitQuiz = async () => {
     if (!activeLesson.quiz) return;
-
-    let correctCount = 0;
-    const submittedState: Record<string, boolean> = {};
-
-    activeLesson.quiz.questions.forEach((q) => {
-      submittedState[q.id] = true;
-      const selected = selectedOptions[q.id];
-      const correctOpt = q.options.find((o) => o.isCorrect);
-      if (selected && correctOpt && selected === correctOpt.id) {
-        correctCount += 1;
-      }
-    });
-
-    setIsAnswerSubmitted(submittedState);
-    const totalQ = activeLesson.quiz.questions.length;
-    const score = Math.round((correctCount / (totalQ || 1)) * 100);
-    setQuizScore(score);
-
     try {
-      const answersPayload = Object.entries(selectedOptions).map(([qId, optId]) => ({
-        questionId: qId,
-        selectedAnswer: optId.replace("opt-", "").toUpperCase(),
+      const answersPayload = Object.entries(selectedOptions).map(([questionId, optionId]) => ({
+        questionId,
+        selectedAnswer: optionId.replace("opt-", "").toUpperCase(),
       }));
-      await api.submitQuiz(activeLesson.id, answersPayload);
+      const result = await api.submitQuiz(activeLesson.id, answersPayload);
+      setQuizScore(result.scorePercentage);
+      const submittedState: Record<string, boolean> = {};
+      for (const question of activeLesson.quiz.questions) submittedState[question.id] = true;
+      setIsAnswerSubmitted(submittedState);
+      setActiveLesson((previous) => ({
+        ...previous,
+        quiz: previous.quiz ? {
+          ...previous.quiz,
+          questions: previous.quiz.questions.map((question) => {
+            const feedback = result.details?.find((item) => item.questionId === question.id);
+            return feedback ? {
+              ...question,
+              explanation: feedback.explanation || question.explanation,
+              options: question.options.map((option) => ({
+                ...option,
+                isCorrect: option.id === `opt-${feedback.correctAnswer.toLowerCase()}`,
+              })),
+            } : question;
+          }),
+        } : previous.quiz,
+      }));
       const pos = playerRef.current ? Math.floor(playerRef.current.getCurrentTime()) : 0;
-      await api.updateLessonProgress(
-        activeLesson.id,
-        pos,
-        duration,
-        score >= activeLesson.quiz.passingScore
-      );
-    } catch {
-      // Local state fallback
-    }
-
-    if (score >= activeLesson.quiz.passingScore) {
-      confetti({
-        particleCount: 120,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ["#14BF96", "#FFC700", "#1865F2", "#059669"],
-      });
-      setMasteryState("MASTERED");
-      onCompleteLesson(activeLesson.id);
-    } else {
-      setMasteryState("FAMILIAR");
+      await api.updateLessonProgress(activeLesson.id, pos, duration, result.isPassed);
+      if (result.isPassed) {
+        confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 }, colors: ["#14BF96", "#FFC700", "#1865F2", "#059669"] });
+        setMasteryState("MASTERED");
+        onCompleteLesson(activeLesson.id);
+      } else {
+        setMasteryState("FAMILIAR");
+      }
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Không thể nộp bài trắc nghiệm.");
     }
   };
 

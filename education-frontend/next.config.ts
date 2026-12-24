@@ -2,12 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    const backend = process.env.DOCKER_BUILD ? "http://backend:8080" : "http://127.0.0.1:8080";
-    const ai = process.env.DOCKER_BUILD ? "http://ai_service:8000" : "http://127.0.0.1:8000";
-    return [
-      { source: "/api/v1/ai/:path*", destination: `${ai}/api/v1/ai/:path*` },
-      { source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` },
-    ];
+    return [];
   },
   output: process.env.DOCKER_BUILD ? "standalone" : undefined,
   /* Performance & Optimization Options */

@@ -73,13 +73,8 @@ public class EmailService {
             }
         }
 
-        // 2. Chế độ Emulation / Sandbox (Console Log rõ ràng, an toàn cho Development & Testing)
-        log.info("====================== [EMAIL GATEWAY - SANDBOX EMULATION] ======================");
-        log.info("📨 Người nhận: {}", to);
-        log.info("📌 Tiêu đề: {}", subject);
-        log.info("🏷️ Nhà cung cấp: {} (Trạng thái: Đã gửi ngầm vào hộp thư giả lập)", provider);
-        log.info("==================================================================================");
-        return true;
+        log.warn("[EMAIL_GATEWAY_UNAVAILABLE] Chưa có dịch vụ email hoạt động; thư không được gửi tới {}", to);
+        return false;
     }
 
     /**

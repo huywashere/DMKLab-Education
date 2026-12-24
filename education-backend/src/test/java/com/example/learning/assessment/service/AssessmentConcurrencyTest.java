@@ -120,6 +120,22 @@ class AssessmentConcurrencyTest {
     }
 
     @Test
+    void completedLessonDoesNotAwardPointsAgain() {
+        when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+        when(progressRepository.findByUserIdAndLessonId(userId, lessonId)).thenReturn(Optional.of(
+                LearningProgress.builder().userId(userId).lessonId(lessonId).isCompleted(true).build()));
+        QuizSubmissionDto.QuizSubmissionRequest request = new QuizSubmissionDto.QuizSubmissionRequest(List.of(
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(0).getId(), "B"),
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(1).getId(), "A"),
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(2).getId(), "C")));
+
+        QuizSubmissionDto.QuizSubmissionResponse response = assessmentService.evaluateQuiz(userId, lessonId, request);
+        assertTrue(response.isPassed());
+        assertEquals(0, response.getEnergyPointsAwarded());
+        verify(userRepository, never()).addEnergyPoints(any(), anyInt());
+    }
+
+    @Test
     @DisplayName("Nộp bài đúng 2/3 (67%) chưa đạt ngưỡng 80% không được cộng năng lượng")
     void shouldFailQuizWhenBelowPassingThreshold() {
         when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);

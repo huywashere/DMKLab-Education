@@ -24,8 +24,8 @@ class CloudflareR2StorageServiceTest {
     }
 
     @Test
-    @DisplayName("Cấp Presigned URL Cloudflare R2 ở chế độ Emulation khi chưa cấu hình API Key")
-    void shouldGeneratePresignedUrl() {
+    @DisplayName("Không cấp URL tải lên giả khi chưa cấu hình Cloudflare R2")
+    void shouldNotGenerateFakePresignedUrl() {
         StorageDto.PresignedUploadResponse response = storageService.createPresignedUploadUrl(
                 "toan_lop_10_ham_so.mp4",
                 "video/mp4",
@@ -34,12 +34,11 @@ class CloudflareR2StorageServiceTest {
         );
 
         assertNotNull(response);
-        assertNotNull(response.getUploadUrl());
-        assertTrue(response.getUploadUrl().contains("education-media-test"));
+        assertNull(response.getUploadUrl());
         assertTrue(response.getStorageKey().startsWith("videos/k12/"));
         assertTrue(response.getStorageKey().endsWith("toan_lop_10_ham_so.mp4"));
-        assertTrue(response.getPublicCdnUrl().startsWith("https://media.dmklab.edu.vn/videos/k12/"));
-        assertTrue(response.getHlsStreamingUrl().endsWith("/master.m3u8"));
+        assertNull(response.getPublicCdnUrl());
+        assertNull(response.getHlsStreamingUrl());
         assertEquals(600, response.getExpiresInSeconds());
         assertFalse(response.isLiveConfigured());
     }

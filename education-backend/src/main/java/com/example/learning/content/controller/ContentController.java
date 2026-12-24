@@ -41,10 +41,19 @@ public class ContentController {
 
     @GetMapping("/lessons/{lessonId}/quiz")
     @Operation(summary = "Lấy câu hỏi quiz của bài giảng (Cache 2h)")
-    public ResponseEntity<ApiResponse<List<QuizQuestion>>> getQuizByLesson(@PathVariable UUID lessonId) {
+    public ResponseEntity<ApiResponse<List<PublicQuizQuestion>>> getQuizByLesson(@PathVariable UUID lessonId) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(15, TimeUnit.MINUTES).cachePublic())
-                .body(ApiResponse.success(contentService.getQuizByLesson(lessonId)));
+                .body(ApiResponse.success(contentService.getQuizByLesson(lessonId).stream()
+                        .map(PublicQuizQuestion::from).toList()));
+    }
+
+    public record PublicQuizQuestion(UUID id, String question, String optionA, String optionB,
+                                     String optionC, String optionD, int displayOrder) {
+        static PublicQuizQuestion from(QuizQuestion question) {
+            return new PublicQuizQuestion(question.getId(), question.getQuestion(), question.getOptionA(),
+                    question.getOptionB(), question.getOptionC(), question.getOptionD(), question.getDisplayOrder());
+        }
     }
 
     @GetMapping("/lessons/recent")

@@ -60,98 +60,31 @@ class OAuthAndNotificationTest {
     }
 
     @Test
-    @DisplayName("SSO 1-Click: Đăng nhập Google Workspace for Education tự động cấp tài khoản học sinh K-12")
+    @DisplayName("Google SSO chưa xác minh token phải từ chối")
     void testGoogleOAuthLogin() throws Exception {
-        UUID studentId = UUID.randomUUID();
-        User mockStudent = User.builder()
-                .id(studentId)
-                .username("an.nguyen")
-                .email("an.nguyen@thcs-chuvanan.edu.vn")
-                .fullName("Nguyễn Hoàng An")
-                .role(UserRole.STUDENT)
-                .energyPoints(1000)
-                .streakDays(1)
-                .active(true)
-                .build();
-
-        AuthDto.UserDto userDto = AuthDto.UserDto.builder()
-                .id(studentId.toString())
-                .username("an.nguyen")
-                .email("an.nguyen@thcs-chuvanan.edu.vn")
-                .fullName("Nguyễn Hoàng An")
-                .role("STUDENT")
-                .energyPoints(1000)
-                .streakDays(1)
-                .build();
-
-        when(userService.findAll()).thenReturn(Collections.emptyList());
-        when(userService.registerOrLoginOAuth(any(AuthDto.OAuthLoginRequest.class))).thenReturn(mockStudent);
-        when(userService.toDto(mockStudent)).thenReturn(userDto);
-        when(tokenProvider.generateToken(mockStudent)).thenReturn("mock.jwt.google.token");
-        when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
-
         AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()
                 .provider("GOOGLE")
-                .email("an.nguyen@thcs-chuvanan.edu.vn")
-                .fullName("Nguyễn Hoàng An")
-                .avatarUrl("https://lh3.googleusercontent.com/sample")
+                .email("admin@example.com")
                 .build();
-
         authMockMvc.perform(post("/api/v1/auth/oauth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").value("mock.jwt.google.token"))
-                .andExpect(jsonPath("$.data.user.email").value("an.nguyen@thcs-chuvanan.edu.vn"))
-                .andExpect(jsonPath("$.data.schoolDomain").value("thcs-chuvanan.edu.vn"))
-                .andExpect(jsonPath("$.data.newUser").value(true));
+                .andExpect(status().isServiceUnavailable());
+        verifyNoInteractions(userService);
     }
 
     @Test
-    @DisplayName("SSO 1-Click: Đăng nhập Microsoft 365 Education")
+    @DisplayName("Microsoft SSO chưa xác minh token phải từ chối")
     void testMicrosoftOAuthLogin() throws Exception {
-        UUID teacherId = UUID.randomUUID();
-        User mockTeacher = User.builder()
-                .id(teacherId)
-                .username("phuong.mai")
-                .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
-                .role(UserRole.TEACHER)
-                .energyPoints(1000)
-                .streakDays(1)
-                .active(true)
-                .build();
-
-        AuthDto.UserDto teacherDto = AuthDto.UserDto.builder()
-                .id(teacherId.toString())
-                .username("phuong.mai")
-                .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
-                .role("TEACHER")
-                .energyPoints(1000)
-                .streakDays(1)
-                .build();
-
-        when(userService.findAll()).thenReturn(Collections.emptyList());
-        when(userService.registerOrLoginOAuth(any(AuthDto.OAuthLoginRequest.class))).thenReturn(mockTeacher);
-        when(userService.toDto(mockTeacher)).thenReturn(teacherDto);
-        when(tokenProvider.generateToken(mockTeacher)).thenReturn("mock.jwt.microsoft.token");
-        when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
-
         AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()
                 .provider("MICROSOFT")
-                .email("phuong.mai@thcs-thucnghiem.edu.vn")
-                .fullName("Cô Mai Phương")
+                .email("admin@example.com")
                 .build();
-
         authMockMvc.perform(post("/api/v1/auth/oauth/microsoft")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.accessToken").value("mock.jwt.microsoft.token"))
-                .andExpect(jsonPath("$.data.user.role").value("TEACHER"));
+                .andExpect(status().isServiceUnavailable());
+        verifyNoInteractions(userService);
     }
 
     @Test

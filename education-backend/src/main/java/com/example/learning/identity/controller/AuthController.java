@@ -13,6 +13,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.example.learning.platform.security.JwtBlacklistService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -67,53 +69,21 @@ public class AuthController {
     @Operation(summary = "Đăng nhập 1-Click bằng Google Workspace for Education (Email trường K-12)")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithGoogle(
             @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
-        req.setProvider("GOOGLE");
-        return handleOAuthLogin(req, "Google Workspace for Education");
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google SSO chưa được cấu hình xác minh danh tính.");
     }
 
     @PostMapping("/oauth/microsoft")
     @Operation(summary = "Đăng nhập 1-Click bằng Microsoft 365 Education")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithMicrosoft(
             @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
-        req.setProvider("MICROSOFT");
-        return handleOAuthLogin(req, "Microsoft 365 Education");
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Microsoft SSO chưa được cấu hình xác minh danh tính.");
     }
 
     @PostMapping("/oauth/callback")
     @Operation(summary = "Xử lý đăng nhập SSO đa nền tảng cho trường học K-12")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithOAuth(
             @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
-        String provider = (req.getProvider() != null) ? req.getProvider() : "SSO";
-        return handleOAuthLogin(req, provider);
-    }
-
-    private ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> handleOAuthLogin(
-            AuthDto.OAuthLoginRequest req, String providerTitle) {
-        String email = req.getEmail().toLowerCase().trim();
-        boolean isNew = !userService.findAll().stream().anyMatch(u -> u.getEmail().equalsIgnoreCase(email));
-
-        User user = userService.registerOrLoginOAuth(req);
-        String token = tokenProvider.generateToken(user);
-        String refreshToken = tokenProvider.generateRefreshToken(user);
-
-        String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : "";
-
-        AuthDto.OAuthAuthResponse response = AuthDto.OAuthAuthResponse.builder()
-                .accessToken(token)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .expiresIn(tokenProvider.getExpirationMs())
-                .user(userService.toDto(user))
-                .isNewUser(isNew)
-                .provider(req.getProvider())
-                .schoolDomain(domain)
-                .build();
-
-        String msg = isNew
-                ? "Chào mừng bạn! Tài khoản trường học (" + domain + ") đã được kích hoạt thành công qua " + providerTitle + "."
-                : "Đăng nhập thành công qua " + providerTitle + "!";
-
-        return ResponseEntity.ok(ApiResponse.success(msg, response));
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SSO chưa được cấu hình xác minh danh tính.");
     }
 
     @GetMapping("/me")
@@ -154,12 +124,19 @@ public class AuthController {
     @Operation(summary = "Làm mới Access Token ngầm (Silent Refresh Token với Token Rotation)")
     public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> refreshToken(@Valid @RequestBody AuthDto.RefreshTokenRequest req) {
         String token = req.getRefreshToken();
-        if (!tokenProvider.validateToken(token)) {
+        if (!tokenProvider.validateToken(token) || !tokenProvider.isRefreshToken(token)) {
             throw new RuntimeException("Refresh token không hợp lệ hoặc đã hết hạn!");
         }
 
         UUID userId = tokenProvider.getUserIdFromToken(token);
+        if (jwtBlacklistService.isTokenRevoked(token, userId, tokenProvider.getIssuedAtEpochSeconds(token))) {
+            throw new RuntimeException("Phiên đăng nhập đã được thu hồi.");
+        }
         User user = userService.findById(userId);
+        if (!user.isActive()) {
+            throw new RuntimeException("Tài khoản đã bị vô hiệu hóa.");
+        }
+        jwtBlacklistService.blacklistToken(token, tokenProvider.getExpirationEpochSeconds(token));
         String newAccessToken = tokenProvider.generateToken(user);
         String newRefreshToken = tokenProvider.generateRefreshToken(user);
 
@@ -176,15 +153,10 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     @Operation(summary = "Yêu cầu cấp mã OTP đặt lại mật khẩu qua email")
-    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> forgotPassword(
+    public ResponseEntity<ApiResponse<String>> forgotPassword(
             @Valid @RequestBody AuthDto.ForgotPasswordRequest req) {
-        String otp = userService.generatePasswordResetOtp(req.getEmail());
-        java.util.Map<String, String> data = java.util.Map.of(
-                "email", req.getEmail(),
-                "otp", otp,
-                "message", "Mã xác thực OTP đã được gửi tới email của bạn (Hiệu lực 15 phút)."
-        );
-        return ResponseEntity.ok(ApiResponse.success(data));
+        userService.generatePasswordResetOtp(req.getEmail());
+        return ResponseEntity.ok(ApiResponse.success("Nếu email tồn tại và dịch vụ gửi thư sẵn sàng, mã xác thực sẽ được gửi tới hộp thư của bạn."));
     }
 
     @PostMapping("/reset-password")

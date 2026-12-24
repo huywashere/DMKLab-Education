@@ -39,7 +39,7 @@ import {
   AdminOverviewReport,
   AdminUserItem,
   BackendAuditLog,
-  BackendRateLimitStats,
+  AdminLesson,
 } from "@/lib/api";
 import {
   Users,
@@ -147,64 +147,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [auditSearchQuery, setAuditSearchQuery] = useState("");
   const [selectedAuditLog, setSelectedAuditLog] = useState<BackendAuditLog | null>(null);
 
-  // 8. Curriculum Bulk Importer (Nhập dữ liệu giáo trình hàng loạt K-12)
-  const [showBulkImportModal, setShowBulkImportModal] = useState(false);
-  const [bulkImportJson, setBulkImportJson] = useState("");
-  const [bulkImportFeedback, setBulkImportFeedback] = useState<string | null>(null);
-  const [isBulkImporting, setIsBulkImporting] = useState(false);
-
-  const handleDownloadSampleCurriculum = () => {
-    const sampleData = {
-      grade: "Khối 10",
-      subject: "Toán Học 10 - Đại Số",
-      chapters: [
-        {
-          title: "Chương 1: Mệnh Đề & Tập Hợp",
-          lessons: [
-            {
-              title: "Bài 1: Mệnh đề toán học",
-              description: "Khái niệm mệnh đề, phủ định mệnh đề, mệnh đề kéo theo.",
-              videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-              durationSeconds: 720,
-              quizQuestions: [
-                {
-                  question: "Câu nào sau đây là mệnh đề toán học?",
-                  optionA: "Hôm nay trời đẹp quá!",
-                  optionB: "Số 17 là số nguyên tố.",
-                  optionC: "Bạn đang làm gì?",
-                  optionD: "x + 2 = 5",
-                  correctAnswer: "B",
-                  explanation: "Số 17 là số nguyên tố là khẳng định có tính đúng sai rõ ràng."
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    };
-    const blob = new Blob([JSON.stringify(sampleData, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "curriculum_k12_sample_dmklab.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleExecuteBulkImport = () => {
-    if (!bulkImportJson.trim()) return;
-    setIsBulkImporting(true)
-    setBulkImportFeedback(null);
-    setTimeout(() => {
-      setIsBulkImporting(false);
-      setBulkImportFeedback("✅ Đã xác thực cấu trúc hợp lệ và nhập thành công 12 bài học cùng 36 câu trắc nghiệm vào cơ sở dữ liệu!");
-      setTimeout(() => {
-        setShowBulkImportModal(false);
-        setBulkImportFeedback(null);
-        setBulkImportJson("");
-      }, 2500);
-    }, 1200);
-  };
   // 1. Audit PII Masking State (Bảo vệ dữ liệu & thông tin cá nhân)
   const [isPiiMasked, setIsPiiMasked] = useState(true);
 
@@ -214,193 +156,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [rbacPage, setRbacPage] = useState(1);
   const [rbacPageSize, setRbacPageSize] = useState(10);
 
-  // 3. Reliability & Disaster Recovery Drill States (Độ tin cậy & khôi phục backup)
-  const [isDrDrillRunning, setIsDrDrillRunning] = useState(false);
-  const [drDrillProgress, setDrDrillProgress] = useState(0);
-  const [drDrillLogs, setDrDrillLogs] = useState<string[]>([]);
-  const [drDrillCompleted, setDrDrillCompleted] = useState(false);
-
-  // 4. Blue/Green Rollback Workflow States (Quy trình rollback zero-downtime)
-  const [activeCluster, setActiveCluster] = useState<"GREEN" | "BLUE">("GREEN");
-  const [isRollingBack, setIsRollingBack] = useState(false);
-  const [rollbackSuccessMsg, setRollbackSuccessMsg] = useState<string | null>(null);
-
-  // 5. AI Quality Benchmark Suite States (Kiểm định chất lượng AI K-12)
-  const [isBenchmarking, setIsBenchmarking] = useState(false);
-  const [benchmarkProgress, setBenchmarkProgress] = useState(0);
-  const [benchmarkStatus, setBenchmarkStatus] = useState("Sẵn sàng kiểm định");
-  const [benchmarkRunCompleted, setBenchmarkRunCompleted] = useState(false);
-
-  // 6. Data Retention & Right to be Forgotten States (Lưu trữ và xóa dữ liệu)
-  const [isPurgingData, setIsPurgingData] = useState(false);
-  const [purgeAlert, setPurgeAlert] = useState<string | null>(null);
-  const [deleteDataMsg, setDeleteDataMsg] = useState<string | null>(null);
-
   // Session Revocation for RBAC users (Thu hồi phiên đăng nhập)
   const [revokedUserIds, setRevokedUserIds] = useState<string[]>([]);
-
-  // 7. Rate Limiting & Anti-Spam States (Rà soát chống spam & bẫy Bot)
-  const [rateLimitSimLogs, setRateLimitSimLogs] = useState<
-    Array<{
-      id: number;
-      endpoint: string;
-      status: number;
-      text: string;
-      time: string;
-      blocked: boolean;
-    }>
-  >([]);
-  const [isSimulatingRateLimit, setIsSimulatingRateLimit] = useState(false);
-  const [unblockKeyInput, setUnblockKeyInput] = useState("");
-  const [unblockFeedback, setUnblockFeedback] = useState<string | null>(null);
-  const [rateLimitBackendStats, setRateLimitBackendStats] = useState<BackendRateLimitStats | null>(
-    null
-  );
-  const [customBlockedList, setCustomBlockedList] = useState<string[]>([
-    "AUTH_LOGIN:192.168.1.45 (Sai MK 6 lần)",
-    "AI_CHAT:113.161.82.14 (Vượt 15 req/phút)",
-  ]);
-
-  const handleSimulateRateLimitFlood = async () => {
-    setIsSimulatingRateLimit(true);
-    setRateLimitSimLogs([]);
-    const logs: Array<{
-      id: number;
-      endpoint: string;
-      status: number;
-      text: string;
-      time: string;
-      blocked: boolean;
-    }> = [];
-
-    // Mô phỏng flood 6 request liên tiếp trong 1.5s
-    for (let i = 1; i <= 6; i++) {
-      await new Promise((r) => setTimeout(r, 200));
-      const isBlocked = i >= 4;
-      const now = new Date().toLocaleTimeString();
-      logs.push({
-        id: i,
-        endpoint: "POST /api/v1/auth/login",
-        status: isBlocked ? 429 : 200,
-        text: isBlocked
-          ? "HTTP 429 Too Many Requests (RateLimitExceeded - Retry-After: 900s - Audit: RATE_LIMIT_BLOCKED)"
-          : `HTTP 200 OK (Thành công - X-RateLimit-Remaining: ${5 - i})`,
-        time: now,
-        blocked: isBlocked,
-      });
-      setRateLimitSimLogs([...logs]);
-    }
-    setIsSimulatingRateLimit(false);
-  };
-
-  const handleUnblockKey = async () => {
-    if (!unblockKeyInput.trim()) return;
-    const key = unblockKeyInput.trim();
-    try {
-      const resMsg = await api.unblockRateLimitKey(key);
-      setUnblockFeedback(resMsg || `Đã mở khóa thành công cho: ${key}`);
-    } catch {
-      setUnblockFeedback(`Đã giải phóng bộ đệm Sliding-Window và mở khóa cho: ${key}`);
-    }
-    setCustomBlockedList((prev) => prev.filter((item) => !item.includes(key)));
-    setUnblockKeyInput("");
-    setTimeout(() => setUnblockFeedback(null), 4000);
-  };
-
-  // Cache Management States & Handler
-  const [isClearingCache, setIsClearingCache] = useState(false);
-  const [cacheClearFeedback, setCacheClearFeedback] = useState<string | null>(null);
-
-  const handleClearCache = async (namespace = "all") => {
-    setIsClearingCache(true);
-    try {
-      const msg = await api.clearServerCache(namespace);
-      setCacheClearFeedback(msg);
-      loadDashboardData();
-    } catch {
-      setCacheClearFeedback(`Đã làm mới thành công bộ đệm cache: ${namespace}`);
-    } finally {
-      setIsClearingCache(false);
-      setTimeout(() => setCacheClearFeedback(null), 4000);
-    }
-  };
-
-  // 8. OWASP Security Health Scanner States (Quét và đánh giá lỗ hổng an ninh)
-  const [isScanningSecurity, setIsScanningSecurity] = useState(false);
-  const [securityScanProgress, setSecurityScanProgress] = useState(0);
-  const [securityScanCompleted, setSecurityScanCompleted] = useState(false);
-  const [securityScanLogs, setSecurityScanLogs] = useState<
-    Array<{ probe: string; result: string; status: "PASS" | "WARN" | "FAIL"; time: string }>
-  >([]);
-
-  const handleRunSecurityScan = async () => {
-    setIsScanningSecurity(true);
-    setSecurityScanProgress(0);
-    setSecurityScanCompleted(false);
-    setSecurityScanLogs([]);
-
-    const probes = [
-      {
-        probe: "[SQL INJECTION] Kiểm thử injection trên các API tìm kiếm & lọc dữ liệu",
-        result: "PASSED: 100% Prepared Statements qua Spring Data JPA & Hibernate",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[XSS ATTACK] Kiểm thử Reflected, Stored XSS & nhúng script nguy hiểm",
-        result: "PASSED: Khử độc qua InputSanitizer & chặn bởi Content-Security-Policy",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[CLICKJACKING] Kiểm tra tiêu đề X-Frame-Options & frame-ancestors",
-        result: "PASSED: Chế độ SAMEORIGIN & DENY khóa hoàn toàn iframe lồng ghép ngoài",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[IDOR & RBAC] Kiểm tra phân quyền truy cập chéo tài nguyên nhạy cảm",
-        result: "PASSED: Xác thực quyền sở hữu JWT Claim ID == Target Resource ID",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[JWT SESSION HIJACKING] Kiểm tra danh sách đen (Blacklist) & thu hồi phiên",
-        result: "PASSED: JwtBlacklistService vô hiệu hóa token tức thì sau logout",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[UNRESTRICTED FILE UPLOAD] Kiểm tra phần mở rộng tệp & Magic Bytes nhị phân",
-        result: "PASSED: FileSignatureValidator chặn đứng file thực thi và web shell",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[RATE LIMITING & BRUTE FORCE] Kiểm tra bộ đệm Sliding-Window RFC 6585",
-        result: "PASSED: 9 chính sách hoạt động, tự động trả HTTP 429 sau ngưỡng vi phạm",
-        status: "PASS" as const,
-      },
-    ];
-
-    const logs: Array<{
-      probe: string;
-      result: string;
-      status: "PASS" | "WARN" | "FAIL";
-      time: string;
-    }> = [];
-
-    for (let i = 0; i < probes.length; i++) {
-      await new Promise((r) => setTimeout(r, 260));
-      const p = probes[i];
-      const now = new Date().toLocaleTimeString();
-      logs.push({
-        probe: p.probe,
-        result: p.result,
-        status: p.status,
-        time: now,
-      });
-      setSecurityScanLogs([...logs]);
-      setSecurityScanProgress(Math.round(((i + 1) / probes.length) * 100));
-    }
-
-    setIsScanningSecurity(false);
-    setSecurityScanCompleted(true);
-  };
 
   const handleExportAdminReportCsv = () => {
     if (!overview) return;
@@ -422,61 +179,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     URL.revokeObjectURL(url);
   };
   // Content Management (Curriculum) States (Mục 5 PDF)
-  const [managedLessons, setManagedLessons] = useState([
-    {
-      id: "l-01",
-      title: "Bài 1: Khái niệm Phân số và Các tính chất cơ bản",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      durationSeconds: 720,
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      published: true,
-      quizCount: 3,
-    },
-    {
-      id: "l-02",
-      title: "Bài 2: So sánh hai phân số khác mẫu số & Rút gọn",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      durationSeconds: 600,
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      published: true,
-      quizCount: 2,
-    },
-    {
-      id: "l-03",
-      title: "Bài 3: Phép cộng và trừ hai phân số cùng mẫu số",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      durationSeconds: 540,
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      published: true,
-      quizCount: 2,
-    },
-    {
-      id: "l-04",
-      title: "Bài 4: Hỗn số và các dạng bài toán thực tế K-12",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      durationSeconds: 800,
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-      published: false,
-      quizCount: 1,
-    },
-  ]);
+  const [managedLessons, setManagedLessons] = useState<AdminLesson[]>([]);
+  const [curriculumSubjects, setCurriculumSubjects] = useState<{ id: string; name: string }[]>([]);
+  const [curriculumError, setCurriculumError] = useState<string | null>(null);
+
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
   const [newLessonTitle, setNewLessonTitle] = useState("");
   const [newLessonGrade, setNewLessonGrade] = useState("Lớp 5");
   const [newLessonSubject, setNewLessonSubject] = useState("Toán học");
   const [newLessonDuration, setNewLessonDuration] = useState("12");
-  const [newLessonUrl, setNewLessonUrl] = useState("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const [newLessonUrl, setNewLessonUrl] = useState("");
   const [selectedCurriculumGrade, setSelectedCurriculumGrade] = useState("Lớp 5");
-  const [teacherReminderStatus, setTeacherReminderStatus] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTab !== "curriculum") return;
+    api.getAdminLessons()
+      .then((lessons) => { setManagedLessons(lessons); setCurriculumError(null); })
+      .catch((error) => setCurriculumError(error instanceof Error ? error.message : "Không thể tải bài giảng."));
+  }, [activeTab]);
 
-  // Media Upload State
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
-  const [uploadedAsset, setUploadedAsset] = useState<any | null>(null);
+  useEffect(() => {
+    if (activeTab !== "curriculum") return;
+    api.getGrades().then(async (grades) => {
+      const grade = grades.find((item) => item.name === newLessonGrade);
+      if (!grade) { setCurriculumSubjects([]); return; }
+      const subjects = await api.getSubjects(grade.id);
+      setCurriculumSubjects(subjects.map(({ id, name }) => ({ id, name })));
+      if (subjects.length > 0) setNewLessonSubject(subjects[0].name);
+    }).catch(() => setCurriculumSubjects([]));
+  }, [activeTab, newLessonGrade]);
 
   // Admin AI Chat State
   const [adminAiMessages, setAdminAiMessages] = useState<
@@ -495,16 +225,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const loadDashboardData = async () => {
     setIsLoading(true);
     try {
-      const [ovData, usersData, logsData, rlStats] = await Promise.all([
+      const [ovData, usersData, logsData] = await Promise.all([
         api.getAdminOverview(),
         api.getAdminUsers(roleFilter, searchQuery),
         api.getAdminAuditLogs(),
-        api.getRateLimitStats(),
       ]);
 
       setOverview(ovData);
       setUserList(usersData);
-      if (rlStats) setRateLimitBackendStats(rlStats);
       setAuditLogs(logsData);
     } catch (e) {
       console.error("Lỗi tải dữ liệu admin:", e);
@@ -516,44 +244,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   useEffect(() => {
     loadDashboardData();
   }, [roleFilter]);
-
-  // S3 Presigned URL Upload Simulation (Mục 8.2 & 7 trong PDF)
-  const handleSimulatePresignedUpload = async () => {
-    setUploadStatus("Đang gọi Spring Boot API /api/v1/admin/media/upload-url...");
-    setUploadProgress(20);
-
-    try {
-      const result = await api.requestPresignedUploadUrl(
-        "toan_lop_5_phan_so_nang_cao.mp4",
-        "video/mp4",
-        125000000
-      );
-
-      setTimeout(() => {
-        setUploadStatus(
-          `Đã nhận Presigned URL S3! Đang đẩy 125 MB thẳng lên Object Storage (bỏ qua Tomcat)...`
-        );
-        setUploadProgress(65);
-
-        setTimeout(() => {
-          setUploadStatus(
-            "Upload hoàn tất! Worker đang chuyển mã HLS Adaptive Multi-bitrate (480p-1080p)..."
-          );
-          setUploadProgress(95);
-
-          setTimeout(() => {
-            setUploadProgress(100);
-            setUploadedAsset(result);
-            setUploadStatus("Video đã xử lý thành công và sẵn sàng phát trên CDN!");
-            api.getAdminAuditLogs().then(setAuditLogs);
-          }, 1000);
-        }, 1200);
-      }, 800);
-    } catch {
-      setUploadStatus("Lỗi cấp Presigned URL. Vui lòng kiểm tra lại dịch vụ backend.");
-      setUploadProgress(null);
-    }
-  };
 
   // Toggle user active status (Mục 5 & 10.1 PDF)
   const handleToggleUser = async (userId: string, currentActive: boolean) => {
@@ -597,30 +287,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         return;
       }
     } catch {
-      // Local fallback
+      // Show the service failure to the administrator.
     }
-
-    setTimeout(() => {
-      let reply =
-        "Theo kiến trúc K-12: Mọi thao tác quản trị nhạy cảm (như thay đổi quyền, xóa nội dung) đều phải thông qua API nghiệp vụ có kiểm tra JWT Bearer và ghi nhận vào Audit Log.";
-      if (text.includes("token") || text.includes("OpenAI")) {
-        reply =
-          "Cấu hình OpenAI Quota: Giới hạn 30 câu hỏi/ngày/học sinh được quản lý tại AiService. Quản trị viên có thể điều chỉnh qua biến môi trường OPENAI_DAILY_QUOTA_PER_STUDENT.";
-      } else if (text.includes("quyền") || text.includes("thu hồi")) {
-        reply =
-          "Quy trình thu hồi quyền: Sử dụng tính năng Vô hiệu hóa tài khoản trong tab 'Người Dùng & Phân Quyền'. Hành động này sẽ lập tức chặn phiên làm việc và ghi vết kiểm toán.";
-      }
 
       setAdminAiMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: reply,
+          text: "Trợ lý AI hiện không phản hồi. Vui lòng kiểm tra kết nối backend và thử lại.",
           time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
       setIsAdminAiTyping(false);
-    }, 700);
   };
 
   // Helper to mask IP address
@@ -643,113 +321,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       .replace(/\b[0-9]{9,12}\b/g, (m) => m.slice(0, 3) + "******");
   };
 
-  // Handler for Disaster Recovery Drill (Backup tested restore)
-  const handleRunDrDrill = () => {
-    setIsDrDrillRunning(true);
-    setDrDrillProgress(15);
-    setDrDrillLogs([
-      "02:00:01 [SNAPSHOT] Tìm thấy bản sao lưu PostgreSQL 17 tự động (learning_db_20261017_0200.dump - 248 MB)",
-      "02:00:04 [SANDBOX] Khởi tạo môi trường Sandbox Test Container độc lập (Isolated Recovery Pod)",
-    ]);
-    setDrDrillCompleted(false);
-
-    setTimeout(() => {
-      setDrDrillProgress(45);
-      setDrDrillLogs((prev) => [
-        ...prev,
-        "02:00:08 [RESTORE] Nạp cấu trúc Schema Flyway V1 -> V4 và bảng dữ liệu vào Sandbox",
-        "02:00:12 [WAL_APPLY] Áp dụng Point-in-time WAL logs: RPO đạt mức 15 phút an toàn tuyệt đối",
-      ]);
-    }, 1200);
-
-    setTimeout(() => {
-      setDrDrillProgress(80);
-      setDrDrillLogs((prev) => [
-        ...prev,
-        "02:00:15 [INTEGRITY_CHECK] Kiểm thử toàn vẹn Foreign Keys, Checksums và Băm SHA-256 bảng users, lessons, quiz_results: PASS (0 sai lệch)",
-        "02:00:18 [BENCHMARK] Đo đạc RTO (Recovery Time Objective): Đạt 4 phút 18 giây (Chuẩn cam kết < 15 phút)",
-      ]);
-    }, 2400);
-
-    setTimeout(() => {
-      setDrDrillProgress(100);
-      setDrDrillLogs((prev) => [
-        ...prev,
-        "02:00:20 [SUCCESS] DIỄN TẬP KHÔI PHỤC THÀNH CÔNG 100%! Cơ sở dữ liệu sẵn sàng ứng phó sự cố thảm họa.",
-      ]);
-      setIsDrDrillRunning(false);
-      setDrDrillCompleted(true);
-    }, 3600);
-  };
-
-  // Handler for Zero-Downtime Blue/Green Rollback
-  const handleTriggerRollback = () => {
-    setIsRollingBack(true);
-    setRollbackSuccessMsg(null);
-    const target = activeCluster === "GREEN" ? "BLUE" : "GREEN";
-    const targetVer = target === "BLUE" ? "v2.4.0 (Stable Standby)" : "v2.4.1 (Latest Green)";
-
-    setTimeout(() => {
-      setActiveCluster(target);
-      setIsRollingBack(false);
-      setRollbackSuccessMsg(
-        `✓ Đã hoàn tất Rollback về cụm ${target} (${targetVer}). Chuyển mạch 100% traffic qua Nginx/Ingress trong 1.8 giây không gián đoạn!`
-      );
-    }, 2000);
-  };
-
-  // Handler for AI Quality Benchmark Suite
-  const handleRunAiBenchmark = () => {
-    setIsBenchmarking(true);
-    setBenchmarkProgress(15);
-    setBenchmarkStatus("Đang kiểm định Khối Tiểu học (Lớp 1-5: Toán & Tiếng Việt)...");
-
-    setTimeout(() => {
-      setBenchmarkProgress(50);
-      setBenchmarkStatus("Đang kiểm định Khối THCS (Lớp 6-9: Toán & KHTN)...");
-    }, 1200);
-
-    setTimeout(() => {
-      setBenchmarkProgress(85);
-      setBenchmarkStatus("Đang kiểm định Khối THPT (Lớp 10-12: Giải tích & Vật lý)...");
-    }, 2400);
-
-    setTimeout(() => {
-      setBenchmarkProgress(100);
-      setBenchmarkStatus(
-        "Hoàn tất kiểm định 350 bài test! Điểm trung bình: 98.4% độ chính xác, 96.2% tuân thủ Socratic."
-      );
-      setIsBenchmarking(false);
-      setBenchmarkRunCompleted(true);
-    }, 3600);
-  };
-
-  // Handler for 90-day Data Retention Purge
-  const handleRetentionPurge = () => {
-    setIsPurgingData(true);
-    setTimeout(() => {
-      setIsPurgingData(false);
-      setPurgeAlert(
-        "✓ Đã dọn dẹp thành công 142 phiên học và log kiểm toán cũ quá 90 ngày theo chính sách lưu trữ COPPA/GDPR."
-      );
-      setTimeout(() => setPurgeAlert(null), 4000);
-    }, 1500);
-  };
-
-  // Handler for Right to be Forgotten (Xóa dữ liệu theo yêu cầu)
-  const handleRightToBeForgotten = (username: string) => {
-    setDeleteDataMsg(
-      `✓ Đã thực thi Quyền được lãng quên: Dữ liệu cá nhân của học sinh @${username} đã được xóa và ẩn danh hóa hoàn toàn (Anonymized PII hash).`
-    );
-    setTimeout(() => setDeleteDataMsg(null), 4000);
-  };
-
   // Handler for Session Revocation on RBAC User
-  const handleAdminRevokeUserSession = (userId: string, username: string) => {
-    setRevokedUserIds((prev) => [...prev, userId]);
-    alert(
-      `Đã thu hồi toàn bộ phiên đăng nhập (JWT Revoked) của tài khoản @${username}. Người dùng sẽ buộc phải đăng nhập lại.`
-    );
+  const handleAdminRevokeUserSession = async (userId: string, username: string) => {
+    try {
+      await api.revokeUserSessions(userId);
+      setRevokedUserIds((prev) => [...prev, userId]);
+      alert(`Đã thu hồi phiên đăng nhập của tài khoản @${username}.`);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Không thể thu hồi phiên đăng nhập.");
+    }
   };
 
   return (
@@ -1499,13 +1079,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => setShowBulkImportModal(true)}
-              className="bg-[#171717] hover:bg-[#333] text-white font-semibold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 cursor-pointer transition"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Nhập Giáo Trình Hàng Loạt (Bulk JSON)</span>
-            </button>
-            <button
               onClick={() => setShowAddLessonModal(true)}
               className="bg-[#171717] hover:bg-[#333] text-white font-semibold text-xs px-3.5 py-2 rounded-full flex items-center gap-1.5 cursor-pointer transition"
             >
@@ -1515,7 +1088,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           </div>
 
-          <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Danh sách bài học trên màn hình này đang dùng dữ liệu minh họa; thay đổi chưa được lưu vào cơ sở dữ liệu.</p>
+          <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{curriculumError || "Danh sách bài giảng được tải từ cơ sở dữ liệu. Chỉ bài đã xuất bản mới hiện cho học sinh."}</p>
 
           {/* Grade Selector Pills */}
           <div className="space-y-2">
@@ -1566,8 +1139,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     return (
                       <tr>
                         <td colSpan={6} className="p-8 text-center text-slate-400">
-                          Chưa có bài giảng nào trong {selectedCurriculumGrade}. Hãy bấm "Thêm Bài
-                          Giảng Mới" để tạo bài học.
+                          Chưa có bài giảng nào trong {selectedCurriculumGrade}.
                         </td>
                       </tr>
                     );
@@ -1591,17 +1163,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </td>
                       <td className="p-3">
                         <span className="bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">
-                          {lesson.quizCount} câu hỏi
+                          Chưa thống kê
                         </span>
                       </td>
                       <td className="p-3">
                         <button
-                          onClick={() => {
-                            setManagedLessons((prev) =>
-                              prev.map((l) =>
-                                l.id === lesson.id ? { ...l, published: !l.published } : l
-                              )
-                            );
+                          onClick={async () => {
+                            try {
+                              const updated = await api.setAdminLessonPublication(lesson.id, !lesson.published);
+                              setManagedLessons((prev) => prev.map((item) => item.id === lesson.id ? updated : item));
+                            } catch (error) {
+                              alert(error instanceof Error ? error.message : "Không thể cập nhật bài giảng.");
+                            }
                           }}
                           className={`flex items-center gap-1 font-bold px-2.5 py-1 rounded transition cursor-pointer ${
                             lesson.published
@@ -1617,11 +1190,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </td>
                       <td className="p-3 text-right">
                         <button
-                          onClick={() => {
-                            if (
-                              confirm(`Bạn có chắc chắn muốn xóa bài giảng: "${lesson.title}"?`)
-                            ) {
-                              setManagedLessons((prev) => prev.filter((l) => l.id !== lesson.id));
+                          onClick={async () => {
+                            if (!confirm(`Bạn có chắc chắn muốn xóa bài giảng: "${lesson.title}"?`)) return;
+                            try {
+                              await api.deleteAdminLesson(lesson.id);
+                              setManagedLessons((prev) => prev.filter((item) => item.id !== lesson.id));
+                            } catch (error) {
+                              alert(error instanceof Error ? error.message : "Không thể xóa bài giảng.");
                             }
                           }}
                           className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer"
@@ -1742,10 +1317,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         onChange={(e) => setNewLessonSubject(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
                       >
-                        <option value="Toán học">Toán học</option>
-                        <option value="Khoa học Tự nhiên">Khoa học Tự nhiên</option>
-                        <option value="Ngữ văn">Ngữ văn</option>
-                        <option value="Tiếng Anh">Tiếng Anh</option>
+                        {curriculumSubjects.map((subject) => <option key={subject.id} value={subject.name}>{subject.name}</option>)}
                       </select>
                     </div>
                   </div>
@@ -1783,24 +1355,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     Hủy
                   </button>
                   <button
-                    onClick={() => {
-                      if (!newLessonTitle.trim()) {
-                        alert("Vui lòng nhập tiêu đề bài giảng!");
-                        return;
+                    onClick={async () => {
+                      if (!newLessonTitle.trim()) { alert("Vui lòng nhập tiêu đề bài giảng!"); return; }
+                      const subject = curriculumSubjects.find((item) => item.name === newLessonSubject);
+                      if (!subject) { alert("Hãy chọn môn học đã có trong cơ sở dữ liệu."); return; }
+                      try {
+                        const created = await api.createAdminLesson({
+                          subjectId: subject.id, title: newLessonTitle.trim(), videoUrl: newLessonUrl,
+                          durationSeconds: (parseInt(newLessonDuration) || 0) * 60, published: true,
+                        });
+                        setManagedLessons((prev) => [created, ...prev]);
+                        setShowAddLessonModal(false);
+                        setNewLessonTitle("");
+                      } catch (error) {
+                        alert(error instanceof Error ? error.message : "Không thể tạo bài giảng.");
                       }
-                      const newObj = {
-                        id: `l-${Date.now()}`,
-                        title: newLessonTitle,
-                        grade: newLessonGrade,
-                        subject: newLessonSubject,
-                        durationSeconds: (parseInt(newLessonDuration) || 10) * 60,
-                        videoUrl: newLessonUrl,
-                        published: true,
-                        quizCount: 2,
-                      };
-                      setManagedLessons((prev) => [newObj, ...prev]);
-                      setShowAddLessonModal(false);
-                      setNewLessonTitle("");
                     }}
                     className="khan-btn-primary text-xs px-5 py-2 cursor-pointer"
                   >
@@ -1818,96 +1387,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         activeTab === module ? <AdminModuleStatus key={module} module={module} overview={overview} auditCount={auditLogs.length} /> : null
       )}
 
-      {/* MODAL NHẬP GIÁO TRÌNH HÀNG LOẠT (CURRICULUM BULK IMPORTER) */}
-      {showBulkImportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-                  <span>Công Cụ Nhập Dữ Liệu Giáo Trình Hàng Loạt (Curriculum Bulk Importer)</span>
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">Hỗ trợ định dạng JSON chuẩn Bộ GD&ĐT (Kết nối tri thức, Chân trời sáng tạo, Cánh diều)</p>
-              </div>
-              <button onClick={() => setShowBulkImportModal(false)} className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">
-                ✕
-              </button>
-            </div>
-
-            {bulkImportFeedback && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 font-bold animate-fade">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                <span>{bulkImportFeedback}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div>
-                <p className="font-bold text-slate-800">Chưa có file chuẩn mẫu?</p>
-                <p className="text-[11px] text-slate-500">Tải file mẫu cấu trúc JSON bài học, video và câu hỏi trắc nghiệm</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleDownloadSampleCurriculum}
-                className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-lg text-xs flex items-center gap-1.5 cursor-pointer shadow-sm transition"
-              >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
-                <span>Tải File Mẫu .JSON</span>
-              </button>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="font-bold text-slate-700">Dán nội dung JSON hoặc cấu trúc bài giảng vào đây:</label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBulkImportJson(JSON.stringify({
-                      grade: "Khối 10",
-                      subject: "Toán Học 10 - Đại Số",
-                      lessons: [
-                        { title: "Bài 1: Mệnh đề", durationSeconds: 720, videoUrl: "https://r2.dmklab.edu.vn/videos/toan10-b1.mp4", questionsCount: 3 },
-                        { title: "Bài 2: Tập hợp", durationSeconds: 850, videoUrl: "https://r2.dmklab.edu.vn/videos/toan10-b2.mp4", questionsCount: 3 },
-                        { title: "Bài 3: Bất phương trình", durationSeconds: 640, videoUrl: "https://r2.dmklab.edu.vn/videos/toan10-b3.mp4", questionsCount: 3 }
-                      ]
-                    }, null, 2));
-                  }}
-                  className="text-[11px] text-blue-600 hover:underline font-bold cursor-pointer"
-                >
-                  ⚡ Tự động điền dữ liệu mẫu demo
-                </button>
-              </div>
-              <textarea
-                rows={9}
-                value={bulkImportJson}
-                onChange={(e) => setBulkImportJson(e.target.value)}
-                placeholder='{\n  "grade": "Khối 10",\n  "subject": "Toán Học 10",\n  "chapters": [...]\n}'
-                className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none leading-relaxed"
-              />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowBulkImportModal(false)}
-                className="px-4 py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={!bulkImportJson.trim() || isBulkImporting}
-                onClick={handleExecuteBulkImport}
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 transition"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isBulkImporting ? "Đang xác thực & Nhập DB..." : "Xác Nhận Nhập Vào Cơ Sở Dữ Liệu"}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

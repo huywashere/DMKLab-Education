@@ -34,6 +34,7 @@ public class JwtTokenProvider {
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(user.getId().toString())
                 .claim("type", "ACCESS")
                 .claim("username", user.getUsername())
@@ -52,6 +53,7 @@ public class JwtTokenProvider {
         Date expiryDate = new Date(now.getTime() + 604800000L);
 
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(user.getId().toString())
                 .claim("type", "REFRESH")
                 .claim("username", user.getUsername())
@@ -65,6 +67,14 @@ public class JwtTokenProvider {
         try {
             Claims claims = getClaimsFromToken(token);
             return "REFRESH".equals(claims.get("type", String.class));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isAccessToken(String token) {
+        try {
+            return "ACCESS".equals(getClaimsFromToken(token).get("type", String.class));
         } catch (Exception e) {
             return false;
         }

@@ -83,6 +83,7 @@ class ContentServiceTest {
     @DisplayName("getQuizByLesson phải lấy danh sách câu hỏi trắc nghiệm của bài học")
     void shouldReturnQuizQuestions() {
         UUID lessonId = UUID.randomUUID();
+        when(lessonRepository.findById(lessonId)).thenReturn(Optional.of(Lesson.builder().id(lessonId).published(true).build()));
         QuizQuestion q1 = QuizQuestion.builder()
                 .id(UUID.randomUUID())
                 .question("Phân số 2/4 tối giản là bao nhiêu?")
@@ -98,5 +99,14 @@ class ContentServiceTest {
         assertEquals(1, questions.size());
         assertEquals("1/2", questions.get(0).getOptionA());
         verify(quizRepository).findByLessonIdOrderByDisplayOrderAsc(lessonId);
+    }
+
+    @Test
+    void unpublishedLessonIsNotPublic() {
+        UUID lessonId = UUID.randomUUID();
+        when(lessonRepository.findById(lessonId)).thenReturn(Optional.of(Lesson.builder().id(lessonId).published(false).build()));
+        assertThrows(RuntimeException.class, () -> contentService.getLessonById(lessonId));
+        assertThrows(RuntimeException.class, () -> contentService.getQuizByLesson(lessonId));
+        verifyNoInteractions(quizRepository);
     }
 }

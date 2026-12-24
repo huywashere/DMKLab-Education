@@ -155,93 +155,39 @@ public class UserService {
         userRepository.save(user);
     }
 
-    private final java.util.concurrent.ConcurrentHashMap<String, String> passwordResetOtps = new java.util.concurrent.ConcurrentHashMap<>();
+    private record ResetChallenge(String code, java.time.Instant expiresAt, int attempts) {}
+    private final java.security.SecureRandom otpRandom = new java.security.SecureRandom();
+    private final java.util.concurrent.ConcurrentHashMap<String, ResetChallenge> passwordResetOtps = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public String generatePasswordResetOtp(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với email: " + email));
-        // Sinh mã OTP 6 số ngẫu nhiên
-        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
-        passwordResetOtps.put(email.toLowerCase().trim(), otp);
-
-        // Gửi qua Email Gateway thực tế
-        try {
-            emailService.sendPasswordResetOtpEmail(email, user.getFullName(), otp);
-        } catch (Exception e) {
-            log.warn("Không thể gửi email OTP qua email service: {}", e.getMessage());
-        }
-
-        return otp;
-    }
-
-    @Transactional
-    public User registerOrLoginOAuth(AuthDto.OAuthLoginRequest req) {
-        String email = req.getEmail().toLowerCase().trim();
-        return userRepository.findByEmail(email).orElseGet(() -> {
-            // Tự động cấp tài khoản học sinh / giáo viên K-12
-            String baseUsername = email.split("@")[0].replaceAll("[^a-zA-Z0-9_.]", "");
-            if (baseUsername.length() < 3) baseUsername = "user_" + baseUsername;
-            String username = baseUsername;
-            int counter = 1;
-            while (userRepository.existsByUsername(username)) {
-                username = baseUsername + "_" + counter++;
+    public void generatePasswordResetOtp(String email) {
+        String key = email.toLowerCase().trim();
+        userRepository.findByEmail(key).ifPresent(user -> {
+            String otp = String.format("%06d", otpRandom.nextInt(1_000_000));
+            if (emailService.sendPasswordResetOtpEmail(key, user.getFullName(), otp)) {
+                passwordResetOtps.put(key, new ResetChallenge(otp, java.time.Instant.now().plusSeconds(900), 0));
             }
-
-            // Tự động nhận diện vai trò
-            UserRole role = UserRole.STUDENT;
-            if (req.getRole() != null && !req.getRole().isBlank()) {
-                try {
-                    role = UserRole.valueOf(req.getRole().toUpperCase());
-                } catch (IllegalArgumentException ignored) {
-                    role = UserRole.STUDENT;
-                }
-            } else if (email.contains("gv") || email.contains("teacher") || email.contains("giaovien") || 
-                       (req.getFullName() != null && (req.getFullName().toLowerCase().startsWith("thầy") || req.getFullName().toLowerCase().startsWith("cô")))) {
-                role = UserRole.TEACHER;
-            }
-
-            String avatar = (req.getAvatarUrl() != null && !req.getAvatarUrl().isBlank())
-                    ? req.getAvatarUrl()
-                    : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + username;
-
-            String fullName = (req.getFullName() != null && !req.getFullName().isBlank())
-                    ? req.getFullName()
-                    : username;
-
-            String providerName = (req.getProvider() != null) ? req.getProvider().toUpperCase() : "SSO";
-
-            User newUser = User.builder()
-                    .username(username)
-                    .email(email)
-                    .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString())) // Khóa mật khẩu ngẫu nhiên
-                    .fullName(fullName)
-                    .role(role)
-                    .avatarUrl(avatar)
-                    .bio("Tài khoản trường học xác thực 1-Click qua " + providerName + " (" + email + ")")
-                    .energyPoints(1000)
-                    .streakDays(1)
-                    .active(true)
-                    .build();
-
-            log.info("[SSO_AUTO_PROVISION] Đã tự động tạo tài khoản K-12 cho: {} (Email: {}, Role: {})", username, email, role);
-            return userRepository.save(newUser);
         });
     }
 
     @Transactional
-    public void resetPasswordWithOtp(String email, String otp, String newPassword) {
+    public synchronized void resetPasswordWithOtp(String email, String otp, String newPassword) {
         String key = email.toLowerCase().trim();
-        String validOtp = passwordResetOtps.get(key);
-        if (validOtp == null || !validOtp.equals(otp.trim())) {
+        ResetChallenge challenge = passwordResetOtps.get(key);
+        if (challenge == null || java.time.Instant.now().isAfter(challenge.expiresAt()) || challenge.attempts() >= 5) {
+            passwordResetOtps.remove(key);
             throw new RuntimeException("Mã OTP không hợp lệ hoặc đã hết hạn!");
         }
+        if (!java.security.MessageDigest.isEqual(challenge.code().getBytes(java.nio.charset.StandardCharsets.UTF_8), otp.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+            passwordResetOtps.put(key, new ResetChallenge(challenge.code(), challenge.expiresAt(), challenge.attempts() + 1));
+            throw new RuntimeException("Mã OTP không hợp lệ hoặc đã hết hạn!");
+        }
+        passwordResetOtps.remove(key);
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByEmail(key)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        passwordResetOtps.remove(key);
     }
 
     public AuthDto.UserDto toDto(User user) {

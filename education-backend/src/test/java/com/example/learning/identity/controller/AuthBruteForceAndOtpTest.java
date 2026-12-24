@@ -8,6 +8,7 @@ import com.example.learning.platform.ratelimit.RateLimitPolicy;
 import com.example.learning.platform.ratelimit.RateLimitResult;
 import com.example.learning.platform.ratelimit.RateLimiterService;
 import com.example.learning.platform.security.JwtTokenProvider;
+import com.example.learning.platform.security.JwtBlacklistService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +41,9 @@ class AuthBruteForceAndOtpTest {
 
     @Mock
     private JwtTokenProvider tokenProvider;
+
+    @Mock
+    private JwtBlacklistService jwtBlacklistService;
 
     @InjectMocks
     private AuthController authController;
@@ -96,6 +100,7 @@ class AuthBruteForceAndOtpTest {
                 .build();
 
         when(tokenProvider.validateToken("valid.refresh.token.string")).thenReturn(true);
+        when(tokenProvider.isRefreshToken("valid.refresh.token.string")).thenReturn(true);
         when(tokenProvider.getUserIdFromToken("valid.refresh.token.string")).thenReturn(userId);
         when(userService.findById(userId)).thenReturn(mockUser);
         when(tokenProvider.generateToken(any(User.class))).thenReturn("new.refreshed.access.token");
@@ -115,7 +120,6 @@ class AuthBruteForceAndOtpTest {
     @DisplayName("Quên mật khẩu & OTP: Sinh mã 6 chữ số và đặt lại mật khẩu thành công")
     void shouldGenerateOtpAndResetPassword() throws Exception {
         String email = "an.student@dmklab.edu.vn";
-        when(userService.generatePasswordResetOtp(email)).thenReturn("849201");
 
         AuthDto.ForgotPasswordRequest forgotReq = new AuthDto.ForgotPasswordRequest();
         forgotReq.setEmail(email);
@@ -124,7 +128,9 @@ class AuthBruteForceAndOtpTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(forgotReq)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("849201"))));
+        verify(userService).generatePasswordResetOtp(email);
 
         // Bước 2: Reset mật khẩu với mã OTP
         AuthDto.ResetPasswordRequest resetReq = new AuthDto.ResetPasswordRequest();

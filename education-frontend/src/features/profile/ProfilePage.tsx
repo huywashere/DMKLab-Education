@@ -167,10 +167,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   } | null>(null);
   const [isChangingPass, setIsChangingPass] = useState(false);
 
-  // Copy token
-  const [copiedToken, setCopiedToken] = useState(false);
-  const rawToken = api.getToken() || "Chưa có token (Phiên khách)";
-
   // Email verification state
   const [isEmailVerified, setIsEmailVerified] = useState(true);
   const [isSendingVerifyEmail, setIsSendingVerifyEmail] = useState(false);
@@ -280,12 +276,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     } finally {
       setIsChangingPass(false);
     }
-  };
-
-  const handleCopyToken = () => {
-    navigator.clipboard.writeText(rawToken);
-    setCopiedToken(true);
-    setTimeout(() => setCopiedToken(false), 2000);
   };
 
   return (
@@ -911,23 +901,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="font-bold text-slate-700 dark:text-slate-300 text-xs">
-                      Access Token (Bearer Header):
-                    </span>
-                    <button
-                      onClick={handleCopyToken}
-                      className="text-[11px] font-bold text-[#1865F2] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>{copiedToken ? "Đã chép!" : "Sao chép Token"}</span>
-                    </button>
-                  </div>
-                  <div className="p-3 bg-slate-900 text-slate-300 font-mono text-[11px] rounded-2xl break-all max-h-28 overflow-y-auto leading-relaxed border border-slate-800">
-                    {rawToken}
-                  </div>
-                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">Phiên đăng nhập được bảo vệ bằng cookie HttpOnly; mã xác thực không hiển thị trên trang này.</p>
               </div>
             </div>
 

@@ -66,13 +66,7 @@ public class AssessmentService {
 
         int energyAwarded = 0;
         if (isPassed) {
-            energyAwarded = 100;
-
-            // Update user energy points atomically to prevent lost updates in concurrency
             if (userId != null) {
-                userRepository.addEnergyPoints(userId, 100);
-
-                // Update learning progress
                 LearningProgress progress = progressRepository.findByUserIdAndLessonId(userId, lessonId)
                         .orElseGet(() -> LearningProgress.builder()
                                 .userId(userId)
@@ -80,6 +74,11 @@ public class AssessmentService {
                                 .positionSeconds(0)
                                 .isCompleted(false)
                                 .build());
+
+                if (!progress.isCompleted()) {
+                    userRepository.addEnergyPoints(userId, 100);
+                    energyAwarded = 100;
+                }
 
                 progress.setCompleted(true);
                 progress.setMasteryLevel(scorePercentage == 100 ? "MASTERED" : "PROFICIENT");

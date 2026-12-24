@@ -34,11 +34,14 @@ public class ContentService {
     public Lesson getLessonById(UUID lessonId) {
         log.debug("[DB_FETCH] Truy vấn chi tiết bài học {} từ PostgreSQL", lessonId);
         return lessonRepository.findById(lessonId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài giảng: " + lessonId));
+                .filter(Lesson::isPublished)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Không tìm thấy bài giảng"));
     }
 
     @Cacheable(value = CacheConfig.CACHE_LESSON_QUIZ, key = "#lessonId.toString()")
     public List<QuizQuestion> getQuizByLesson(UUID lessonId) {
+        getLessonById(lessonId);
         log.debug("[DB_FETCH] Truy vấn câu hỏi quiz bài học {} từ PostgreSQL", lessonId);
         return quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId);
     }

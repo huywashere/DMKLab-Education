@@ -3,6 +3,7 @@ package com.example.learning.platform.security;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,9 @@ public class JwtBlacklistService {
 
     @Autowired(required = false)
     private StringRedisTemplate redisTemplate;
+
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
 
     // Danh sách các JWT cụ thể đã đăng xuất: Token -> Expiration Epoch Seconds (In-Memory Fallback)
     private final Map<String, Long> blacklistedTokens = new ConcurrentHashMap<>();
@@ -52,6 +56,11 @@ public class JwtBlacklistService {
         }
 
         blacklistedTokens.put(token, expirationEpochSeconds);
+        if (jdbcTemplate != null) {
+            jdbcTemplate.update("INSERT INTO revoked_jwt_tokens (token_hash, expires_at_epoch) VALUES (?, ?) " +
+                            "ON CONFLICT (token_hash) DO UPDATE SET expires_at_epoch = EXCLUDED.expires_at_epoch",
+                    hashToken(token), expirationEpochSeconds);
+        }
         log.info("[JWT_BLACKLIST] Đã thu hồi token (hết hạn vào epoch {})", expirationEpochSeconds);
     }
 
@@ -76,6 +85,11 @@ public class JwtBlacklistService {
         }
 
         userRevocationTimestamps.put(userId, now);
+        if (jdbcTemplate != null) {
+            jdbcTemplate.update("INSERT INTO revoked_user_sessions (user_id, revoked_at_epoch) VALUES (?, ?) " +
+                            "ON CONFLICT (user_id) DO UPDATE SET revoked_at_epoch = EXCLUDED.revoked_at_epoch",
+                    userId, now);
+        }
         log.warn("[USER_SESSIONS_REVOKED] Toàn bộ phiên của người dùng {} đã bị thu hồi lúc epoch {}", userId, now);
     }
 
@@ -84,6 +98,19 @@ public class JwtBlacklistService {
      */
     public boolean isTokenRevoked(String token, UUID userId, Long tokenIssuedAtEpoch) {
         if (token == null) return false;
+
+        if (jdbcTemplate != null) {
+            Long expiry = jdbcTemplate.queryForObject(
+                    "SELECT MAX(expires_at_epoch) FROM revoked_jwt_tokens WHERE token_hash = ?",
+                    Long.class, hashToken(token));
+            if (expiry != null && Instant.now().getEpochSecond() < expiry) return true;
+            if (userId != null && tokenIssuedAtEpoch != null) {
+                Long revokedAt = jdbcTemplate.queryForObject(
+                        "SELECT MAX(revoked_at_epoch) FROM revoked_user_sessions WHERE user_id = ?",
+                        Long.class, userId);
+                if (revokedAt != null && tokenIssuedAtEpoch <= revokedAt) return true;
+            }
+        }
 
         // 1. Kiểm tra trên Redis phân tán trước
         if (redisTemplate != null) {
@@ -140,5 +167,18 @@ public class JwtBlacklistService {
     public void cleanupExpiredTokens() {
         long now = Instant.now().getEpochSecond();
         blacklistedTokens.entrySet().removeIf(entry -> now >= entry.getValue());
+        if (jdbcTemplate != null) {
+            jdbcTemplate.update("DELETE FROM revoked_jwt_tokens WHERE expires_at_epoch <= ?", now);
+        }
+    }
+
+    private String hashToken(String token) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 unavailable", exception);
+        }
     }
 }

@@ -38,42 +38,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [lockedUntil, setLockedUntil] = useState<number | null>(null);
   const [lockoutRemainingSec, setLockoutRemainingSec] = useState(0);
 
-  // 4. Đăng nhập SSO 1-Click (Google Workspace for Education & Microsoft 365)
-  const [isSsoModalOpen, setIsSsoModalOpen] = useState(false);
-  const [ssoProvider, setSsoProvider] = useState<"GOOGLE" | "MICROSOFT">("GOOGLE");
-  const [ssoLoading, setSsoLoading] = useState(false);
-  const [ssoError, setSsoError] = useState<string | null>(null);
-  const [customSsoEmail, setCustomSsoEmail] = useState("");
-  const [customSsoFullName, setCustomSsoFullName] = useState("");
-  const [customSsoRole, setCustomSsoRole] = useState<"STUDENT" | "TEACHER" | "PARENT">("STUDENT");
-
-  const handleSsoLogin = async (
-    provider: "GOOGLE" | "MICROSOFT",
-    email: string,
-    fullName: string,
-    role: "STUDENT" | "TEACHER" | "PARENT"
-  ) => {
-    setSsoLoading(true);
-    setSsoError(null);
-    try {
-      const { user } = await api.loginWithOAuth({
-        provider,
-        email,
-        fullName,
-        role,
-        avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + encodeURIComponent(email.split("@")[0]),
-      });
-
-      setFailedAttempts(0);
-      setIsSsoModalOpen(false);
-      onSuccess(user);
-    } catch (err: any) {
-      setSsoError(err.message || "Đăng nhập SSO thất bại. Vui lòng kiểm tra lại kết nối.");
-    } finally {
-      setSsoLoading(false);
-    }
-  };
-
   // 3. Quên mật khẩu & Đặt lại mật khẩu với OTP
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [forgotStep, setForgotStep] = useState<1 | 2>(1);
@@ -92,9 +56,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const res = await api.forgotPassword(forgotEmail.trim());
       setForgotSuccess(res);
-      // If response includes OTP in format (Mã: 123456), auto fill for convenience
-      const match = res.match(/\b(\d{6})\b/);
-      if (match) setForgotOtp(match[1]);
       setForgotStep(2);
     } catch (err: any) {
       setForgotError(err.message || "Không thể gửi mã OTP.");
@@ -124,11 +85,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setForgotLoading(false);
     }
   };
-  // 2. Bảo vệ tài khoản: 2FA TOTP state cho Admin
-  const [mfaPendingUser, setMfaPendingUser] = useState<User | null>(null);
-  const [mfaCode, setMfaCode] = useState("");
-  const [mfaError, setMfaError] = useState<string | null>(null);
-
   // Countdown timer cho Lockout
   React.useEffect(() => {
     if (!lockedUntil) {
@@ -169,17 +125,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const { user } = await api.login(usernameOrEmail.trim(), password);
 
-      // Kiểm tra xem tài khoản có phải Quản trị viên (ADMIN hoặc SUPER_ADMIN) yêu cầu 2FA không
-      if (user.role === "ADMIN" || user.role === "SUPER_ADMIN" || user.username === "admin") {
-        // Chuyển sang Bước 2: Xác thực đa yếu tố (2FA / TOTP)
-        setMfaPendingUser(user);
-        setMfaCode("");
-        setMfaError(null);
-      } else {
-        // Đăng nhập thành công cho học sinh/giáo viên thông thường
-        setFailedAttempts(0);
-        onSuccess(user);
-      }
+      setFailedAttempts(0);
+      onSuccess(user);
     } catch (err: any) {
       const nextFail = failedAttempts + 1;
       setFailedAttempts(nextFail);
@@ -200,43 +147,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleVerify2FA = (e: React.FormEvent) => {
-    e.preventDefault();
-    setMfaError(null);
-
-    if (!mfaCode.trim()) {
-      setMfaError("Vui lòng nhập mã xác thực 6 chữ số từ ứng dụng Authenticator.");
-      return;
-    }
-
-    // Chấp nhận mã TOTP 6 số bất kỳ hoặc mã mẫu 849201 / 123456
-    const cleanCode = mfaCode.replace(/\s+/g, "");
-    if (cleanCode.length !== 6 || !/^\d{6}$/.test(cleanCode)) {
-      setMfaError("Mã xác thực 2FA phải bao gồm đúng 6 chữ số.");
-      return;
-    }
-
-    // Xác thực 2FA thành công
-    setFailedAttempts(0);
-    if (mfaPendingUser) {
-      onSuccess(mfaPendingUser);
-    }
-  };
-
-  const fillDemoAccount = (username: string, pass: string) => {
-    setUsernameOrEmail(username);
-    setPassword(pass);
-    setErrorMessage(null);
-    setMfaPendingUser(null);
-  };
-
-  const handleUnlockDemo = () => {
-    setLockedUntil(null);
-    setFailedAttempts(0);
-    setLockoutRemainingSec(0);
-    setErrorMessage(null);
   };
 
   return (
@@ -278,74 +188,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </p>
         </div>
 
-        {/* Social Login Buttons (Authentic Khan Academy style) */}
-        <div className="space-y-2.5 mb-6">
-          <button
-            type="button"
-            onClick={() => {
-              setSsoProvider("GOOGLE");
-              setIsSsoModalOpen(true);
-            }}
-            className="w-full flex items-center justify-center gap-3 py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-full font-bold text-xs text-slate-700 shadow-2xs transition cursor-pointer"
-          >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-              />
-            </svg>
-            <span className="truncate">Tiếp tục với Google Workspace</span>
-          </button>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("teacher_mai", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-[#0066CC] hover:bg-blue-50/50 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0">C</span>
-              <span className="truncate">Clever</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("admin", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-[#1877F2] hover:bg-blue-50/50 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0">f</span>
-              <span className="truncate">Facebook</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("hocsinh1", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-slate-800 hover:bg-slate-100 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0"></span>
-              <span className="truncate">Apple</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200" />
-          </div>
-          <div className="relative flex justify-center text-[11px] uppercase tracking-wider font-bold">
-            <span className="bg-white px-3 text-slate-400">HOẶC</span>
-          </div>
-        </div>
+        <p className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">Đăng nhập Google và Microsoft đang tạm dừng cho đến khi cấu hình xác minh danh tính với nhà cung cấp.</p>
 
         {/* Lockout Banner */}
         {lockedUntil && (
@@ -367,13 +210,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     Thời gian mở lại: {Math.floor(lockoutRemainingSec / 60)}:
                     {(lockoutRemainingSec % 60).toString().padStart(2, "0")}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleUnlockDemo}
-                    className="text-[11px] font-bold text-rose-700 hover:text-rose-900 underline cursor-pointer"
-                  >
-                    Mở khóa ngay (Demo Admin)
-                  </button>
                 </div>
               </div>
             </div>
@@ -399,83 +235,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         )}
 
-        {/* STEP 2: 2FA MFA VERIFICATION FOR ADMIN ACCOUNTS */}
-        {mfaPendingUser ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-purple-600 text-white uppercase tracking-wider">
-                  BƯỚC 2: XÁC THỰC ĐA YẾU TỐ (2FA / MFA)
-                </span>
-              </div>
-              <p className="text-xs font-bold text-purple-950">
-                Tài khoản Quản trị viên: {mfaPendingUser.fullName} (@{mfaPendingUser.username})
-              </p>
-              <p className="text-[11px] text-purple-700 mt-1">
-                Theo chính sách an ninh K-12, tài khoản quyền Quản trị bắt buộc phải xác thực mã một
-                lần từ ứng dụng Google Authenticator hoặc Authy.
-              </p>
-            </div>
-
-            {mfaError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{mfaError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleVerify2FA} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Nhập mã TOTP 6 chữ số:
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
-                    placeholder="000 000"
-                    autoFocus
-                    className="w-full text-center tracking-[0.4em] font-mono text-xl font-black py-3 bg-slate-50 border-2 border-purple-300 rounded-xl text-purple-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                  />
-                  <Lock className="w-4 h-4 text-purple-400 absolute left-3.5 top-4" />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => setMfaCode("849201")}
-                  className="text-[11px] font-bold text-purple-600 hover:text-purple-800 hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Điền mã mẫu demo (849201)</span>
-                </button>
-                <span className="text-[11px] text-slate-400">Hiệu lực: 30s</span>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setMfaPendingUser(null)}
-                  className="flex-1 py-3 px-4 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-full transition cursor-pointer"
-                >
-                  Quay lại
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-3 px-4 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs rounded-full shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Xác nhận 2FA & Vào hệ thống</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        ) : (
-          /* STEP 1: STANDARD USER / PASSWORD LOGIN */
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login_username" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Email hoặc tên đăng nhập
@@ -551,41 +311,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <span>Đăng nhập</span>
               )}
             </button>
-          </form>
-        )}
-
-        {/* Quick Demo Credentials Banner */}
-        <div className="mt-6 pt-5 border-t border-slate-100">
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
-            Chọn nhanh tài khoản mẫu (Click để điền):
-          </p>
-          <div className="flex flex-wrap gap-1.5 justify-center">
-            <button
-              onClick={() => fillDemoAccount("admin", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition"
-            >
-              👑 Admin (2FA TOTP)
-            </button>
-            <button
-              onClick={() => fillDemoAccount("teacher_mai", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition"
-            >
-              👩‍🏫 Giáo viên Mai
-            </button>
-            <button
-              onClick={() => fillDemoAccount("student_an", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition"
-            >
-              🎓 Học sinh An
-            </button>
-            <button
-              onClick={() => fillDemoAccount("hocsinh1", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition"
-            >
-              ⭐ Học sinh 1
-            </button>
-          </div>
-        </div>
+        </form>
 
         {/* Footer switch to Register */}
         <div className="mt-6 text-center text-xs text-slate-500">
@@ -633,7 +359,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             {forgotStep === 1 ? (
               <form onSubmit={handleRequestOtp} className="space-y-4 text-xs">
                 <p className="text-slate-600 leading-relaxed">
-                  Nhập địa chỉ email tài khoản đã đăng ký trên hệ thống DMKLab. Hệ thống sẽ tạo mã OTP xác thực 6 chữ số có hiệu lực trong 10 phút.
+                  Nhập địa chỉ email tài khoản đã đăng ký. Nếu dịch vụ email hoạt động, mã xác thực sẽ có hiệu lực trong 15 phút.
                 </p>
                 <div>
                   <label htmlFor="forgot_email" className="block font-bold text-slate-700 mb-1">
@@ -725,141 +451,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
       )}
 
-      {/* MODAL SSO OAUTH CHO TRƯỜNG HỌC & TỔ CHỨC GIÁO DỤC */}
-      {isSsoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#1865F2]" />
-                <span>Đăng Nhập SSO Nhà Trường & Google Workspace</span>
-              </h3>
-              <button
-                onClick={() => setIsSsoModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {ssoError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{ssoError}</span>
-              </div>
-            )}
-
-            <div className="space-y-3 text-xs">
-              <p className="text-slate-600 leading-relaxed">
-                Đăng nhập 1 chạm an toàn bằng tài khoản Google Workspace for Education hoặc Microsoft 365 Education theo chuẩn OAuth 2.0 / SAML 2.0.
-              </p>
-
-              <div>
-                <label htmlFor="sso_provider_select" className="block font-bold text-slate-700 mb-1">
-                  Nhà cung cấp danh tính (IdP):
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSsoProvider("GOOGLE")}
-                    className={`py-2 px-3 rounded-xl border text-center font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      ssoProvider === "GOOGLE"
-                        ? "border-[#1865F2] bg-blue-50/50 text-[#1865F2]"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Google Workspace
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSsoProvider("MICROSOFT")}
-                    className={`py-2 px-3 rounded-xl border text-center font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      ssoProvider === "MICROSOFT"
-                        ? "border-[#1865F2] bg-blue-50/50 text-[#1865F2]"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    Microsoft 365
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="sso_email_input" className="block font-bold text-slate-700 mb-1">
-                  Email trường học (@school.edu.vn):
-                </label>
-                <input
-                  id="sso_email_input"
-                  type="email"
-                  placeholder="ví dụ: an.minh@hanoi.edu.vn"
-                  value={customSsoEmail}
-                  onChange={(e) => setCustomSsoEmail(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sso_fullname_input" className="block font-bold text-slate-700 mb-1">
-                  Họ và tên học sinh / giáo viên:
-                </label>
-                <input
-                  id="sso_fullname_input"
-                  type="text"
-                  placeholder="ví dụ: Nguyễn Minh An"
-                  value={customSsoFullName}
-                  onChange={(e) => setCustomSsoFullName(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sso_role_select" className="block font-bold text-slate-700 mb-1">
-                  Vai trò đăng nhập:
-                </label>
-                <select
-                  id="sso_role_select"
-                  value={customSsoRole}
-                  onChange={(e) => setCustomSsoRole(e.target.value as any)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
-                >
-                  <option value="STUDENT">Học sinh K-12</option>
-                  <option value="TEACHER">Giáo viên bộ môn</option>
-                  <option value="PARENT">Phụ huynh học sinh</option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex flex-col gap-2">
-                <button
-                  type="button"
-                  disabled={ssoLoading}
-                  onClick={() => {
-                    const email = customSsoEmail.trim() || (ssoProvider === "GOOGLE" ? "an.google@dmklab.edu.vn" : "mai.ms@dmklab.edu.vn");
-                    const name = customSsoFullName.trim() || (customSsoRole === "TEACHER" ? "Cô Nguyễn Thị Mai" : "Nguyễn Minh An");
-                    handleSsoLogin(ssoProvider, email, name, customSsoRole);
-                  }}
-                  className="w-full py-2.5 bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {ssoLoading ? (
-                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>Xác thực & Đăng nhập ngay</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsSsoModalOpen(false)}
-                  className="w-full py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-                >
-                  Đóng
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
-      )}
-    </div>
   );
 };

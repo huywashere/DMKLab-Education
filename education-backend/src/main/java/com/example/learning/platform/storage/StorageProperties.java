@@ -30,10 +30,14 @@ public class StorageProperties {
         }
 
         public boolean isConfigured() {
-            return accountId != null && !accountId.isBlank()
-                    && accessKey != null && !accessKey.isBlank()
-                    && secretKey != null && !secretKey.isBlank()
-                    && !"mock-key".equalsIgnoreCase(accessKey);
+            return isRealValue(accountId) && isRealValue(accessKey) && isRealValue(secretKey);
+        }
+
+        private boolean isRealValue(String value) {
+            if (value == null || value.isBlank()) return false;
+            String normalized = value.trim().toLowerCase(java.util.Locale.ROOT);
+            return !normalized.contains("your_") && !normalized.contains("placeholder")
+                    && !normalized.contains("mock") && !normalized.contains("change_me");
         }
     }
 

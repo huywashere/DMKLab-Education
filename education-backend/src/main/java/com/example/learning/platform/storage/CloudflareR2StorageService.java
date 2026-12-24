@@ -53,7 +53,7 @@ public class CloudflareR2StorageService implements StorageService {
                 log.warn("[STORAGE] Không thể khởi tạo Cloudflare R2 S3Presigner (Kiểm tra cấu hình R2 credentials): {}", e.getMessage());
             }
         } else {
-            log.info("[STORAGE] Cloudflare R2 đang ở chế độ Emulation/Mock (Chưa cung cấp R2_ACCOUNT_ID / R2_ACCESS_KEY_ID).");
+            log.info("[STORAGE] Cloudflare R2 chưa cấu hình bằng thông tin thật; tải tệp lên tạm thời không khả dụng.");
         }
     }
 
@@ -125,20 +125,15 @@ public class CloudflareR2StorageService implements StorageService {
             }
         }
 
-        // Chế độ giả lập (Emulation / Mock) khi chưa điền API Key thực tế
-        String fallbackEndpoint = r2.getEndpoint() != null ? r2.getEndpoint() : "https://r2.dmklab.cloudflarestorage.com";
-        String mockUploadUrl = String.format("%s/%s/%s?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=%d&mock=true",
-                fallbackEndpoint, r2.getBucket(), storageKey, expirySeconds);
-
         return StorageDto.PresignedUploadResponse.builder()
-                .uploadUrl(mockUploadUrl)
+                .uploadUrl(null)
                 .storageKey(storageKey)
-                .publicCdnUrl(publicCdnUrl)
-                .hlsStreamingUrl(hlsStreamingUrl)
+                .publicCdnUrl(null)
+                .hlsStreamingUrl(null)
                 .expiresInSeconds(expirySeconds)
-                .provider("Cloudflare R2 (Chế độ giả lập / Sẵn sàng tích hợp Key)")
+                .provider("Cloudflare R2 (chưa cấu hình)")
                 .isLiveConfigured(false)
-                .message("Hệ thống đã cấu hình sẵn sàng Cloudflare R2. Để kích hoạt Live Upload, vui lòng thêm R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY vào file .env.")
+                .message("Cloudflare R2 chưa được cấu hình bằng thông tin thật; hiện không thể tải tệp lên.")
                 .build();
     }
 
