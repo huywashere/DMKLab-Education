@@ -4,6 +4,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -21,6 +22,8 @@ import java.util.UUID;
 
 @Slf4j
 @Service
+// Mặc định khi STORAGE_PROVIDER không phải "cloudinary" (r2 / minio / s3 / không đặt)
+@ConditionalOnExpression("'${app.storage.provider:r2}'.toLowerCase() != 'cloudinary'")
 public class CloudflareR2StorageService implements StorageService {
 
     private final StorageProperties properties;
@@ -112,6 +115,7 @@ public class CloudflareR2StorageService implements StorageService {
 
                 return StorageDto.PresignedUploadResponse.builder()
                         .uploadUrl(liveUploadUrl)
+                        .uploadMethod("PUT")
                         .storageKey(storageKey)
                         .publicCdnUrl(publicCdnUrl)
                         .hlsStreamingUrl(hlsStreamingUrl)
@@ -132,6 +136,7 @@ public class CloudflareR2StorageService implements StorageService {
 
         return StorageDto.PresignedUploadResponse.builder()
                 .uploadUrl(mockUploadUrl)
+                .uploadMethod("PUT")
                 .storageKey(storageKey)
                 .publicCdnUrl(publicCdnUrl)
                 .hlsStreamingUrl(hlsStreamingUrl)

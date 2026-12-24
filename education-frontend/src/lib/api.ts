@@ -1,5 +1,5 @@
 import { Grade, Subject, Lesson, Question, User } from "@/types";
-import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS, MOCK_USERS } from "./mock-data";
+import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS } from "./mock-data";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 const TOKEN_KEY = "khan_k12_jwt_token";
@@ -107,7 +107,47 @@ export interface SocraticChatResponse {
   citations?: CitationData[];
   misconceptionReason?: string;
   safetyWarning?: string;
+  /** "OPENAI" khi model thật trả lời, "FALLBACK" khi dùng bộ máy viết sẵn. */
+  engine?: "OPENAI" | "FALLBACK";
+  model?: string | null;
+  /** Số đoạn tài liệu trong kho tri thức tìm thấy cho câu hỏi. */
+  knowledgeSourcesFound?: number;
 }
+
+/** Lỗi API kèm mã HTTP (ví dụ 429 khi hết hạn mức). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export interface KnowledgeDocumentItem {
+  id: string;
+  title: string;
+  sourceType: "UPLOAD" | "LESSON";
+  originalFilename?: string | null;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  lessonId?: string | null;
+  gradeLevel?: number | null;
+  charCount: number;
+  chunkCount: number;
+  embeddedChunkCount: number;
+  createdAt: string;
+}
+
+export interface KnowledgeTopic {
+  subjectId: string;
+  subjectName: string;
+  gradeName: string;
+  gradeLevel: number;
+}
+
+export const KNOWLEDGE_ACCEPT = ".pdf,.txt,.md";
 
 export interface AdminOverviewReport {
   totalUsers: number;
@@ -155,10 +195,91 @@ export interface BackendAuditLog {
 
 export interface UploadUrlResponse {
   uploadUrl: string;
+  /** "POST_FORM" (Cloudinary, multipart có chữ ký) hoặc "PUT" (R2/S3 presigned URL). */
+  uploadMethod: "POST_FORM" | "PUT";
+  formFields?: Record<string, string> | null;
+  fileFieldName?: string | null;
+  mediaCategory: "VIDEO" | "IMAGE" | "DOCUMENT";
+  maxFileSizeBytes: number;
   storageKey: string;
+  publicCdnUrl?: string | null;
   expiresInSeconds: number;
-  hlsStreamingUrl: string;
+  hlsStreamingUrl?: string | null;
+  provider: string;
+  isLiveConfigured: boolean;
   message: string;
+}
+
+export interface UploadedMediaResult {
+  /** URL công khai để phát/xem tệp sau khi tải lên. */
+  url: string;
+  storageKey: string;
+  provider: string;
+  bytes: number;
+  /** public_id trên Cloudinary (nếu dùng Cloudinary). */
+  publicId?: string;
+}
+
+export const UPLOAD_ACCEPT = ".mp4,.m4v,.mov,.webm,.png,.jpg,.jpeg,.webp,.svg,.pdf";
+
+/**
+ * Tải file thẳng từ trình duyệt lên kho lưu trữ bằng URL/chữ ký do backend cấp.
+ * Không đi qua Spring Boot. Báo tiến trình qua onProgress (0-100).
+ */
+export function uploadFileToStorage(
+  file: File,
+  target: UploadUrlResponse,
+  onProgress?: (percent: number) => void
+): Promise<UploadedMediaResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onerror = () => reject(new Error("Mất kết nối khi tải tệp lên kho lưu trữ."));
+    xhr.onabort = () => reject(new Error("Đã hủy tải lên."));
+    xhr.onload = () => {
+      let body: Record<string, unknown> = {};
+      try {
+        body = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+      } catch {
+        body = {};
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const err = body.error as { message?: string } | undefined;
+        reject(new Error(err?.message || `Kho lưu trữ từ chối tệp (HTTP ${xhr.status}).`));
+        return;
+      }
+      if (target.uploadMethod === "POST_FORM") {
+        resolve({
+          url: String(body.secure_url || target.publicCdnUrl || ""),
+          storageKey: target.storageKey,
+          provider: target.provider,
+          bytes: Number(body.bytes ?? file.size),
+          publicId: body.public_id ? String(body.public_id) : undefined,
+        });
+      } else {
+        resolve({
+          url: target.publicCdnUrl || "",
+          storageKey: target.storageKey,
+          provider: target.provider,
+          bytes: file.size,
+        });
+      }
+    };
+
+    if (target.uploadMethod === "POST_FORM") {
+      const form = new FormData();
+      Object.entries(target.formFields || {}).forEach(([k, v]) => form.append(k, v));
+      form.append(target.fileFieldName || "file", file);
+      xhr.open("POST", target.uploadUrl);
+      xhr.send(form);
+    } else {
+      xhr.open("PUT", target.uploadUrl);
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.send(file);
+    }
+  });
 }
 
 export interface BackendRateLimitStats {
@@ -585,9 +706,12 @@ export const api = {
       contextSubject?: string;
     }
   ): Promise<SocraticChatResponse> {
+    // Backend nhận lessonId dạng UUID; id bài học mẫu (mock) thì bỏ qua để tránh lỗi 400.
+    const isUuid = (v?: string) =>
+      !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
     const payload = {
       message,
-      lessonId,
+      lessonId: isUuid(lessonId) ? lessonId : undefined,
       sessionId,
       mode: options?.mode,
       gradeLevel: options?.gradeLevel,
@@ -600,93 +724,92 @@ export const api = {
       headers: this.getAuthHeaders(),
       body: JSON.stringify(payload),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.success) {
-      throw new Error(json.message || "Lỗi kết nối Trợ lý DMK AI");
+      throw new ApiError(json.message || "Lỗi kết nối Trợ lý DMK AI", res.status);
     }
     return json.data;
   },
 
-  streamLearningChat(
-    message: string,
-    options: {
-      mode?: string;
-      gradeLevel?: number;
-      subject?: string;
-      sessionId?: string;
-      onDelta: (token: string) => void;
-      onDone: (fullReply: string, cached: boolean) => void;
-      onError?: (err: Error) => void;
+  // Kho tri thức gia sư AI (chỉ ADMIN)
+  async getKnowledgeDocuments(): Promise<KnowledgeDocumentItem[]> {
+    const res = await fetch(`${API_BASE}/admin/knowledge/documents`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không tải được kho tri thức", res.status);
     }
-  ): () => void {
-    const controller = new AbortController();
-    const proxyUrl =
-      process.env.NEXT_PUBLIC_AI_PROXY_URL || "http://localhost:8086/api/v1/ai/stream";
+    return json.data;
+  },
 
-    fetch(proxyUrl, {
+  async getKnowledgeTopics(): Promise<KnowledgeTopic[]> {
+    const res = await fetch(`${API_BASE}/admin/knowledge/topics`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không tải được danh sách chủ đề", res.status);
+    }
+    return json.data;
+  },
+
+  async uploadKnowledgeDocument(
+    file: File,
+    options: { title?: string; subjectId?: string; gradeLevel?: number }
+  ): Promise<KnowledgeDocumentItem> {
+    const form = new FormData();
+    form.append("file", file);
+    if (options.title) form.append("title", options.title);
+    if (options.subjectId) form.append("subjectId", options.subjectId);
+    if (options.gradeLevel) form.append("gradeLevel", String(options.gradeLevel));
+    const token = this.getToken();
+    // Không đặt Content-Type: trình duyệt tự thêm boundary cho multipart/form-data
+    const res = await fetch(`${API_BASE}/admin/knowledge/documents`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message,
-        mode: options.mode || "SOCRATIC",
-        gradeLevel: options.gradeLevel || 5,
-        subject: options.subject || "Toán học K-12",
-        sessionId: options.sessionId,
-      }),
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok || !res.body) {
-          throw new Error(`AI Streaming Proxy returned HTTP ${res.status}`);
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let fullReply = "";
-        let cached = false;
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Nạp tài liệu thất bại", res.status);
+    }
+    return json.data;
+  },
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n\n");
-          buffer = lines.pop() || "";
+  async deleteKnowledgeDocument(id: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/knowledge/documents/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Xóa tài liệu thất bại", res.status);
+    }
+  },
 
-          for (const block of lines) {
-            const trimmed = block.trim();
-            if (!trimmed) continue;
-            if (trimmed.startsWith("event: delta")) {
-              const dataLine = trimmed.split("\n").find((l) => l.startsWith("data: "));
-              if (dataLine) {
-                try {
-                  const data = JSON.parse(dataLine.substring(6));
-                  if (data.text) {
-                    fullReply += data.text;
-                    options.onDelta(data.text);
-                  }
-                } catch {}
-              }
-            } else if (trimmed.startsWith("event: done")) {
-              const dataLine = trimmed.split("\n").find((l) => l.startsWith("data: "));
-              if (dataLine) {
-                try {
-                  const data = JSON.parse(dataLine.substring(6));
-                  cached = !!data.cached;
-                  if (data.fullReply) fullReply = data.fullReply;
-                } catch {}
-              }
-            }
-          }
-        }
-        options.onDone(fullReply, cached);
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError" && options.onError) {
-          options.onError(err);
-        }
-      });
+  async syncKnowledgeLessons(): Promise<{ lessons: number; chunks: number; embeddedChunks: number }> {
+    const res = await fetch(`${API_BASE}/admin/knowledge/sync-lessons`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Đồng bộ bài học thất bại", res.status);
+    }
+    return json.data;
+  },
 
-    return () => controller.abort();
+  async reindexKnowledge(): Promise<{ embeddedChunks: number }> {
+    const res = await fetch(`${API_BASE}/admin/knowledge/reindex`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Vector hóa tài liệu thất bại", res.status);
+    }
+    return json.data;
   },
 
   async sendAdminChat(message: string, sessionId?: string): Promise<SocraticChatResponse> {
@@ -757,8 +880,8 @@ export const api = {
 
   async requestPresignedUploadUrl(
     filename: string,
-    contentType: string = "video/mp4",
-    fileSizeBytes: number = 50000000
+    contentType: string,
+    fileSizeBytes: number
   ): Promise<UploadUrlResponse> {
     const res = await fetch(`${API_BASE}/admin/media/upload-url`, {
       method: "POST",
@@ -852,7 +975,7 @@ export const api = {
     userId?: string;
     userName?: string;
     lessonId?: string;
-    onMessage?: (msg: any) => void;
+    onMessage?: (msg: unknown) => void;
     onOpen?: () => void;
     onClose?: () => void;
   }) {

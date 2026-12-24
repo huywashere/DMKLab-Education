@@ -21,6 +21,8 @@ public class AdminReportService {
     private final LessonRepository lessonRepository;
     private final LearningProgressRepository learningProgressRepository;
     private final RateLimiterService rateLimiterService;
+    private final com.example.learning.ai.usage.AiUsageService aiUsageService;
+    private final com.example.learning.ai.config.AiProperties aiProperties;
 
     @Cacheable(value = CacheConfig.CACHE_ADMIN_OVERVIEW, key = "'kpi'")
     public AdminDto.OverviewReport getOverviewReport() {
@@ -54,8 +56,8 @@ public class AdminReportService {
                 .activeUsersToday(Math.max(1, totalUsers))
                 .storageUsedBytes(52_428_800_000L) // 48.8 GB
                 .cdnCacheHitRate(96.8)
-                .aiMonthlyCostUsd(14.20)
-                .aiMonthlyQuotaUsd(50.00)
+                .aiMonthlyCostUsd(Math.round(aiUsageService.currentMonthCostUsd() * 10000) / 10000.0)
+                .aiMonthlyQuotaUsd(aiProperties.getMonthlyBudgetUsd())
                 .jvmMemoryUsedMb(usedMemory)
                 .jvmMemoryMaxMb(maxMemory)
                 .postgresStatus("HEALTHY (HikariCP Active)")

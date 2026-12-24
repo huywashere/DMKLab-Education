@@ -14,18 +14,13 @@ import {
   HelpCircle,
   CheckCircle2,
   XCircle,
-  ShieldCheck,
   AlertTriangle,
   RotateCcw,
   Check,
-  ArrowRight,
   BookmarkCheck,
   ChevronDown,
-  Layers,
   Cpu,
-  WifiOff,
   Wifi,
-  Coins,
   ShieldAlert,
   Clock,
   AlertCircle,
@@ -33,7 +28,10 @@ import {
 import { RiSparklingFill, RiRobot2Fill } from "react-icons/ri";
 import { FaShieldHalved } from "react-icons/fa6";
 import confetti from "canvas-confetti";
-import { api, SocraticChatResponse, InteractiveQuizData, CitationData } from "@/lib/api";
+import { getErrorMessage } from "@/lib/utils";
+
+const createMessageId = () => crypto.randomUUID();
+import { api, ApiError, SocraticChatResponse, InteractiveQuizData, CitationData } from "@/lib/api";
 
 export type TutorMode =
   "SOCRATIC" | "GRADE_ADAPTED" | "PRACTICE" | "ERROR_DIAGNOSIS" | "CITE_LESSON";
@@ -44,6 +42,8 @@ interface SocraticChatbotProps {
   onClose: () => void;
   onOpen?: () => void;
   activeLessonTitle?: string;
+  /** Id bài học đang xem: backend dùng để tìm tài liệu đúng bài/môn. */
+  activeLessonId?: string;
   onNavigateToLesson?: (lessonId: string) => void;
 }
 
@@ -85,8 +85,8 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   isOpen,
   onClose,
   onOpen,
-  activeLessonTitle = "Khái niệm Phân số và Các tính chất cơ bản",
-  onNavigateToLesson,
+  activeLessonTitle,
+  activeLessonId,
 }) => {
   const [selectedMode, setSelectedMode] = useState<TutorMode>("SOCRATIC");
   const [selectedGrade, setSelectedGrade] = useState<number>(currentUser.gradeLevel || 5);
@@ -111,20 +111,18 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [piiWarning, setPiiWarning] = useState<string | null>(null);
 
-  // 1. Chống lạm dụng AI: Giới hạn lượt hỏi, Token & Chi phí
-  const [tokensUsedToday, setTokensUsedToday] = useState(3420);
-  const [estimatedCostUsd, setEstimatedCostUsd] = useState(0.007);
+  // 1. Chống lạm dụng AI: Giới hạn lượt hỏi
   const [cooldownSec, setCooldownSec] = useState(0);
   const [rateLimitAlert, setRateLimitAlert] = useState<string | null>(null);
-  const [isAiMonitorOpen, setIsAiMonitorOpen] = useState(true);
 
   // 2. Chống lạm dụng AI: Theo dõi hành vi bất thường (Prompt Injection / Jailbreak)
   const [abnormalAlert, setAbnormalAlert] = useState<string | null>(null);
 
   // 3. Phương án dự phòng khi dịch vụ AI lỗi (Graceful Offline Socratic Engine)
-  const [aiEngineMode, setAiEngineMode] = useState<"CLOUD_OPENAI" | "OFFLINE_FALLBACK">(
-    "CLOUD_OPENAI"
-  );
+  // Bộ máy đã trả lời câu gần nhất: OPENAI (model thật), FALLBACK (máy chủ dùng câu trả lời viết sẵn),
+  // OFFLINE (không gọi được máy chủ, trả lời ngay trên trình duyệt).
+  const [lastEngine, setLastEngine] = useState<"OPENAI" | "FALLBACK" | "OFFLINE" | null>(null);
+  const [lastModel, setLastModel] = useState<string | null>(null);
   const [fallbackActiveToast, setFallbackActiveToast] = useState<string | null>(null);
 
   // Lưu đáp án học sinh đã chọn cho các câu hỏi luyện tập tương tác trong khung chat
@@ -133,8 +131,6 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   >({});
 
   const maxQuota = 30; // Daily quota chuẩn Khanmigo K-12
-  const maxTokens = 10000; // Giới hạn token học sinh/ngày
-  const maxDailyCost = 0.05; // $0.05 USD / học sinh / ngày
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -208,7 +204,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     const currentMode = customMode || selectedMode;
 
     const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
+      id: `msg-${createMessageId()}`,
       role: "user",
       content: text,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -223,44 +219,24 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     // Kích hoạt cooldown 5s phòng chống spam
     setCooldownSec(5);
 
-    // Cập nhật ước lượng Token và Chi phí
-    const promptTokens = Math.max(15, Math.ceil(text.length / 3));
-    setTokensUsedToday((prev) => Math.min(prev + promptTokens + 120, maxTokens));
-    setEstimatedCostUsd((prev) => Number((prev + 0.0002).toFixed(4)));
-
-    // Nếu học sinh hoặc admin đang chọn Chế độ Dự Phòng Offline
-    if (aiEngineMode === "OFFLINE_FALLBACK") {
-      setTimeout(() => {
-        const botMsg = generateLocalTutorResponse(
-          text,
-          currentMode,
-          selectedGrade,
-          activeLessonTitle
-        );
-        setMessages((prev) => [...prev, botMsg]);
-        setIsTyping(false);
-        setUsedQuota((prev) => Math.min(prev + 1, maxQuota));
-      }, 600);
-      return;
-    }
-
     try {
-      const res: SocraticChatResponse = await api.sendLearningChat(text, undefined, sessionId, {
+      const res: SocraticChatResponse = await api.sendLearningChat(text, activeLessonId, sessionId, {
         mode: currentMode,
         gradeLevel: selectedGrade,
         contextLessonTitle: activeLessonTitle,
-        contextSubject: "Toán học K-12",
         studentAnswer: currentMode === "ERROR_DIAGNOSIS" ? text : undefined,
       });
 
       if (res && res.reply) {
         if (res.sessionId) setSessionId(res.sessionId);
+        setLastEngine(res.engine === "OPENAI" ? "OPENAI" : "FALLBACK");
+        setLastModel(res.model ?? null);
         if (typeof res.dailyQuotaRemaining === "number") {
           setUsedQuota(Math.max(0, maxQuota - res.dailyQuotaRemaining));
         }
 
         const botMsg: ChatMessage = {
-          id: `msg-${Date.now() + 1}`,
+          id: `msg-${createMessageId()}`,
           role: "assistant",
           content: res.reply,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -277,35 +253,42 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         setIsTyping(false);
         return;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, "Không thể kết nối AI");
+      // 400: câu hỏi không hợp lệ (ví dụ quá dài) → báo lỗi, không trả lời thay.
+      if (err instanceof ApiError && err.status === 400) {
+        setRateLimitAlert(message);
+        setIsTyping(false);
+        return;
+      }
+      // 429: hết lượt hỏi trong ngày hoặc gửi quá nhanh → báo cho học sinh, không trả lời thay.
       if (
-        err?.message &&
-        (err.message.includes("429") ||
-          err.message.toLowerCase().includes("rate limit") ||
-          err.message.includes("quá nhanh"))
+        (err instanceof ApiError && err.status === 429) ||
+        message.includes("429") ||
+        message.toLowerCase().includes("rate limit") ||
+        message.includes("quá nhanh")
       ) {
-        setRateLimitAlert(
-          err.message ||
-            "Giới hạn tốc độ: Bạn đang gửi câu hỏi quá nhanh. Vui lòng đợi 15 giây trước khi hỏi tiếp."
-        );
+        setRateLimitAlert(message);
         setCooldownSec(15);
         setIsTyping(false);
         return;
       }
       // Dịch vụ Cloud lỗi -> Chuyển sang Graceful Offline Socratic Engine
       setFallbackActiveToast(
-        "⚡ Cloud AI API gặp sự cố. Hệ thống tự động chuyển sang Động cơ Gia sư Socratic Offline dự phòng!"
+        "⚡ Không kết nối được máy chủ gia sư. Tạm dùng câu trả lời gợi ý ngay trên máy của em."
       );
       setTimeout(() => setFallbackActiveToast(null), 4000);
     }
 
     // Fallback Client-side Socratic Engine
+    setLastEngine("OFFLINE");
+    setLastModel(null);
     setTimeout(() => {
       const botMsg = generateLocalTutorResponse(
         text,
         currentMode,
         selectedGrade,
-        activeLessonTitle
+        activeLessonTitle ?? "bài học hiện tại"
       );
       setMessages((prev) => [...prev, botMsg]);
       setIsTyping(false);
@@ -372,7 +355,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
       reply = `Tuyệt vời! Sau khi xem lý thuyết bài "${lesson}", thầy đã tạo sẵn câu hỏi luyện tập trắc nghiệm dành cho Lớp ${grade} để em thử sức ngay:`;
       if (grade <= 5) {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question:
             "Một chiếc bánh pizza được chia đều thành 8 miếng. Bạn Minh ăn 3 miếng. Phân số chỉ số phần bánh Minh đã ăn là bao nhiêu?",
           options: ["A. 3/8", "B. 8/3", "C. 5/8", "D. 3/5"],
@@ -383,7 +366,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         };
       } else if (grade <= 9) {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question: "Mẫu số chung nhỏ nhất của hai phân số 5/12 và 7/18 là số nào?",
           options: ["A. 216", "B. 72", "C. 36", "D. 48"],
           correctAnswer: "C. 36",
@@ -393,7 +376,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         };
       } else {
         quiz = {
-          id: `quiz-${Date.now()}`,
+          id: `quiz-${createMessageId()}`,
           question: "Tập xác định của hàm phân thức y = (2x - 3) / (x² - 9) là:",
           options: ["A. D = R", "B. D = R \\ {3}", "C. D = R \\ {-3; 3}", "D. D = (-3; 3)"],
           correctAnswer: "C. D = R \\ {-3; 3}",
@@ -432,7 +415,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     }
 
     return {
-      id: `msg-${Date.now() + 1}`,
+      id: `msg-${createMessageId()}`,
       role: "assistant",
       content: reply,
       timestamp: timeNow,
@@ -645,42 +628,39 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
             <span className="font-bold text-[#1865F2] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-2 py-0.5 rounded-md border border-blue-200 dark:border-blue-900">
               Quota: {usedQuota}/{maxQuota} câu
             </span>
-            <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-              ~{tokensUsedToday.toLocaleString()} tokens
-            </span>
-            <span className="text-emerald-700 dark:text-emerald-400 font-semibold hidden sm:inline">
-              ${estimatedCostUsd} / $0.05
-            </span>
           </div>
 
-          {/* AI Engine & Fallback Switcher */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                const next = aiEngineMode === "CLOUD_OPENAI" ? "OFFLINE_FALLBACK" : "CLOUD_OPENAI";
-                setAiEngineMode(next);
-              }}
-              className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 transition cursor-pointer border ${
-                aiEngineMode === "CLOUD_OPENAI"
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300"
-                  : "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300"
-              }`}
-              title="Click để chuyển đổi giữa OpenAI API và Động cơ Socratic Offline dự phòng"
-            >
-              {aiEngineMode === "CLOUD_OPENAI" ? (
-                <>
-                  <Wifi className="w-3 h-3 text-emerald-600" />
-                  <span>OpenAI Cloud API</span>
-                </>
-              ) : (
-                <>
-                  <Cpu className="w-3 h-3 text-amber-600" />
-                  <span>Offline Dự Phòng</span>
-                </>
-              )}
-            </button>
-          </div>
+          {/* Bộ máy đã trả lời câu gần nhất (chỉ hiển thị, máy chủ tự chọn) */}
+          {lastEngine && (
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 border ${
+                  lastEngine === "OPENAI"
+                    ? "bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300"
+                    : "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300"
+                }`}
+                title={
+                  lastEngine === "OPENAI"
+                    ? "Câu trả lời gần nhất do mô hình AI tạo"
+                    : lastEngine === "FALLBACK"
+                      ? "Máy chủ chưa dùng được mô hình AI nên trả lời bằng gợi ý viết sẵn"
+                      : "Không kết nối được máy chủ, gợi ý được tạo ngay trên trình duyệt"
+                }
+              >
+                {lastEngine === "OPENAI" ? (
+                  <>
+                    <Wifi className="w-3 h-3 text-emerald-600" />
+                    <span>{lastModel ?? "OpenAI"}</span>
+                  </>
+                ) : (
+                  <>
+                    <Cpu className="w-3 h-3 text-amber-600" />
+                    <span>{lastEngine === "FALLBACK" ? "Gợi ý dự phòng" : "Ngoại tuyến"}</span>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Sliding Window Cooldown Notice */}

@@ -18,7 +18,9 @@ export const TiltCard: React.FC<TiltCardProps> = ({
   ...props
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [transform, setTransform] = useState<string>("perspective(1000px) rotateX(0deg) rotateY(0deg)");
+  const [transform, setTransform] = useState<string>(
+    "perspective(1000px) rotateX(0deg) rotateY(0deg)"
+  );
   const [isHovered, setIsHovered] = useState<boolean>(false);
 
   const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
@@ -35,7 +37,9 @@ export const TiltCard: React.FC<TiltCardProps> = ({
     const rotateX = -yPct * maxTilt * 2;
     const rotateY = xPct * maxTilt * 2;
 
-    setTransform(`perspective(${perspective}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`);
+    setTransform(
+      `perspective(${perspective}px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`
+    );
   };
 
   const handleMouseLeave = () => {
@@ -51,7 +55,9 @@ export const TiltCard: React.FC<TiltCardProps> = ({
       onMouseLeave={handleMouseLeave}
       style={{
         transform,
-        transition: isHovered ? "transform 0.1s ease-out" : "transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+        transition: isHovered
+          ? "transform 0.1s ease-out"
+          : "transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
         transformStyle: "preserve-3d",
       }}
       className={cn(

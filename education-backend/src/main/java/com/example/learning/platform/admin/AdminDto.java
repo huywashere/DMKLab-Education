@@ -74,6 +74,11 @@ public class AdminDto {
     @AllArgsConstructor
     public static class UploadUrlResponse {
         private String uploadUrl;
+        private String uploadMethod;
+        private java.util.Map<String, String> formFields;
+        private String fileFieldName;
+        private String mediaCategory;
+        private long maxFileSizeBytes;
         private String storageKey;
         private String publicCdnUrl;
         private int expiresInSeconds;

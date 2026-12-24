@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -49,6 +50,7 @@ func (n *Notifier) SendCallback(ctx context.Context, callbackURL string, payload
 		return fmt.Errorf("failed to create callback request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Internal-Api-Key", os.Getenv("INTERNAL_API_KEY"))
 	req.Header.Set("User-Agent", "DMKLab-VideoTranscoderWorker/1.0")
 
 	resp, err := n.client.Do(req)

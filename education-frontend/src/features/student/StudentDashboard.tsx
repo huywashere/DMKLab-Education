@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { User, Grade, Subject, Lesson } from "@/types";
+import { User, Grade, Lesson } from "@/types";
 import { MOCK_SUBJECTS, MOCK_COURSE, MOCK_LESSONS } from "@/lib/mock-data";
 import {
   Play,
@@ -16,7 +16,6 @@ import {
   Sparkles,
   Flame,
   Clock,
-  Target,
 } from "lucide-react";
 
 interface StudentDashboardProps {
@@ -30,7 +29,6 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   currentUser,
   selectedGrade,
   onOpenLesson,
-  onOpenAiChat,
 }) => {
   // Lesson to resume (Bài học đang dở dang)
   const currentLesson = MOCK_LESSONS[1]; // Bài 2: Quy đồng mẫu số

@@ -1,29 +1,23 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState } from "react";
 import { User, Grade, Lesson } from "@/types";
-import { MOCK_SUBJECTS, MOCK_LESSONS } from "@/lib/mock-data";
+import { MOCK_LESSONS } from "@/lib/mock-data";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  Play,
   CheckCircle,
   ArrowRight,
   BookOpen,
-  Star,
   ChevronRight,
   Sparkles,
   Award,
   BrainCircuit,
   BarChart3,
-  ShieldCheck,
   GraduationCap,
 } from "lucide-react";
-import {
-  FaCalculator,
-  FaEarthAmericas,
-  FaLandmarkDome,
-  FaCoins,
-} from "react-icons/fa6";
+import { FaCalculator, FaEarthAmericas, FaLandmarkDome, FaCoins } from "react-icons/fa6";
 import { RiBookOpenFill, RiRobot2Fill } from "react-icons/ri";
 import { TbMathFunction, TbMathSymbols, TbAtom } from "react-icons/tb";
 
@@ -34,7 +28,6 @@ import {
   BentoCard,
   SpotlightCard,
   ShimmerButton,
-  AnimatedShinyText,
   GridPattern,
 } from "@/components/ui";
 
@@ -45,14 +38,8 @@ interface HomepageProps {
   onOpenAiChat: () => void;
 }
 
-export const Homepage: React.FC<HomepageProps> = ({
-  currentUser,
-  selectedGrade,
-  onOpenLesson,
-  onOpenAiChat,
-}) => {
+export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }) => {
   const { t, lang } = useLanguage();
-  const [activeWho, setActiveWho] = useState(0);
   const [activeAudienceTab, setActiveAudienceTab] = useState<
     "schools" | "teachers" | "students" | "families"
   >("schools");
@@ -79,8 +66,12 @@ export const Homepage: React.FC<HomepageProps> = ({
 
   // Biology Homology Interactive Simulation States
   const [heroWidgetMode, setHeroWidgetMode] = useState<"limbs" | "chromosomes" | "math">("limbs");
-  const [homologySpecies, setHomologySpecies] = useState<"human" | "bat" | "whale" | "cat">("human");
-  const [activeBoneGroup, setActiveBoneGroup] = useState<"all" | "humerus" | "radiusUlna" | "carpals" | "phalanges">("all");
+  const [homologySpecies, setHomologySpecies] = useState<"human" | "bat" | "whale" | "cat">(
+    "human"
+  );
+  const [activeBoneGroup, setActiveBoneGroup] = useState<
+    "all" | "humerus" | "radiusUlna" | "carpals" | "phalanges"
+  >("all");
   const [crossedOver, setCrossedOver] = useState(false);
 
   const SUBJECT_ITEMS = [
@@ -158,37 +149,6 @@ export const Homepage: React.FC<HomepageProps> = ({
     { label: "500+ Trường K-12 Hợp Tác", icon: "🏫" },
     { label: "Mô Hình Mastery Learning", icon: "🎯" },
     { label: "Tài Trợ Phi Lợi Nhuận", icon: "🤝" },
-  ];
-
-  const WHO_ARE_YOU = [
-    {
-      role: t("hero_role_student", "Học sinh"),
-      desc: t("hero_role_student_desc", "Học tập theo tốc độ của bản thân"),
-      href: "#",
-      color: "text-[#1865F2]",
-      border: "border-[#1865F2]",
-    },
-    {
-      role: t("hero_role_family", "Gia đình"),
-      desc: t("hero_role_family_desc", "Hỗ trợ việc học của con bạn"),
-      href: "#",
-      color: "text-slate-700",
-      border: "border-slate-200",
-    },
-    {
-      role: t("hero_role_teacher", "Giáo viên"),
-      desc: t("hero_role_teacher_desc", "Giáo viên với lớp học"),
-      href: "#",
-      color: "text-slate-700",
-      border: "border-slate-200",
-    },
-    {
-      role: t("hero_role_school", "Trường học & Sở"),
-      desc: t("hero_role_school_desc", "Triển khai AI toàn trường"),
-      href: "#",
-      color: "text-slate-700",
-      border: "border-slate-200",
-    },
   ];
 
   const HOW_WORKS_CHECKS = [
@@ -269,11 +229,18 @@ export const Homepage: React.FC<HomepageProps> = ({
               <div className="pt-4 flex items-center justify-center lg:justify-start gap-8 sm:gap-10 text-slate-500 dark:text-slate-400">
                 {/* Award 1: Apple Editors' Choice */}
                 <div className="flex items-center gap-2">
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500" viewBox="0 0 20 32" fill="currentColor">
+                  <svg
+                    className="w-5 h-8 text-slate-400 dark:text-slate-500"
+                    viewBox="0 0 20 32"
+                    fill="currentColor"
+                  >
                     <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
                   </svg>
                   <div className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 fill-current text-slate-700 dark:text-slate-300" viewBox="0 0 24 24">
+                    <svg
+                      className="w-4 h-4 fill-current text-slate-700 dark:text-slate-300"
+                      viewBox="0 0 24 24"
+                    >
                       <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.63-.77 1.06-1.84.94-2.91-.91.04-2.02.61-2.67 1.37-.58.67-1.09 1.76-.95 2.8.03.01.07.01.11.01.9 0 1.94-.5 2.57-1.27z" />
                     </svg>
                     <div className="text-left">
@@ -285,18 +252,30 @@ export const Homepage: React.FC<HomepageProps> = ({
                       </p>
                     </div>
                   </div>
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]" viewBox="0 0 20 32" fill="currentColor">
+                  <svg
+                    className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]"
+                    viewBox="0 0 20 32"
+                    fill="currentColor"
+                  >
                     <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
                   </svg>
                 </div>
 
                 {/* Award 2: Google Play Featured App */}
                 <div className="flex items-center gap-2">
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500" viewBox="0 0 20 32" fill="currentColor">
+                  <svg
+                    className="w-5 h-8 text-slate-400 dark:text-slate-500"
+                    viewBox="0 0 20 32"
+                    fill="currentColor"
+                  >
                     <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
                   </svg>
                   <div className="flex items-center gap-1.5">
-                    <svg className="w-4 h-4 text-slate-700 dark:text-slate-300" viewBox="0 0 24 24" fill="currentColor">
+                    <svg
+                      className="w-4 h-4 text-slate-700 dark:text-slate-300"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
                       <path d="M3.609 1.814L13.792 12 3.61 22.186c-.378-.363-.61-.884-.61-1.468V3.282c0-.584.232-1.105.61-1.468zM15.207 13.414l2.584 2.584-11.5 6.64 8.916-9.224zm0-2.828L6.29 1.362l11.5 6.64-2.583 2.584zm1.414 1.414l3.784 2.184c.806.465.806 1.22 0 1.685l-3.784 2.184-2.184-2.184 2.184-2.184z" />
                     </svg>
                     <div className="text-left">
@@ -308,7 +287,11 @@ export const Homepage: React.FC<HomepageProps> = ({
                       </p>
                     </div>
                   </div>
-                  <svg className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]" viewBox="0 0 20 32" fill="currentColor">
+                  <svg
+                    className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]"
+                    viewBox="0 0 20 32"
+                    fill="currentColor"
+                  >
                     <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
                   </svg>
                 </div>
@@ -363,15 +346,35 @@ export const Homepage: React.FC<HomepageProps> = ({
                 {heroWidgetMode === "limbs" && (
                   <div className="w-full flex items-center justify-center gap-1.5 mb-2">
                     {[
-                      { key: "human", icon: "🧍", label: isVi ? "Người" : "Human", role: isVi ? "Cầm nắm" : "Grasping" },
-                      { key: "bat", icon: "🦇", label: isVi ? "Dơi" : "Bat", role: isVi ? "Bay" : "Flight" },
-                      { key: "whale", icon: "🐋", label: isVi ? "Cá voi" : "Whale", role: isVi ? "Bơi" : "Swimming" },
-                      { key: "cat", icon: "🐾", label: isVi ? "Mèo" : "Cat", role: isVi ? "Chạy" : "Running" },
+                      {
+                        key: "human",
+                        icon: "🧍",
+                        label: isVi ? "Người" : "Human",
+                        role: isVi ? "Cầm nắm" : "Grasping",
+                      },
+                      {
+                        key: "bat",
+                        icon: "🦇",
+                        label: isVi ? "Dơi" : "Bat",
+                        role: isVi ? "Bay" : "Flight",
+                      },
+                      {
+                        key: "whale",
+                        icon: "🐋",
+                        label: isVi ? "Cá voi" : "Whale",
+                        role: isVi ? "Bơi" : "Swimming",
+                      },
+                      {
+                        key: "cat",
+                        icon: "🐾",
+                        label: isVi ? "Mèo" : "Cat",
+                        role: isVi ? "Chạy" : "Running",
+                      },
                     ].map((sp) => (
                       <button
                         key={sp.key}
                         type="button"
-                        onClick={() => setHomologySpecies(sp.key as any)}
+                        onClick={() => setHomologySpecies(sp.key as typeof homologySpecies)}
                         className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
                           homologySpecies === sp.key
                             ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs scale-105"
@@ -389,7 +392,10 @@ export const Homepage: React.FC<HomepageProps> = ({
                 <div className="relative w-full aspect-square max-w-[310px] sm:max-w-[330px] flex items-center justify-center">
                   {/* Mode 1: Homologous Limbs (Cơ quan tương đồng - Chi 5 ngón) */}
                   {heroWidgetMode === "limbs" && (
-                    <svg viewBox="0 0 300 300" className="w-full h-full drop-shadow-sm overflow-visible">
+                    <svg
+                      viewBox="0 0 300 300"
+                      className="w-full h-full drop-shadow-sm overflow-visible"
+                    >
                       {/* Background Box with subtle grid */}
                       <rect
                         x="20"
@@ -435,11 +441,17 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="16"
                             height="65"
                             rx="8"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "humerus" ? "#A78BFA" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "humerus"
+                                ? "#A78BFA"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2.5"
                             className="cursor-pointer text-slate-900 dark:text-white hover:brightness-110"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")
+                            }
                           />
 
                           {/* Radius & Ulna (Xương quay & xương trụ) */}
@@ -449,11 +461,19 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="14"
                             height="60"
                             rx="6"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white hover:brightness-110"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
                           <rect
                             x="154"
@@ -461,37 +481,141 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="14"
                             height="60"
                             rx="6"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white hover:brightness-110"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
 
                           {/* Carpals & Metacarpals (Xương cổ tay & bàn tay) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")
+                            }
                           >
-                            <circle cx="138" cy="180" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
-                            <circle cx="150" cy="178" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
-                            <circle cx="162" cy="180" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
+                            <circle
+                              cx="138"
+                              cy="180"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
+                            <circle
+                              cx="150"
+                              cy="178"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
+                            <circle
+                              cx="162"
+                              cy="180"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
                             {/* Metacarpals rays */}
-                            <path d="M 125 195 L 115 215 M 138 190 L 135 220 M 150 188 L 150 222 M 162 190 L 165 220 M 175 195 L 180 215" stroke={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#CBD5E1"} strokeWidth="3" strokeLinecap="round" />
+                            <path
+                              d="M 125 195 L 115 215 M 138 190 L 135 220 M 150 188 L 150 222 M 162 190 L 165 220 M 175 195 L 180 215"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#CBD5E1"
+                              }
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
                           </g>
 
                           {/* Phalanges (5 ngón tay) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "phalanges" ? "all" : "phalanges")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "phalanges" ? "all" : "phalanges"
+                              )
+                            }
                           >
                             {/* Thumb (Ngón cái đối diện) */}
-                            <path d="M 115 215 L 100 235" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5" strokeLinecap="round" />
+                            <path
+                              d="M 115 215 L 100 235"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5"
+                              strokeLinecap="round"
+                            />
                             {/* 4 Fingers */}
-                            <path d="M 135 220 L 132 258" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
-                            <path d="M 150 222 L 150 268" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
-                            <path d="M 165 220 L 168 258" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
-                            <path d="M 180 215 L 185 245" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4" strokeLinecap="round" />
+                            <path
+                              d="M 135 220 L 132 258"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 150 222 L 150 268"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 165 220 L 168 258"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 180 215 L 185 245"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                            />
                           </g>
                         </g>
                       )}
@@ -512,21 +636,35 @@ export const Homepage: React.FC<HomepageProps> = ({
                           {/* Humerus (Xương cánh tay ngắn, chếch góc) */}
                           <path
                             d="M 160 45 L 125 80"
-                            stroke={activeBoneGroup === "all" || activeBoneGroup === "humerus" ? "#A78BFA" : "#E2E8F0"}
+                            stroke={
+                              activeBoneGroup === "all" || activeBoneGroup === "humerus"
+                                ? "#A78BFA"
+                                : "#E2E8F0"
+                            }
                             strokeWidth="14"
                             strokeLinecap="round"
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")
+                            }
                           />
 
                           {/* Radius & Ulna (Xương cẳng tay dài vươn ra khuỷu) */}
                           <path
                             d="M 125 80 L 80 125"
-                            stroke={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            stroke={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             strokeWidth="10"
                             strokeLinecap="round"
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
 
                           {/* Carpals (Khớp cổ tay tập trung) */}
@@ -534,25 +672,80 @@ export const Homepage: React.FC<HomepageProps> = ({
                             cx="80"
                             cy="125"
                             r="9"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                ? "#F59E0B"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")
+                            }
                           />
 
                           {/* Phalanges (Đốt ngón 2-5 kéo dài cực đại thành nan quạt bay) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "phalanges" ? "all" : "phalanges")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "phalanges" ? "all" : "phalanges"
+                              )
+                            }
                           >
                             {/* Digit 1: Small Hooked Thumb Claw */}
-                            <path d="M 80 125 L 70 108" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4" strokeLinecap="round" />
+                            <path
+                              d="M 80 125 L 70 108"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                            />
                             {/* Digits 2, 3, 4, 5 (Super elongated struts) */}
-                            <path d="M 80 125 L 45 260" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="3" strokeLinecap="round" />
-                            <path d="M 80 125 L 125 268" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="3" strokeLinecap="round" />
-                            <path d="M 80 125 L 210 238" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="3" strokeLinecap="round" />
-                            <path d="M 80 125 L 265 160" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="3" strokeLinecap="round" />
+                            <path
+                              d="M 80 125 L 45 260"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 80 125 L 125 268"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 80 125 L 210 238"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 80 125 L 265 160"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="3"
+                              strokeLinecap="round"
+                            />
                           </g>
                         </g>
                       )}
@@ -577,11 +770,17 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="36"
                             height="40"
                             rx="12"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "humerus" ? "#A78BFA" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "humerus"
+                                ? "#A78BFA"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2.5"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")
+                            }
                           />
 
                           {/* Radius & Ulna (Ngắn, dẹt) */}
@@ -591,11 +790,19 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="20"
                             height="42"
                             rx="8"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
                           <rect
                             x="154"
@@ -603,33 +810,133 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="20"
                             height="42"
                             rx="8"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
 
                           {/* Carpals (Cụm đĩa khít dẹt) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")
+                            }
                           >
-                            <circle cx="134" cy="148" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
-                            <circle cx="150" cy="146" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
-                            <circle cx="166" cy="148" r="6" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
+                            <circle
+                              cx="134"
+                              cy="148"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
+                            <circle
+                              cx="150"
+                              cy="146"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
+                            <circle
+                              cx="166"
+                              cy="148"
+                              r="6"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
                           </g>
 
                           {/* Hyperphalangy (Nhiều đốt ngón xếp khít làm mái chèo) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "phalanges" ? "all" : "phalanges")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "phalanges" ? "all" : "phalanges"
+                              )
+                            }
                           >
-                            <path d="M 122 165 L 118 220" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5.5" strokeDasharray="6 3" strokeLinecap="round" />
-                            <path d="M 136 160 L 132 255" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5.5" strokeDasharray="6 3" strokeLinecap="round" />
-                            <path d="M 150 160 L 148 270" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5.5" strokeDasharray="6 3" strokeLinecap="round" />
-                            <path d="M 164 160 L 168 250" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5.5" strokeDasharray="6 3" strokeLinecap="round" />
-                            <path d="M 178 165 L 184 210" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="5.5" strokeDasharray="6 3" strokeLinecap="round" />
+                            <path
+                              d="M 122 165 L 118 220"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5.5"
+                              strokeDasharray="6 3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 136 160 L 132 255"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5.5"
+                              strokeDasharray="6 3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 150 160 L 148 270"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5.5"
+                              strokeDasharray="6 3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 164 160 L 168 250"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5.5"
+                              strokeDasharray="6 3"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 178 165 L 184 210"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="5.5"
+                              strokeDasharray="6 3"
+                              strokeLinecap="round"
+                            />
                           </g>
                         </g>
                       )}
@@ -640,11 +947,17 @@ export const Homepage: React.FC<HomepageProps> = ({
                           {/* Humerus (Xương cánh tay thanh mảnh nghiêng) */}
                           <path
                             d="M 165 35 L 138 95"
-                            stroke={activeBoneGroup === "all" || activeBoneGroup === "humerus" ? "#A78BFA" : "#E2E8F0"}
+                            stroke={
+                              activeBoneGroup === "all" || activeBoneGroup === "humerus"
+                                ? "#A78BFA"
+                                : "#E2E8F0"
+                            }
                             strokeWidth="14"
                             strokeLinecap="round"
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")
+                            }
                           />
 
                           {/* Radius & Ulna (Xương cẳng tay thẳng đứng dài) */}
@@ -654,11 +967,19 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="11"
                             height="75"
                             rx="5"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
                           <rect
                             x="151"
@@ -666,38 +987,112 @@ export const Homepage: React.FC<HomepageProps> = ({
                             width="11"
                             height="75"
                             rx="5"
-                            fill={activeBoneGroup === "all" || activeBoneGroup === "radiusUlna" ? "#10B981" : "#E2E8F0"}
+                            fill={
+                              activeBoneGroup === "all" || activeBoneGroup === "radiusUlna"
+                                ? "#10B981"
+                                : "#E2E8F0"
+                            }
                             stroke="currentColor"
                             strokeWidth="2"
                             className="cursor-pointer text-slate-900 dark:text-white"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                              )
+                            }
                           />
 
                           {/* Carpals (Khớp cổ chân nhấc cao) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")}
+                            onClick={() =>
+                              setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")
+                            }
                           >
-                            <circle cx="140" cy="198" r="5" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
-                            <circle cx="154" cy="198" r="5" fill={activeBoneGroup === "all" || activeBoneGroup === "carpals" ? "#F59E0B" : "#E2E8F0"} stroke="currentColor" strokeWidth="1.5" className="text-slate-900 dark:text-white" />
+                            <circle
+                              cx="140"
+                              cy="198"
+                              r="5"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
+                            <circle
+                              cx="154"
+                              cy="198"
+                              r="5"
+                              fill={
+                                activeBoneGroup === "all" || activeBoneGroup === "carpals"
+                                  ? "#F59E0B"
+                                  : "#E2E8F0"
+                              }
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              className="text-slate-900 dark:text-white"
+                            />
                           </g>
 
                           {/* Metacarpals & Phalanges (Đi trên đầu ngón - Digitigrade với vuốt) */}
                           <g
                             className="cursor-pointer"
-                            onClick={() => setActiveBoneGroup(activeBoneGroup === "phalanges" ? "all" : "phalanges")}
+                            onClick={() =>
+                              setActiveBoneGroup(
+                                activeBoneGroup === "phalanges" ? "all" : "phalanges"
+                              )
+                            }
                           >
-                            <path d="M 136 208 L 132 250" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
-                            <path d="M 148 208 L 148 255" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
-                            <path d="M 160 208 L 164 250" stroke={activeBoneGroup === "all" || activeBoneGroup === "phalanges" ? "#3B82F6" : "#E2E8F0"} strokeWidth="4.5" strokeLinecap="round" />
+                            <path
+                              d="M 136 208 L 132 250"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 148 208 L 148 255"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d="M 160 208 L 164 250"
+                              stroke={
+                                activeBoneGroup === "all" || activeBoneGroup === "phalanges"
+                                  ? "#3B82F6"
+                                  : "#E2E8F0"
+                              }
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                            />
                             {/* Retractable Claws (Móng vuốt cong) */}
-                            <path d="M 132 250 Q 128 262 136 265 M 148 255 Q 145 268 153 268 M 164 250 Q 168 262 160 265" stroke="currentColor" strokeWidth="2" fill="none" className="text-slate-700 dark:text-slate-300" />
+                            <path
+                              d="M 132 250 Q 128 262 136 265 M 148 255 Q 145 268 153 268 M 164 250 Q 168 262 160 265"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              fill="none"
+                              className="text-slate-700 dark:text-slate-300"
+                            />
                           </g>
                         </g>
                       )}
 
                       {/* Iconic Pointer Arrow */}
-                      <g transform="translate(165, 115)" className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000">
+                      <g
+                        transform="translate(165, 115)"
+                        className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000"
+                      >
                         <path
                           d="M 0 0 L 0 22 L 6 16 L 11 26 L 14 24.5 L 9 14.5 L 16 14.5 Z"
                           fill="#000000"
@@ -711,70 +1106,375 @@ export const Homepage: React.FC<HomepageProps> = ({
 
                   {/* Mode 2: Homologous Chromosomes & Crossing Over (Cặp NST tương đồng) */}
                   {heroWidgetMode === "chromosomes" && (
-                    <svg viewBox="0 0 300 300" className="w-full h-full drop-shadow-sm overflow-visible">
-                      <rect x="20" y="20" width="260" height="260" rx="16" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-200 dark:text-slate-800" />
-                      
+                    <svg
+                      viewBox="0 0 300 300"
+                      className="w-full h-full drop-shadow-sm overflow-visible"
+                    >
+                      <rect
+                        x="20"
+                        y="20"
+                        width="260"
+                        height="260"
+                        rx="16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        className="text-slate-200 dark:text-slate-800"
+                      />
+
                       {/* Central Spindle Axis */}
-                      <line x1="150" y1="10" x2="150" y2="290" stroke="#10B981" strokeWidth="2" strokeDasharray="4 4" style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.8))" }} />
-                      <line x1="10" y1="150" x2="290" y2="150" stroke="#10B981" strokeWidth="2" strokeDasharray="4 4" style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.8))" }} />
+                      <line
+                        x1="150"
+                        y1="10"
+                        x2="150"
+                        y2="290"
+                        stroke="#10B981"
+                        strokeWidth="2"
+                        strokeDasharray="4 4"
+                        style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.8))" }}
+                      />
+                      <line
+                        x1="10"
+                        y1="150"
+                        x2="290"
+                        y2="150"
+                        stroke="#10B981"
+                        strokeWidth="2"
+                        strokeDasharray="4 4"
+                        style={{ filter: "drop-shadow(0 0 5px rgba(16,185,129,0.8))" }}
+                      />
 
                       {/* Maternal Chromosome (Từ Mẹ - Tím Lavender) */}
                       <g className="cursor-pointer" onClick={() => setCrossedOver(!crossedOver)}>
                         {/* Upper chromatid arm */}
-                        <rect x="95" y="45" width="22" height="90" rx="11" fill="#A78BFA" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
-                        <rect x="120" y="45" width="22" height="90" rx="11" fill="#A78BFA" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
+                        <rect
+                          x="95"
+                          y="45"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#A78BFA"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
+                        <rect
+                          x="120"
+                          y="45"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#A78BFA"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
                         {/* Centromere */}
-                        <circle cx="118" cy="150" r="13" fill="#10B981" stroke="currentColor" strokeWidth="2" className="text-slate-900 dark:text-white" />
+                        <circle
+                          cx="118"
+                          cy="150"
+                          r="13"
+                          fill="#10B981"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          className="text-slate-900 dark:text-white"
+                        />
                         {/* Lower chromatid arm (swap segment if crossed over) */}
-                        <rect x="95" y="165" width="22" height="90" rx="11" fill="#A78BFA" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
-                        <rect x="120" y="165" width="22" height="90" rx="11" fill={crossedOver ? "#06B6D4" : "#A78BFA"} stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white transition-colors duration-300" />
+                        <rect
+                          x="95"
+                          y="165"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#A78BFA"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
+                        <rect
+                          x="120"
+                          y="165"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill={crossedOver ? "#06B6D4" : "#A78BFA"}
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white transition-colors duration-300"
+                        />
                         {/* Gene loci labels */}
-                        <text x="106" y="80" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">A</text>
-                        <text x="131" y="80" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">A</text>
-                        <text x="106" y="215" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">B</text>
-                        <text x="131" y="215" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">{crossedOver ? "b" : "B"}</text>
+                        <text
+                          x="106"
+                          y="80"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          A
+                        </text>
+                        <text
+                          x="131"
+                          y="80"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          A
+                        </text>
+                        <text
+                          x="106"
+                          y="215"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          B
+                        </text>
+                        <text
+                          x="131"
+                          y="215"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          {crossedOver ? "b" : "B"}
+                        </text>
                       </g>
 
                       {/* Paternal Chromosome (Từ Bố - Xanh Cyan) */}
                       <g className="cursor-pointer" onClick={() => setCrossedOver(!crossedOver)}>
                         {/* Upper chromatid arm */}
-                        <rect x="158" y="45" width="22" height="90" rx="11" fill="#06B6D4" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
-                        <rect x="183" y="45" width="22" height="90" rx="11" fill="#06B6D4" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
+                        <rect
+                          x="158"
+                          y="45"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#06B6D4"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
+                        <rect
+                          x="183"
+                          y="45"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#06B6D4"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
                         {/* Centromere */}
-                        <circle cx="182" cy="150" r="13" fill="#10B981" stroke="currentColor" strokeWidth="2" className="text-slate-900 dark:text-white" />
+                        <circle
+                          cx="182"
+                          cy="150"
+                          r="13"
+                          fill="#10B981"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          className="text-slate-900 dark:text-white"
+                        />
                         {/* Lower chromatid arm (swap segment if crossed over) */}
-                        <rect x="158" y="165" width="22" height="90" rx="11" fill={crossedOver ? "#A78BFA" : "#06B6D4"} stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white transition-colors duration-300" />
-                        <rect x="183" y="165" width="22" height="90" rx="11" fill="#06B6D4" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white" />
+                        <rect
+                          x="158"
+                          y="165"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill={crossedOver ? "#A78BFA" : "#06B6D4"}
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white transition-colors duration-300"
+                        />
+                        <rect
+                          x="183"
+                          y="165"
+                          width="22"
+                          height="90"
+                          rx="11"
+                          fill="#06B6D4"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          className="text-slate-900 dark:text-white"
+                        />
                         {/* Gene loci labels */}
-                        <text x="169" y="80" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">a</text>
-                        <text x="194" y="80" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">a</text>
-                        <text x="169" y="215" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">{crossedOver ? "B" : "b"}</text>
-                        <text x="194" y="215" fontSize="11" fontWeight="bold" fill="#FFFFFF" textAnchor="middle">b</text>
+                        <text
+                          x="169"
+                          y="80"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          a
+                        </text>
+                        <text
+                          x="194"
+                          y="80"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          a
+                        </text>
+                        <text
+                          x="169"
+                          y="215"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          {crossedOver ? "B" : "b"}
+                        </text>
+                        <text
+                          x="194"
+                          y="215"
+                          fontSize="11"
+                          fontWeight="bold"
+                          fill="#FFFFFF"
+                          textAnchor="middle"
+                        >
+                          b
+                        </text>
                       </g>
 
                       {/* Pointer */}
-                      <g transform="translate(145, 185)" className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000">
-                        <path d="M 0 0 L 0 22 L 6 16 L 11 26 L 14 24.5 L 9 14.5 L 16 14.5 Z" fill="#000000" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+                      <g
+                        transform="translate(145, 185)"
+                        className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000"
+                      >
+                        <path
+                          d="M 0 0 L 0 22 L 6 16 L 11 26 L 14 24.5 L 9 14.5 L 16 14.5 Z"
+                          fill="#000000"
+                          stroke="#FFFFFF"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
                       </g>
                     </svg>
                   )}
 
                   {/* Mode 3: Original Math Dissection Puzzle */}
                   {heroWidgetMode === "math" && (
-                    <svg viewBox="0 0 300 300" className="w-full h-full drop-shadow-sm overflow-visible">
-                      <path d="M 30 30 L 150 30 L 30 150 Z" fill={puzzlePieces.cornerTL ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("cornerTL")} />
-                      <path d="M 150 30 L 270 30 L 270 150 Z" fill={puzzlePieces.cornerTR ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("cornerTR")} />
-                      <path d="M 270 150 L 270 270 L 150 270 Z" fill={puzzlePieces.cornerBR ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("cornerBR")} />
-                      <path d="M 30 150 L 150 270 L 30 270 Z" fill={puzzlePieces.cornerBL ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("cornerBL")} />
-                      <polygon points="150,30 90,90 150,150 210,90" fill={puzzlePieces.innerSq ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("innerSq")} />
-                      <polygon points="150,30 210,90 270,150" fill={puzzlePieces.innerTR ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("innerTR")} />
-                      <polygon points="30,150 90,90 150,270" fill={puzzlePieces.innerBL ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("innerBL")} />
-                      <polygon points="150,150 210,90 270,150 210,210" fill={puzzlePieces.innerBR ? "#A78BFA" : "#FFFFFF"} stroke="currentColor" strokeWidth="2.5" className="cursor-pointer text-slate-900 dark:text-white" onClick={() => togglePiece("innerBR")} />
-                      <rect x="30" y="30" width="240" height="240" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-slate-900 dark:text-white pointer-events-none" />
-                      <line x1="10" y1="150" x2="290" y2="150" stroke="#10B981" strokeWidth="2.5" strokeDasharray="5 5" style={{ filter: "drop-shadow(0 0 6px rgba(16,185,129,0.9))" }} className="pointer-events-none" />
-                      <line x1="150" y1="10" x2="150" y2="290" stroke="#10B981" strokeWidth="2.5" strokeDasharray="5 5" style={{ filter: "drop-shadow(0 0 6px rgba(16,185,129,0.9))" }} className="pointer-events-none" />
-                      <g transform="translate(155, 130)" className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000">
-                        <path d="M 0 0 L 0 22 L 6 16 L 11 26 L 14 24.5 L 9 14.5 L 16 14.5 Z" fill="#000000" stroke="#FFFFFF" strokeWidth="2" strokeLinejoin="round" />
+                    <svg
+                      viewBox="0 0 300 300"
+                      className="w-full h-full drop-shadow-sm overflow-visible"
+                    >
+                      <path
+                        d="M 30 30 L 150 30 L 30 150 Z"
+                        fill={puzzlePieces.cornerTL ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("cornerTL")}
+                      />
+                      <path
+                        d="M 150 30 L 270 30 L 270 150 Z"
+                        fill={puzzlePieces.cornerTR ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("cornerTR")}
+                      />
+                      <path
+                        d="M 270 150 L 270 270 L 150 270 Z"
+                        fill={puzzlePieces.cornerBR ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("cornerBR")}
+                      />
+                      <path
+                        d="M 30 150 L 150 270 L 30 270 Z"
+                        fill={puzzlePieces.cornerBL ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("cornerBL")}
+                      />
+                      <polygon
+                        points="150,30 90,90 150,150 210,90"
+                        fill={puzzlePieces.innerSq ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("innerSq")}
+                      />
+                      <polygon
+                        points="150,30 210,90 270,150"
+                        fill={puzzlePieces.innerTR ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("innerTR")}
+                      />
+                      <polygon
+                        points="30,150 90,90 150,270"
+                        fill={puzzlePieces.innerBL ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("innerBL")}
+                      />
+                      <polygon
+                        points="150,150 210,90 270,150 210,210"
+                        fill={puzzlePieces.innerBR ? "#A78BFA" : "#FFFFFF"}
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="cursor-pointer text-slate-900 dark:text-white"
+                        onClick={() => togglePiece("innerBR")}
+                      />
+                      <rect
+                        x="30"
+                        y="30"
+                        width="240"
+                        height="240"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        className="text-slate-900 dark:text-white pointer-events-none"
+                      />
+                      <line
+                        x1="10"
+                        y1="150"
+                        x2="290"
+                        y2="150"
+                        stroke="#10B981"
+                        strokeWidth="2.5"
+                        strokeDasharray="5 5"
+                        style={{ filter: "drop-shadow(0 0 6px rgba(16,185,129,0.9))" }}
+                        className="pointer-events-none"
+                      />
+                      <line
+                        x1="150"
+                        y1="10"
+                        x2="150"
+                        y2="290"
+                        stroke="#10B981"
+                        strokeWidth="2.5"
+                        strokeDasharray="5 5"
+                        style={{ filter: "drop-shadow(0 0 6px rgba(16,185,129,0.9))" }}
+                        className="pointer-events-none"
+                      />
+                      <g
+                        transform="translate(155, 130)"
+                        className="pointer-events-none filter drop-shadow-md animate-bounce duration-1000"
+                      >
+                        <path
+                          d="M 0 0 L 0 22 L 6 16 L 11 26 L 14 24.5 L 9 14.5 L 16 14.5 Z"
+                          fill="#000000"
+                          stroke="#FFFFFF"
+                          strokeWidth="2"
+                          strokeLinejoin="round"
+                        />
                       </g>
                     </svg>
                   )}
@@ -788,9 +1488,13 @@ export const Homepage: React.FC<HomepageProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold">
                         <button
                           type="button"
-                          onClick={() => setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")}
+                          onClick={() =>
+                            setActiveBoneGroup(activeBoneGroup === "humerus" ? "all" : "humerus")
+                          }
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition cursor-pointer ${
-                            activeBoneGroup === "humerus" ? "bg-purple-100 text-purple-900 dark:bg-purple-900/60 dark:text-purple-200" : "text-slate-600 dark:text-slate-400"
+                            activeBoneGroup === "humerus"
+                              ? "bg-purple-100 text-purple-900 dark:bg-purple-900/60 dark:text-purple-200"
+                              : "text-slate-600 dark:text-slate-400"
                           }`}
                         >
                           <span className="w-2 h-2 rounded-full bg-[#A78BFA]" />
@@ -798,9 +1502,15 @@ export const Homepage: React.FC<HomepageProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setActiveBoneGroup(activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna")}
+                          onClick={() =>
+                            setActiveBoneGroup(
+                              activeBoneGroup === "radiusUlna" ? "all" : "radiusUlna"
+                            )
+                          }
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition cursor-pointer ${
-                            activeBoneGroup === "radiusUlna" ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200" : "text-slate-600 dark:text-slate-400"
+                            activeBoneGroup === "radiusUlna"
+                              ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-200"
+                              : "text-slate-600 dark:text-slate-400"
                           }`}
                         >
                           <span className="w-2 h-2 rounded-full bg-[#10B981]" />
@@ -808,9 +1518,13 @@ export const Homepage: React.FC<HomepageProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")}
+                          onClick={() =>
+                            setActiveBoneGroup(activeBoneGroup === "carpals" ? "all" : "carpals")
+                          }
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition cursor-pointer ${
-                            activeBoneGroup === "carpals" ? "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200" : "text-slate-600 dark:text-slate-400"
+                            activeBoneGroup === "carpals"
+                              ? "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200"
+                              : "text-slate-600 dark:text-slate-400"
                           }`}
                         >
                           <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
@@ -818,9 +1532,15 @@ export const Homepage: React.FC<HomepageProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setActiveBoneGroup(activeBoneGroup === "phalanges" ? "all" : "phalanges")}
+                          onClick={() =>
+                            setActiveBoneGroup(
+                              activeBoneGroup === "phalanges" ? "all" : "phalanges"
+                            )
+                          }
                           className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition cursor-pointer ${
-                            activeBoneGroup === "phalanges" ? "bg-blue-100 text-blue-900 dark:bg-blue-900/60 dark:text-blue-200" : "text-slate-600 dark:text-slate-400"
+                            activeBoneGroup === "phalanges"
+                              ? "bg-blue-100 text-blue-900 dark:bg-blue-900/60 dark:text-blue-200"
+                              : "text-slate-600 dark:text-slate-400"
                           }`}
                         >
                           <span className="w-2 h-2 rounded-full bg-[#3B82F6]" />
@@ -829,18 +1549,22 @@ export const Homepage: React.FC<HomepageProps> = ({
                       </div>
 
                       <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-                        {homologySpecies === "human" && (
-                          isVi ? "🧍 Người: Ngón cái đối diện linh hoạt thích nghi cầm nắm & sử dụng công cụ." : "🧍 Human: Opposable thumb adapted for dexterity and tool manipulation."
-                        )}
-                        {homologySpecies === "bat" && (
-                          isVi ? "🦇 Dơi: Đốt ngón 2–5 kéo dài cực đại căng màng bay, ngón 1 thành móng móc." : "🦇 Bat: Digits 2–5 dramatically elongated to support flight wing membrane."
-                        )}
-                        {homologySpecies === "whale" && (
-                          isVi ? "🐋 Cá voi: Xương cánh tay dẹt, tăng đốt ngón tạo thành mái chèo thủy động học." : "🐋 Whale: Shortened stout bones with polyphalangy creating a hydrodynamic paddle."
-                        )}
-                        {homologySpecies === "cat" && (
-                          isVi ? "🐾 Mèo: Đi trên đầu ngón (digitigrade) có vuốt co rút thích nghi chạy & bắt mồi." : "🐾 Cat: Digitigrade limb adapted for high-speed stealth locomotion."
-                        )}
+                        {homologySpecies === "human" &&
+                          (isVi
+                            ? "🧍 Người: Ngón cái đối diện linh hoạt thích nghi cầm nắm & sử dụng công cụ."
+                            : "🧍 Human: Opposable thumb adapted for dexterity and tool manipulation.")}
+                        {homologySpecies === "bat" &&
+                          (isVi
+                            ? "🦇 Dơi: Đốt ngón 2–5 kéo dài cực đại căng màng bay, ngón 1 thành móng móc."
+                            : "🦇 Bat: Digits 2–5 dramatically elongated to support flight wing membrane.")}
+                        {homologySpecies === "whale" &&
+                          (isVi
+                            ? "🐋 Cá voi: Xương cánh tay dẹt, tăng đốt ngón tạo thành mái chèo thủy động học."
+                            : "🐋 Whale: Shortened stout bones with polyphalangy creating a hydrodynamic paddle.")}
+                        {homologySpecies === "cat" &&
+                          (isVi
+                            ? "🐾 Mèo: Đi trên đầu ngón (digitigrade) có vuốt co rút thích nghi chạy & bắt mồi."
+                            : "🐾 Cat: Digitigrade limb adapted for high-speed stealth locomotion.")}
                       </p>
 
                       <div className="flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 pt-1">
@@ -861,15 +1585,25 @@ export const Homepage: React.FC<HomepageProps> = ({
                     <div className="space-y-1.5 text-center">
                       <p className="text-[11px] text-slate-700 dark:text-slate-200 font-semibold">
                         {crossedOver
-                          ? (isVi ? "✅ Đã xảy ra trao đổi chéo (Crossing-over)! Tái tổ hợp Alen B ↔ b." : "✅ Crossover completed! Recombined alleles B ↔ b.")
-                          : (isVi ? "Cặp NST tương đồng (1 nguồn gốc Mẹ, 1 nguồn gốc Bố) mang các locus gen A/a, B/b." : "Homologous chromosome pair (maternal & paternal) carrying gene loci.")}
+                          ? isVi
+                            ? "✅ Đã xảy ra trao đổi chéo (Crossing-over)! Tái tổ hợp Alen B ↔ b."
+                            : "✅ Crossover completed! Recombined alleles B ↔ b."
+                          : isVi
+                            ? "Cặp NST tương đồng (1 nguồn gốc Mẹ, 1 nguồn gốc Bố) mang các locus gen A/a, B/b."
+                            : "Homologous chromosome pair (maternal & paternal) carrying gene loci."}
                       </p>
                       <button
                         type="button"
                         onClick={() => setCrossedOver(!crossedOver)}
                         className="px-3 py-1 rounded-full bg-[#05ac60] text-white text-[10px] font-bold shadow-xs hover:bg-[#049653] transition cursor-pointer"
                       >
-                        {crossedOver ? (isVi ? "Hoàn nguyên vị trí gen" : "Reset chromosomes") : (isVi ? "Kích hoạt trao đổi chéo" : "Simulate crossing-over")}
+                        {crossedOver
+                          ? isVi
+                            ? "Hoàn nguyên vị trí gen"
+                            : "Reset chromosomes"
+                          : isVi
+                            ? "Kích hoạt trao đổi chéo"
+                            : "Simulate crossing-over"}
                       </button>
                     </div>
                   )}
@@ -880,7 +1614,9 @@ export const Homepage: React.FC<HomepageProps> = ({
                       <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#A78BFA]" />
                         <span>
-                          {isVi ? `Diện tích: ${filledCount}/8 (${Math.round((filledCount / 8) * 100)}%)` : `Area: ${filledCount}/8 (${Math.round((filledCount / 8) * 100)}%)`}
+                          {isVi
+                            ? `Diện tích: ${filledCount}/8 (${Math.round((filledCount / 8) * 100)}%)`
+                            : `Area: ${filledCount}/8 (${Math.round((filledCount / 8) * 100)}%)`}
                         </span>
                       </div>
                       <button
@@ -985,7 +1721,8 @@ export const Homepage: React.FC<HomepageProps> = ({
               Phương pháp học tập thế hệ mới
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-              Kết hợp hoàn hảo giữa phương pháp sư phạm Socratic và Trí tuệ Nhân tạo để đào sâu tư duy.
+              Kết hợp hoàn hảo giữa phương pháp sư phạm Socratic và Trí tuệ Nhân tạo để đào sâu tư
+              duy.
             </p>
           </div>
 
@@ -1061,7 +1798,8 @@ export const Homepage: React.FC<HomepageProps> = ({
               {t("courses_heading", "Khám phá các khóa học theo lĩnh vực")}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-              Hàng nghìn bài giảng video, bài tập thực hành thích ứng và bài kiểm tra tinh thông theo từng khối lớp.
+              Hàng nghìn bài giảng video, bài tập thực hành thích ứng và bài kiểm tra tinh thông
+              theo từng khối lớp.
             </p>
           </div>
 
@@ -1081,7 +1819,8 @@ export const Homepage: React.FC<HomepageProps> = ({
                     Toán học K–12
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Từ số học cơ bản đến đại số, hình học, lượng giác và giải tích vi phân ôn thi THPT Quốc gia.
+                    Từ số học cơ bản đến đại số, hình học, lượng giác và giải tích vi phân ôn thi
+                    THPT Quốc gia.
                   </p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -1127,7 +1866,8 @@ export const Homepage: React.FC<HomepageProps> = ({
                     Khoa học & STEM
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Khám phá thế giới qua các bài học tương tác: Vật lý, Hóa học, Sinh học và Khoa học Tự nhiên.
+                    Khám phá thế giới qua các bài học tương tác: Vật lý, Hóa học, Sinh học và Khoa
+                    học Tự nhiên.
                   </p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -1173,7 +1913,8 @@ export const Homepage: React.FC<HomepageProps> = ({
                     Lập trình & Tin học
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Xây dựng tư duy logic qua Scratch, Python, thuật toán và nhập môn Trí tuệ nhân tạo (AI).
+                    Xây dựng tư duy logic qua Scratch, Python, thuật toán và nhập môn Trí tuệ nhân
+                    tạo (AI).
                   </p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -1219,7 +1960,8 @@ export const Homepage: React.FC<HomepageProps> = ({
                     Ngôn ngữ & Xã hội
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                    Trau dồi cảm thụ Ngữ Văn, Tiếng Anh giao tiếp K–12, Lịch sử và Địa lý quê hương Việt Nam.
+                    Trau dồi cảm thụ Ngữ Văn, Tiếng Anh giao tiếp K–12, Lịch sử và Địa lý quê hương
+                    Việt Nam.
                   </p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -1314,12 +2056,14 @@ export const Homepage: React.FC<HomepageProps> = ({
 
           {/* Right: Mastery Growth graphic */}
           <div className="relative flex justify-center items-center bg-slate-50 dark:bg-slate-800/60 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <img
+            <Image
               src="/img-web/v2_growing_asset.svg"
               alt="4 cấp độ tinh thông kỹ năng: Chưa học - Làm quen - Thành thạo - Tinh thông"
               className="w-full max-w-md object-contain drop-shadow-sm"
               loading="lazy"
               decoding="async"
+              width={600}
+              height={400}
             />
           </div>
         </div>
@@ -1333,22 +2077,26 @@ export const Homepage: React.FC<HomepageProps> = ({
           {/* Left image */}
           <div className="flex justify-center">
             <div className="relative w-full max-w-sm">
-              <img
+              <Image
                 src="/img-web/background-hoc-tap-1-002.webp"
                 alt="Kết quả học sinh"
                 className="w-full rounded-3xl object-cover shadow-xl border border-slate-200 dark:border-slate-700"
                 style={{ aspectRatio: "1/1" }}
                 loading="lazy"
                 decoding="async"
+                width={1000}
+                height={625}
               />
               {/* Floating progress chart overlay */}
               <div className="absolute -bottom-5 -right-5 bg-white dark:bg-[#131E35] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-3">
-                <img
+                <Image
                   src="/img-web/ebae4d32de6a73eb-real_progress_graphic.svg"
                   alt="Biểu đồ kỹ năng"
                   className="w-36 h-auto"
                   loading="lazy"
                   decoding="async"
+                  width={600}
+                  height={400}
                 />
               </div>
             </div>
@@ -1407,7 +2155,7 @@ export const Homepage: React.FC<HomepageProps> = ({
               <button
                 key={tItem.key}
                 type="button"
-                onClick={() => setActiveAudienceTab(tItem.key as any)}
+                onClick={() => setActiveAudienceTab(tItem.key as typeof activeAudienceTab)}
                 className={`pb-3 text-sm sm:text-base font-bold whitespace-nowrap border-b-2 transition cursor-pointer ${
                   activeAudienceTab === tItem.key
                     ? "border-[#1865F2] dark:border-blue-400 text-[#1865F2] dark:text-blue-400"
@@ -1477,7 +2225,7 @@ export const Homepage: React.FC<HomepageProps> = ({
             {/* Right side image depending on tab */}
             <div className="flex justify-center">
               <div className="w-full max-w-md rounded-2xl overflow-hidden bg-[#E8F5FF] dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 shadow-md">
-                <img
+                <Image
                   src={
                     activeAudienceTab === "schools" || activeAudienceTab === "teachers"
                       ? "/img-web/Healthcare-Market-Access-Banner-2-AdobeStock_829907754-1.png"
@@ -1487,6 +2235,8 @@ export const Homepage: React.FC<HomepageProps> = ({
                   className="w-full h-56 object-cover"
                   loading="lazy"
                   decoding="async"
+                  width={1000}
+                  height={625}
                 />
                 <div className="p-4 space-y-2">
                   <div className="flex items-center gap-2">
@@ -1552,12 +2302,14 @@ export const Homepage: React.FC<HomepageProps> = ({
           <div className="flex justify-center">
             <div className="relative">
               <div className="w-72 h-72 bg-gradient-to-br from-emerald-500/20 to-blue-500/10 rounded-3xl flex items-center justify-center border border-white/10 shadow-xl">
-                <img
+                <Image
                   src="/img-web/khan-illustration.svg"
                   alt="DMK AI Mascot"
                   className="w-48 h-48 object-contain drop-shadow-2xl"
                   loading="lazy"
                   decoding="async"
+                  width={192}
+                  height={192}
                 />
               </div>
               {/* Floating chat bubble */}

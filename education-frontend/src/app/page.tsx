@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import React, { useState, useEffect } from "react";
 import { User, UserRole, Grade, Lesson } from "@/types";
 import { MOCK_USERS, MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
@@ -59,6 +61,7 @@ const ContactPage = dynamic(
 );
 
 export default function HomePage() {
+  const router = useRouter();
   const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]); // Lớp 5
   const [activeView, setActiveView] = useState<
@@ -75,6 +78,8 @@ export default function HomePage() {
   >("home");
   const [selectedLesson, setSelectedLesson] = useState<Lesson>(MOCK_LESSONS[1]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  // Bài đang mở trong phòng học: gửi kèm câu hỏi để gia sư AI tìm tài liệu đúng bài/môn
+  const [chatLesson, setChatLesson] = useState<Lesson | null>(null);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
 
   useEffect(() => {
@@ -232,7 +237,7 @@ export default function HomePage() {
         }
         onChangeView={(v) => {
           if (v === "admin") {
-            window.location.href = "/admin";
+            router.push("/admin");
           } else if (v === "dashboard") setActiveView("dashboard");
           else if (v === "login") setActiveView("login");
           else if (v === "register") setActiveView("register");
@@ -347,6 +352,7 @@ export default function HomePage() {
               }}
               onOpenAiChat={() => setIsAiChatOpen(true)}
               onCompleteLesson={handleCompleteLesson}
+              onActiveLessonChange={setChatLesson}
             />
           </div>
         )}
@@ -354,6 +360,8 @@ export default function HomePage() {
 
       <SocraticChatbot
         currentUser={currentUser || MOCK_USERS.student}
+        activeLessonId={activeView === "lesson" ? chatLesson?.id : undefined}
+        activeLessonTitle={activeView === "lesson" ? chatLesson?.title : undefined}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}

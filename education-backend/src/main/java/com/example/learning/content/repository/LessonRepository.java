@@ -3,9 +3,11 @@ package com.example.learning.content.repository;
 import com.example.learning.content.entity.Lesson;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -17,4 +19,10 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     List<Lesson> findRecentPublished();
 
     long countByPublishedTrue();
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade WHERE l.published = true")
+    List<Lesson> findPublishedWithSubjectAndGrade();
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade WHERE l.id = :id")
+    Optional<Lesson> findWithSubjectAndGradeById(@Param("id") UUID id);
 }

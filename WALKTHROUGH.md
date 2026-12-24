@@ -39,27 +39,27 @@ Dự án đã được triển khai và hoàn thiện bám sát 100% **Đặc T�
 - `POST /api/v1/lessons/{lessonId}/quiz/submit`: Chấm điểm trắc nghiệm tự động, cấp điểm năng lượng và huy hiệu.
 
 ### D. Trí tuệ nhân tạo Socratic (`/api/v1/ai`)
-- `POST /api/v1/ai/learning/chat`: Gia sư Khanmigo Socratic không giải bài hộ mà đặt câu hỏi dẫn dắt; tự động kiểm soát quota 30 câu hỏi/ngày.
+- `POST /api/v1/ai/learning/chat`: Gia sư AI (OpenAI gpt-4o-mini) với 5 chế độ, trả lời dựa trên tài liệu đúng bài/môn trong kho tri thức; quota 30 câu hỏi/ngày. Không có `OPENAI_API_KEY` thì dùng bộ máy trả lời viết sẵn.
 - `POST /api/v1/ai/admin/chat`: Trợ lý hướng dẫn vận hành và cấu hình nghiệp vụ cho Quản trị viên & Giáo viên.
 - `GET /api/v1/ai/sessions/{id}/history`: Lịch sử các lượt trao đổi theo phiên.
+- `/api/v1/admin/knowledge/*`: Kho tri thức AI: nạp PDF/TXT/MD theo môn học, đồng bộ bài học, vector hóa (tab Trợ lý AI trong trang quản trị).
 
 ### E. Quản trị hệ thống & Kiểm toán (`/api/v1/admin`)
 - `GET /api/v1/admin/reports/overview`: Báo cáo tổng quan số lượng học viên, bài học, lượt thi, chi phí AI và trạng thái JVM/HikariCP.
 - `GET /api/v1/admin/users`: Danh sách người dùng theo vai trò RBAC.
 - `PATCH /api/v1/admin/users/{id}/status`: Kích hoạt / vô hiệu hóa tài khoản (PDF Mục 5).
 - `GET /api/v1/admin/audit-logs`: Danh sách nhật ký kiểm toán hệ thống.
-- `POST /api/v1/admin/media/upload-url`: Cấp S3 Presigned URL để upload trực tiếp lên cloud storage.
+- `POST /api/v1/admin/media/upload-url`: Kiểm tra tên, loại và dung lượng tệp, rồi cấp chữ ký upload Cloudinary (mặc định) hoặc Presigned URL R2 để trình duyệt tải thẳng lên kho lưu trữ.
 
 ---
 
 ## 3. Tài Khoản Thử Nghiệm Sẵn Có (Seed Database)
 
-Mật khẩu chung cho các tài khoản seed là: `password123`
+Các tài khoản seed dùng mật khẩu mẫu đã bị vô hiệu hóa ở migration V5. Để tạo quản trị viên thật, đăng ký một tài khoản mới với mật khẩu riêng, rồi cấp quyền `ADMIN` bằng thao tác cơ sở dữ liệu có kiểm soát: `UPDATE users SET role = 'ADMIN' WHERE username = '<ten_tai_khoan_moi>';`. Chỉ thực hiện thao tác này cho tài khoản đã xác minh thuộc người quản trị.
 
 1. **Quản trị viên**: `username: admin` (Vai trò: `ADMIN`)
 2. **Giáo viên**: `username: teacher_mai` (Vai trò: `TEACHER`)
 3. **Học sinh 1**: `username: student_an` (Vai trò: `STUDENT` · 2,450 điểm năng lượng · Streak 7 ngày)
-4. **Học sinh 2**: `username: hocsinh1` (Vai trò: `STUDENT` · 1,500 điểm năng lượng)
 
 ---
 
@@ -75,7 +75,7 @@ Mật khẩu chung cho các tài khoản seed là: `password123`
 - **File cấu hình & Schema**: `education-frontend/prisma/schema.prisma` (Introspect tự động 11 models từ PostgreSQL `learning_db`)
 - **Singleton Client**: `education-frontend/src/lib/prisma.ts`
 - **Biến môi trường**: `education-frontend/.env` (`DATABASE_URL="postgresql://postgres:postgres@localhost:5432/learning_db?schema=public"`)
-- **Test Endpoint (Next.js API Route)**: [http://localhost:3000/api/prisma-test](http://localhost:3000/api/prisma-test)
+- Endpoint kiểm tra Prisma công khai đã được gỡ bỏ để tránh lộ thông tin người dùng và lỗi cơ sở dữ liệu.
 
 ---
 

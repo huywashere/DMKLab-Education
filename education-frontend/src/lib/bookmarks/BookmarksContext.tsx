@@ -86,15 +86,17 @@ export const BookmarksProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [isBookmarksModalOpen, setIsBookmarksModalOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedB = localStorage.getItem(STORAGE_KEY);
-      if (savedB) setBookmarkedLessons(JSON.parse(savedB));
-
-      const savedN = localStorage.getItem(NOTES_STORAGE_KEY);
-      if (savedN) setNotes(JSON.parse(savedN));
-    } catch {
-      // Fallback
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const savedB = localStorage.getItem(STORAGE_KEY);
+        if (savedB) setBookmarkedLessons(JSON.parse(savedB));
+        const savedN = localStorage.getItem(NOTES_STORAGE_KEY);
+        if (savedN) setNotes(JSON.parse(savedN));
+      } catch {
+        // Keep defaults when storage is unavailable
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const toggleBookmark = (lesson: {

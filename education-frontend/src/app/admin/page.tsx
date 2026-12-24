@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
+
+import { useRouter } from "next/navigation";
+
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { User } from "@/types";
-import { MOCK_USERS } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { AdminDashboard, AdminTabType } from "@/features/admin/AdminDashboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
@@ -25,34 +28,43 @@ import {
   X,
   Server,
   Database,
-  Search,
   ChevronRight,
   Sparkles,
-  LayoutDashboard,
   Lock,
   RotateCcw,
 } from "lucide-react";
 
 export default function StandaloneAdminPortalPage() {
-  const [currentUser, setCurrentUser] = useState<User>(MOCK_USERS.admin);
+  const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTabType>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
 
   useEffect(() => {
     api
       .getMyProfile()
       .then((profile) => {
-        if (profile) {
+        if (profile && (profile.role === "ADMIN" || profile.role === "SUPER_ADMIN")) {
           setCurrentUser(profile);
+        } else {
+          router.replace("/");
         }
       })
       .catch(() => {
-        setCurrentUser(MOCK_USERS.admin);
+        router.replace("/");
       });
-  }, []);
+  }, [router]);
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-white p-8 text-center text-slate-600">
+        Đang xác thực quyền quản trị...
+      </div>
+    );
+  }
 
   const navMenuItems = [
     {
@@ -136,10 +148,12 @@ export default function StandaloneAdminPortalPage() {
         {/* Sidebar Header: Logo & Branding */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800/80 shrink-0">
           <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden group">
-            <img
+            <Image
               src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
               alt="DMKLab"
               className="h-8 w-auto object-contain shrink-0"
+              width={793}
+              height={315}
             />
             {isSidebarOpen && (
               <div className="flex flex-col min-w-0 transition-opacity duration-200">
@@ -245,10 +259,13 @@ export default function StandaloneAdminPortalPage() {
               {/* Admin User Card */}
               <div className="flex items-center justify-between gap-2 pt-1">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img
+                  <Image
                     src={currentUser.avatarUrl}
                     alt={currentUser.fullName}
                     className="w-8 h-8 rounded-full object-cover border border-slate-700 bg-slate-800 shrink-0"
+                    width={96}
+                    height={96}
+                    unoptimized
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white truncate">{currentUser.fullName}</p>
@@ -261,7 +278,7 @@ export default function StandaloneAdminPortalPage() {
                 <button
                   onClick={() => {
                     api.clearToken();
-                    window.location.href = "/";
+                    router.push("/");
                   }}
                   className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 rounded-lg transition cursor-pointer"
                   title="Đăng xuất khỏi Admin"
@@ -279,7 +296,7 @@ export default function StandaloneAdminPortalPage() {
               <button
                 onClick={() => {
                   api.clearToken();
-                  window.location.href = "/";
+                  router.push("/");
                 }}
                 className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition cursor-pointer"
                 title="Đăng xuất"
@@ -365,7 +382,7 @@ export default function StandaloneAdminPortalPage() {
             key={refreshKey}
             currentUser={currentUser}
             onExitAdmin={() => {
-              window.location.href = "/";
+              router.push("/");
             }}
             hideHeaderBanner={true}
             currentTab={activeTab}

@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 import com.example.learning.platform.security.JwtBlacklistService;
 import com.example.learning.platform.storage.StorageDto;
 import com.example.learning.platform.storage.StorageService;
+import com.example.learning.platform.storage.UploadPolicy;
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -41,6 +42,7 @@ public class AdminController {
     private final RateLimiterService rateLimiterService;
     private final JwtBlacklistService jwtBlacklistService;
     private final StorageService storageService;
+    private final UploadPolicy uploadPolicy;
     private final org.springframework.cache.CacheManager cacheManager;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -140,38 +142,42 @@ public class AdminController {
     }
 
     @PostMapping("/media/upload-url")
-    @Operation(summary = "Cấp Presigned URL Cloudflare R2 / S3 để tải tệp tin thẳng lên Edge Object Storage (Miễn phí Egress)", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Cấp URL/chữ ký để trình duyệt tải tệp thẳng lên kho lưu trữ (Cloudinary hoặc Cloudflare R2)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<AdminDto.UploadUrlResponse>> getPresignedUploadUrl(
             @RequestBody AdminDto.UploadUrlRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
 
-        String filename = req.getFilename() != null ? req.getFilename() : "lesson_video.mp4";
-
-        if (!com.example.learning.platform.security.FileSignatureValidator.isSafeFilename(filename)) {
-            UUID actorId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
-            auditService.logAction(actorId, "MALICIOUS_UPLOAD_BLOCKED", "SECURITY", filename, "Phát hiện tệp tin chứa phần mở rộng thực thi hoặc ký tự nguy hiểm bị cấm", "127.0.0.1");
-            throw new RuntimeException("Tên tệp tin không hợp lệ hoặc chứa định dạng thực thi nguy hiểm bị cấm.");
+        UploadPolicy.ValidatedUpload upload;
+        try {
+            upload = uploadPolicy.validate(req.getFilename(), req.getContentType(), req.getFileSizeBytes());
+        } catch (UploadPolicy.UnsafeFilenameException e) {
+            auditService.logAction(principal.getId(), "MALICIOUS_UPLOAD_BLOCKED", "SECURITY", e.getFilename(), "Phát hiện tệp tin chứa phần mở rộng thực thi hoặc ký tự nguy hiểm bị cấm", "127.0.0.1");
+            throw e;
         }
 
         StorageDto.PresignedUploadResponse r2Res = storageService.createPresignedUploadUrl(
-                filename,
-                req.getContentType(),
-                req.getFileSizeBytes() != null ? req.getFileSizeBytes() : 0L,
-                "videos/k12"
+                upload.filename(),
+                upload.contentType(),
+                upload.sizeBytes(),
+                upload.category().getDirectory()
         );
 
-        UUID actorId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
         auditService.logAction(
-                actorId,
+                principal.getId(),
                 "REQUEST_UPLOAD_URL",
                 "MEDIA_ASSET",
                 r2Res.getStorageKey(),
-                "Yêu cầu Presigned Upload URL qua " + r2Res.getProvider() + " cho video: " + filename + " (" + req.getFileSizeBytes() + " bytes)",
+                "Yêu cầu upload qua " + r2Res.getProvider() + " cho tệp: " + upload.filename() + " (" + upload.sizeBytes() + " bytes)",
                 "127.0.0.1"
         );
 
         AdminDto.UploadUrlResponse response = AdminDto.UploadUrlResponse.builder()
                 .uploadUrl(r2Res.getUploadUrl())
+                .uploadMethod(r2Res.getUploadMethod())
+                .formFields(r2Res.getFormFields())
+                .fileFieldName(r2Res.getFileFieldName())
+                .mediaCategory(upload.category().name())
+                .maxFileSizeBytes(uploadPolicy.maxBytes(upload.category()))
                 .storageKey(r2Res.getStorageKey())
                 .publicCdnUrl(r2Res.getPublicCdnUrl())
                 .hlsStreamingUrl(r2Res.getHlsStreamingUrl())

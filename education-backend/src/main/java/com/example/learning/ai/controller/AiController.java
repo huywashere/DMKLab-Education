@@ -7,6 +7,7 @@ import com.example.learning.platform.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,30 +27,27 @@ public class AiController {
     @PostMapping("/learning/chat")
     @Operation(summary = "Chatbot học tập Socratic dành cho học sinh (Có kiểm soát quota & ngữ cảnh)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<AiChatDto.ChatResponse>> learningChat(
-            @RequestBody AiChatDto.ChatRequest req,
+            @Valid @RequestBody AiChatDto.ChatRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
-
-        UUID userId = principal != null ? principal.getId() : UUID.fromString("33333333-3333-3333-3333-333333333333");
         return ResponseEntity.ok(ApiResponse.success(
-                aiService.processLearningChat(userId, req)));
+                aiService.processLearningChat(principal.getId(), req)));
     }
 
     @PostMapping("/admin/chat")
     @Operation(summary = "Chatbot hướng dẫn nghiệp vụ dành cho Quản trị viên & Giáo viên", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<AiChatDto.ChatResponse>> adminChat(
-            @RequestBody AiChatDto.ChatRequest req,
+            @Valid @RequestBody AiChatDto.ChatRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
-
-        UUID userId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
         return ResponseEntity.ok(ApiResponse.success(
-                aiService.processAdminChat(userId, req)));
+                aiService.processAdminChat(principal.getId(), req)));
     }
 
     @GetMapping("/sessions/{sessionId}/history")
     @Operation(summary = "Lấy lịch sử tin nhắn của một phiên hội thoại AI", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<AiChatDto.MessageItem>>> getHistory(
-            @PathVariable UUID sessionId) {
+            @PathVariable UUID sessionId,
+            @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.success(
-                aiService.getSessionHistory(sessionId)));
+                aiService.getSessionHistory(sessionId, principal.getId())));
     }
 }

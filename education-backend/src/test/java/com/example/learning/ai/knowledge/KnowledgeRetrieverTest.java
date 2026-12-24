@@ -1,0 +1,115 @@
+package com.example.learning.ai.knowledge;
+
+import com.example.learning.ai.config.AiProperties;
+import com.example.learning.ai.llm.OpenAiClient;
+import com.example.learning.ai.usage.AiUsageService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class KnowledgeRetrieverTest {
+
+    private final KnowledgeChunkRepository chunkRepository = mock(KnowledgeChunkRepository.class);
+    private final KnowledgeDocumentRepository documentRepository = mock(KnowledgeDocumentRepository.class);
+    private final OpenAiClient openAiClient = mock(OpenAiClient.class);
+    private final AiUsageService usageService = mock(AiUsageService.class);
+    private final AiProperties properties = new AiProperties();
+    private final KnowledgeRetriever retriever =
+            new KnowledgeRetriever(chunkRepository, documentRepository, openAiClient, usageService, properties);
+
+    private final UUID docId = UUID.randomUUID();
+    private final UUID subjectId = UUID.randomUUID();
+
+    @BeforeEach
+    void setUp() {
+        when(documentRepository.findAllById(any())).thenReturn(List.of(
+                KnowledgeDocument.builder().id(docId).title("SGK Toán 4").sourceType("UPLOAD").build()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void candidates(KnowledgeChunk... chunks) {
+        when(chunkRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(chunks)));
+    }
+
+    @Test
+    void keywordSearchMatchesQuestionTypedWithoutDiacritics() {
+        KnowledgeChunk fractions = chunk("Phân số gồm tử số và mẫu số. Mẫu số cho biết đơn vị được chia thành mấy phần.", null);
+        KnowledgeChunk geometry = chunk("Hình vuông có bốn cạnh bằng nhau.", null);
+        candidates(fractions, geometry);
+        when(openAiClient.isConfigured()).thenReturn(false);
+
+        List<KnowledgeRetriever.RetrievedChunk> res = retriever.retrieve("mau so la gi",
+                new KnowledgeRetriever.Scope(null, subjectId, 4), UUID.randomUUID());
+
+        assertEquals(1, res.size());
+        assertEquals(fractions.getId(), res.get(0).chunkId());
+        assertEquals("KEYWORD", res.get(0).method());
+        assertEquals("SGK Toán 4", res.get(0).documentTitle());
+        verify(openAiClient, never()).embed(any());
+    }
+
+    @Test
+    void semanticSearchRanksByCosineAndRecordsUsage() {
+        KnowledgeChunk near = chunk("Đoạn gần nghĩa", new float[]{1f, 0f});
+        KnowledgeChunk far = chunk("Đoạn khác nghĩa", new float[]{0f, 1f});
+        KnowledgeChunk mid = chunk("Đoạn hơi gần", new float[]{0.8f, 0.6f});
+        candidates(far, mid, near);
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.embed(List.of("câu hỏi"))).thenReturn(
+                new OpenAiClient.EmbeddingResult(List.of(new float[]{1f, 0f}), 3, "text-embedding-3-small"));
+        UUID userId = UUID.randomUUID();
+
+        List<KnowledgeRetriever.RetrievedChunk> res = retriever.retrieve("câu hỏi", KnowledgeRetriever.Scope.everything(), userId);
+
+        // "far" có cosine 0 < minScore 0.25 nên bị loại
+        assertEquals(2, res.size());
+        assertEquals(near.getId(), res.get(0).chunkId());
+        assertEquals(mid.getId(), res.get(1).chunkId());
+        assertEquals("SEMANTIC", res.get(0).method());
+        verify(usageService).recordEmbedding(userId, "text-embedding-3-small", 3);
+    }
+
+    @Test
+    void fallsBackToKeywordsWhenEmbeddingCallFails() {
+        KnowledgeChunk c = chunk("Phân số gồm tử số và mẫu số.", new float[]{1f, 0f});
+        candidates(c);
+        when(openAiClient.isConfigured()).thenReturn(true);
+        when(openAiClient.embed(any())).thenThrow(new OpenAiClient.LlmException("HTTP 500", null));
+
+        List<KnowledgeRetriever.RetrievedChunk> res = retriever.retrieve("tử số", KnowledgeRetriever.Scope.everything(), null);
+
+        assertEquals(1, res.size());
+        assertEquals("KEYWORD", res.get(0).method());
+    }
+
+    @Test
+    void ignoresVectorsFromAnotherEmbeddingModel() {
+        KnowledgeChunk c = chunk("Phân số", new float[]{1f, 0f});
+        c.setEmbeddingModel("old-model");
+        candidates(c);
+        when(openAiClient.isConfigured()).thenReturn(true);
+
+        retriever.retrieve("phân số", KnowledgeRetriever.Scope.everything(), null);
+
+        verify(openAiClient, never()).embed(any());
+    }
+
+    private KnowledgeChunk chunk(String content, float[] vector) {
+        return KnowledgeChunk.builder()
+                .id(UUID.randomUUID()).documentId(docId).chunkIndex(0).content(content)
+                .embedding(vector == null ? null : VectorCodec.encode(vector))
+                .embeddingModel(vector == null ? null : "text-embedding-3-small")
+                .subjectId(subjectId).gradeLevel(4)
+                .build();
+    }
+}

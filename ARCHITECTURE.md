@@ -1,10 +1,12 @@
 # TÀI LIỆU KIẾN TRÚC HỆ THỐNG WEBSITE GIÁO DỤC TRỰC TUYẾN K–12 DMKLAB
-## (Phiên bản cập nhật mới nhất — DMKLab Education Platform)
+## (DMKLab Education Platform)
+
+> Sơ đồ diagrams.net có thể chỉnh sửa: [docs/DMKLab-System-Architecture.drawio](docs/DMKLab-System-Architecture.drawio). Sơ đồ này phản ánh các dịch vụ trong `docker-compose.yml`; phần mô tả chi tiết bên dưới có thể gồm định hướng chưa được triển khai.
 
 > **Dự án**: Nền Tảng Giáo Dục Trực Tuyến K–12 (Lớp 1 đến Lớp 12)  
 > **Thương hiệu**: DMKLab Education  
 > **Mô hình kiến trúc**: Modular Monolith tách biệt Client-Server + Dual-ORM Support (Spring Data JPA & Prisma ORM)  
-> **Ngày cập nhật**: Tháng 10/2026  
+> **Ngày cập nhật sơ đồ**: Tháng 11/2026  
 
 ---
 
@@ -17,8 +19,8 @@
 6. [Mô Hình Bảo Mật & Phân Quyền (RBAC + Audit Logging)](#6-mô-hình-bảo-mật--phân-quyền-rbac--audit-logging)
 7. [Luồng Nghiệp Vụ Trọng Yếu](#7-luồng-nghiệp-vụ-trọng-yếu)
    * [7.1. Video Streaming & Đồng Bộ Tiến Độ (Heartbeat Sync)](#71-video-streaming--đồng-bộ-tiến-độ-heartbeat-sync)
-   * [7.2. Gia Sư Trí Tuệ Nhân Tạo Socratic & Giới Hạn Quota](#72-gia-sư-trí-tuệ-nhân-tạo-socratic--giới-hạn-quota)
-   * [7.3. Tải Lên Media Trực Tiếp Qua S3 Presigned URL](#73-tải-lên-media-trực-tiếp-qua-s3-presigned-url)
+   * [7.2. Gia Sư AI (OpenAI gpt-4o-mini + Kho Tri Thức Theo Chủ Đề)](#72-gia-sư-ai-openai-gpt-4o-mini--kho-tri-thức-theo-chủ-đề)
+   * [7.3. Tải Lên Media Trực Tiếp Lên Cloudinary (Signed Upload)](#73-tải-lên-media-trực-tiếp-lên-cloudinary-signed-upload)
 8. [Cơ Sở Dữ Liệu & Sơ Đồ Thực Thể Quan Hệ (PostgreSQL ERD)](#8-cơ-sở-dữ-liệu--sơ-đồ-thực-thể-quan-hệ-postgresql-erd)
 9. [Danh Mục RESTful API Endpoints](#9-danh-mục-restful-api-endpoints)
 10. [Hướng Dẫn Cài Đặt & Vận Hành](#10-hướng-dẫn-cài-đặt--vận-hành)
@@ -144,7 +146,7 @@ Dự án áp dụng mô hình **Dual-ORM chuyên nghiệp**:
 2. **Prisma ORM (High-Performance Client & Next.js Server Side)**:
    * Tọa lạc tại `education-frontend/prisma/schema.prisma`.
    * Sử dụng lệnh `npx prisma db pull` để tự động đọc toàn bộ cấu trúc bảng từ PostgreSQL `learning_db`.
-   * Cung cấp **Singleton Client** [prisma.ts](file:///c:/DMKlab-Project/education-frontend/src/lib/prisma.ts) với Typescript Type-Safety tuyệt đối cho Next.js Server Actions và Route Handlers (ví dụ: `/api/prisma-test`).
+   * Cung cấp **Singleton Client** `education-frontend/src/lib/prisma.ts` cho truy vấn phía máy chủ. Endpoint kiểm tra Prisma công khai đã được gỡ bỏ.
 
 ---
 
@@ -204,46 +206,55 @@ sequenceDiagram
     Backend -->> Player: Trả về trạng thái hoàn thành & Cấp +50 Điểm năng lượng
 ```
 
-### 7.2. Gia Sư Trí Tuệ Nhân Tạo Socratic & Giới Hạn Quota
+### 7.2. Gia Sư AI (OpenAI gpt-4o-mini + Kho Tri Thức Theo Chủ Đề)
+Backend gọi OpenAI trực tiếp; khóa API không bao giờ xuống trình duyệt. Thiếu `OPENAI_API_KEY`, OpenAI lỗi, hoặc chạm trần `AI_MONTHLY_BUDGET_USD` thì tự chuyển sang bộ máy trả lời viết sẵn (`engine: "FALLBACK"` trong phản hồi).
+
 ```mermaid
 sequenceDiagram
     autonumber
     actor HọcViên as Học Viên
     participant Bot as DMK AI UI
     participant AIService as Spring Boot (AiService)
-    participant DB as PostgreSQL (chat_sessions, chat_messages)
+    participant DB as PostgreSQL
+    participant OpenAI as OpenAI API
 
-    HọcViên ->> Bot: Nhập câu hỏi: "Làm hộ em bài toán 1/2 + 1/3"
-    Bot ->> AIService: POST /api/v1/ai/learning/chat
-    AIService ->> DB: Đếm số tin nhắn của user trong ngày
-    alt Quota >= 30 câu hỏi / ngày
-        AIService -->> Bot: 429 Too Many Requests (Đã chạm hạn mức 30 câu/ngày)
+    HọcViên ->> Bot: "Làm hộ em bài toán 1/2 + 1/3"
+    Bot ->> AIService: POST /api/v1/ai/learning/chat (mode, gradeLevel, lessonId?)
+    AIService ->> DB: Khóa theo user, đếm tin nhắn trong ngày (giờ VN), lưu câu hỏi đã che SĐT/CCCD/email
+    alt Quota >= 30 câu / ngày
+        AIService -->> Bot: 429 + Retry-After (đến 0h giờ Việt Nam)
     else Còn Quota
-        AIService ->> AIService: Phân tích câu hỏi theo Phương pháp Gợi Mở (Socratic)
-        Note over AIService: Không giải bài hộ! Đặt câu hỏi dẫn dắt:<br/>"Để cộng 2 phân số khác mẫu, bước đầu tiên ta cần làm gì với mẫu số 2 và 3?"
-        AIService ->> DB: Lưu ChatMessage (sender: ASSISTANT, tokens_used: 1)
-        AIService -->> Bot: Trả về lời giải gợi ý + Quota còn lại
-        Bot -->> HọcViên: Hiển thị phản hồi thân thiện
+        AIService ->> DB: Tìm đoạn tài liệu trong đúng chủ đề (bài / môn / tài liệu chung, cùng khối lớp)
+        AIService ->> OpenAI: Embedding câu hỏi (text-embedding-3-small) → xếp hạng cosine
+        AIService ->> OpenAI: Chat Completions (gpt-4o-mini, JSON): quy tắc chế độ + chủ đề + tài liệu + 10 tin gần nhất
+        Note over AIService: Không giữ kết nối DB trong lúc chờ OpenAI.<br/>Trích dẫn chỉ lấy từ tài liệu thật trong kho.
+        AIService ->> DB: Lưu câu trả lời (tokens_used thật) + ai_usage_log (chi phí USD)
+        AIService -->> Bot: reply, gợi ý từng bước, quiz, trích dẫn, engine, model, quota còn lại
     end
 ```
 
-### 7.3. Tải Lên Media Trực Tiếp Qua S3 Presigned URL
+**Kho tri thức AI** (`/api/v1/admin/knowledge`, chỉ ADMIN): nạp PDF có chữ / .txt / .md (≤ 10 MB) gắn với môn học hoặc khối lớp, hoặc đồng bộ tiêu đề + mô tả của các bài đã xuất bản (không đưa đáp án trắc nghiệm vào). Tài liệu được cắt đoạn ~1000 ký tự, vector hóa và lưu ở `knowledge_documents` / `knowledge_chunks` (vector dạng BYTEA, tính cosine trong Java). Chưa có khóa OpenAI thì vẫn tìm được theo từ khóa (khớp cả khi gõ không dấu); bấm "Vector hóa" sau khi thêm khóa.
+
+### 7.3. Tải Lên Media Trực Tiếp Lên Cloudinary (Signed Upload)
+Mặc định `STORAGE_PROVIDER=cloudinary`. Đặt `STORAGE_PROVIDER=r2` để quay lại luồng Presigned URL của Cloudflare R2 (trình duyệt `PUT` thẳng lên R2).
+
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Admin as Giáo Viên / Quản Trị
+    actor Admin as Quản Trị
     participant Browser as Admin Dashboard UI
     participant Backend as Spring Boot (/admin/media)
-    participant S3 as Object Storage (AWS S3 / Cloudflare R2)
+    participant CDN as Cloudinary
 
-    Admin ->> Browser: Chọn video bài giảng (.mp4, dung lượng 500MB)
-    Browser ->> Backend: POST /api/v1/admin/media/upload-url { fileName, contentType }
-    Backend ->> Backend: Kiểm tra quyền TEACHER/ADMIN & Tạo URL có chữ ký HMAC
-    Backend -->> Browser: Trả về { uploadUrl: "https://s3.amazonaws.com/...", expiresAt }
-    Browser ->> S3: PUT /lecture.mp4 (Upload trực tiếp lên Cloud, không qua RAM/CPU backend)
-    S3 -->> Browser: 200 OK (Upload thành công)
-    Browser ->> Backend: Tạo bài giảng mới với video_url = S3 Object Key
+    Admin ->> Browser: Chọn tệp (video / ảnh / PDF)
+    Browser ->> Backend: POST /api/v1/admin/media/upload-url { filename, contentType, fileSizeBytes }
+    Backend ->> Backend: UploadPolicy kiểm tra đuôi, MIME, dung lượng; ký public_id + timestamp bằng API secret
+    Backend -->> Browser: { uploadUrl, uploadMethod: "POST_FORM", formFields: { api_key, timestamp, public_id, signature } }
+    Browser ->> CDN: POST multipart/form-data (file + formFields), không qua backend
+    CDN -->> Browser: 200 { secure_url, public_id, bytes }
 ```
+
+Giới hạn mặc định: video 100 MB, ảnh 10 MB, PDF 10 MB (đổi qua `UPLOAD_MAX_*_BYTES`). Chữ ký có hiệu lực 1 giờ; API secret chỉ nằm ở backend.
 
 ---
 
@@ -378,9 +389,14 @@ Toàn bộ các endpoints đều được tài liệu hóa trực tiếp qua Swa
 * `POST /api/v1/lessons/{lessonId}/quiz/submit`: Chấm điểm tự động và cấp điểm năng lượng.
 
 ### Nhóm Trí Tuệ Nhân Tạo Socratic (`/api/v1/ai`)
-* `POST /api/v1/ai/learning/chat`: Trao đổi với gia sư Socratic Khanmigo (Kiểm tra quota 30 câu/ngày).
-* `POST /api/v1/ai/admin/chat`: Trợ lý thông minh hỗ trợ giáo viên và quản trị viên.
+* `POST /api/v1/ai/learning/chat`: Gia sư AI 5 chế độ (gpt-4o-mini + kho tri thức theo chủ đề; quota 30 câu/ngày).
+* `POST /api/v1/ai/admin/chat`: Trợ lý thông minh hỗ trợ giáo viên và quản trị viên (dùng cả kho tri thức).
 * `GET /api/v1/ai/sessions/{sessionId}/history`: Xem lại lịch sử các câu hỏi trong phiên.
+
+### Nhóm Kho Tri Thức AI (`/api/v1/admin/knowledge`, chỉ ADMIN)
+* `GET /documents`, `POST /documents` (multipart: `file`, `title?`, `subjectId?`, `gradeLevel?`), `DELETE /documents/{id}`.
+* `GET /topics`: Danh sách môn học theo khối lớp để gắn tài liệu.
+* `POST /sync-lessons`: Đồng bộ bài học đã xuất bản vào kho. `POST /reindex`: Vector hóa các đoạn còn thiếu.
 
 ### Nhóm Quản Trị Hệ Thống (`/api/v1/admin`)
 * `GET /api/v1/admin/reports/overview`: Báo cáo số liệu KPIs, trạng thái JVM và HikariCP Pool.
@@ -421,14 +437,12 @@ npm run dev
 ```
 * Trang chủ ứng dụng: `http://localhost:3000`
 * Bảng điều khiển đa vai trò: `http://localhost:3000/dashboard`
-* Endpoint kiểm tra Prisma: `http://localhost:3000/api/prisma-test`
 
 ### Danh sách tài khoản thử nghiệm có sẵn
-Mật khẩu chung cho tất cả tài khoản mẫu là: `password123`
+Các tài khoản seed còn dùng mật khẩu mẫu đã bị vô hiệu hóa tại migration V5. Xem hướng dẫn tạo tài khoản quản trị thật trong `WALKTHROUGH.md`.
 
 | Tên đăng nhập | Vai trò | Tên hiển thị | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | **`admin`** | `ADMIN` | Quản Trị Viên Hệ Thống | Toàn quyền quản trị, kiểm toán, cấp URL S3 |
 | **`teacher_mai`** | `TEACHER` | Cô Nguyễn Thị Mai | Quản lý lớp 5A1, tạo bài giảng, phân công |
 | **`student_an`** | `STUDENT` | Trần Văn An | 2,500 điểm năng lượng, chuỗi học 7 ngày |
-| **`hocsinh1`** | `STUDENT` | Nguyen Van A | 1,500 điểm năng lượng |

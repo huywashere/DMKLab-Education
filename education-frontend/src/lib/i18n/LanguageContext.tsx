@@ -19,14 +19,15 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [lang, setLangState] = useState<Language>("vi");
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
-      if (saved === "vi" || saved === "en") {
-        setLangState(saved);
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) as Language | null;
+        if (saved === "vi" || saved === "en") setLangState(saved);
+      } catch {
+        // ignore blocked storage
       }
-    } catch {
-      // ignore in SSR or blocked environments
-    }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const setLang = (newLang: Language) => {

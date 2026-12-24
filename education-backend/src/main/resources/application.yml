@@ -11,6 +11,12 @@ spring:
   application:
     name: education-backend
 
+  # Tải tài liệu (PDF/văn bản) vào kho tri thức AI
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:learning_db}
     username: ${DB_USER:postgres}
@@ -79,16 +85,42 @@ management:
 # Cấu hình AI, JWT & Media
 app:
   jwt:
-    secret: ${JWT_SECRET:KhanAcademySecureJWTSecretKeyWithHighEntropy2026SuperStrongHMACSHA512KeyDMKLabPlatform}
+    secret: ${JWT_SECRET}
     expiration-ms: 86400000 # 24h
   ai:
+    monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:50}
+    history-messages: 10
     openai:
-      api-key: ${OPENAI_API_KEY:mock-key}
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
       model: ${OPENAI_MODEL:gpt-4o-mini}
-      max-tokens-per-request: 1000
+      embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+      max-tokens-per-request: 800
+      temperature: 0.4
+      timeout-seconds: 30
       student-daily-quota: 30
+      # Giá USD / 1 triệu token, dùng để tính chi phí và trần ngân sách. Kiểm tra lại trên trang giá OpenAI.
+      input-price-per-million: ${OPENAI_INPUT_PRICE_PER_MILLION:0.15}
+      output-price-per-million: ${OPENAI_OUTPUT_PRICE_PER_MILLION:0.60}
+      embedding-price-per-million: ${OPENAI_EMBEDDING_PRICE_PER_MILLION:0.02}
+    retrieval:
+      top-k: 5
+      max-candidates: 3000
+      min-score: 0.25
+      chunk-size: 1000
+      chunk-overlap: 150
   storage:
-    provider: ${STORAGE_PROVIDER:r2} # 'r2' (Cloudflare R2 - Không phí Egress) hoặc 'minio' / 's3'
+    provider: ${STORAGE_PROVIDER:cloudinary} # 'cloudinary' (mặc định), 'r2' (Cloudflare R2) hoặc 'minio' / 's3'
+    cloudinary:
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}
+      root-folder: ${CLOUDINARY_ROOT_FOLDER:dmklab}
+      signature-algorithm: ${CLOUDINARY_SIGNATURE_ALGORITHM:sha1}
+    limits:
+      max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:104857600}       # 100 MB
+      max-image-bytes: ${UPLOAD_MAX_IMAGE_BYTES:10485760}        # 10 MB
+      max-document-bytes: ${UPLOAD_MAX_DOCUMENT_BYTES:10485760}  # 10 MB
     r2:
       account-id: ${R2_ACCOUNT_ID:}
       bucket: ${R2_BUCKET:education-media}
