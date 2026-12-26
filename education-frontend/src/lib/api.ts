@@ -296,6 +296,17 @@ export interface AdminUserItem {
   createdAt: string;
 }
 
+export interface AdminLesson {
+  id: string;
+  subjectId: string;
+  subject: string;
+  grade: string;
+  title: string;
+  videoUrl: string | null;
+  durationSeconds: number;
+  published: boolean;
+}
+
 export interface BackendAuditLog {
   id: string;
   userId?: string;
@@ -1418,6 +1429,59 @@ export const api = {
       throw new Error(json.message || "Cập nhật trạng thái người dùng thất bại");
     }
     return json.data;
+  },
+
+  async revokeUserSessions(userId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(userId)}/revoke-sessions`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể thu hồi phiên đăng nhập.");
+  },
+
+  async getAdminLessons(): Promise<AdminLesson[]> {
+    const res = await fetch(`${API_BASE}/admin/lessons`, { headers: this.getAuthHeaders() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể tải bài giảng.");
+    return json.data;
+  },
+
+  async createAdminLesson(data: {
+    subjectId: string;
+    title: string;
+    videoUrl: string;
+    durationSeconds: number;
+    published: boolean;
+  }): Promise<AdminLesson> {
+    const res = await fetch(`${API_BASE}/admin/lessons`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể tạo bài giảng.");
+    return json.data;
+  },
+
+  async setAdminLessonPublication(id: string, published: boolean): Promise<AdminLesson> {
+    const res = await fetch(`${API_BASE}/admin/lessons/${encodeURIComponent(id)}/publication`, {
+      method: "PATCH",
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ published }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể cập nhật bài giảng.");
+    return json.data;
+  },
+
+  async deleteAdminLesson(id: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/lessons/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không thể xóa bài giảng.");
   },
 
   async getAdminAuditLogs(): Promise<BackendAuditLog[]> {

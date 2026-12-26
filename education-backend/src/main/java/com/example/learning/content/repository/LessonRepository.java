@@ -31,6 +31,9 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
             + "ORDER BY g.displayOrder, s.displayOrder, l.displayOrder")
     List<Lesson> findAllWithSubjectAndGradeOrdered();
 
+    @Query("SELECT COALESCE(MAX(l.displayOrder), 0) FROM Lesson l WHERE l.subject.id = :subjectId")
+    int findMaxDisplayOrderBySubjectId(@Param("subjectId") UUID subjectId);
+
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade WHERE l.id = :id")
     Optional<Lesson> findWithSubjectAndGradeById(@Param("id") UUID id);
 
