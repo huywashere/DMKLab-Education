@@ -42,6 +42,9 @@ spring:
         reWriteBatchedInserts: true
 
   jpa:
+    # Tắt Open Session In View: kết nối DB được trả về pool ngay khi service xong, không giữ suốt lúc ghi JSON
+    # ra response. Mọi API đã tải sẵn dữ liệu cần (JOIN FETCH / DTO) nên không cần lazy-load ngoài transaction.
+    open-in-view: false
     hibernate:
       ddl-auto: validate # Tuyệt đối dùng validate hoặc none, schema do Flyway quản lý
     show-sql: false
