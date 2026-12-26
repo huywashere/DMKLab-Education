@@ -33,6 +33,13 @@ import { VidstackPlayer, VidstackPlayerHandle } from "@/components/VidstackPlaye
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 import { ShimmerButton } from "@/components/ui";
+import { FractionVisualizerWidget } from "./FractionVisualizerWidget";
+
+const formatTime = (secs: number) => {
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+};
 
 interface LessonRoomProps {
   currentLesson: Lesson;
@@ -45,165 +52,6 @@ interface LessonRoomProps {
   /** Báo bài đang học (kể cả khi đổi bài trong danh sách) để gia sư AI trả lời đúng chủ đề. */
   onActiveLessonChange?: (lesson: Lesson) => void;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// BRILLIANT-STYLE INTERACTIVE FRACTION MANIPULATOR (ACTIVE LEARNING WIDGET)
-// ─────────────────────────────────────────────────────────────────────────────
-const FractionVisualizerWidget: React.FC = () => {
-  const [denominator, setDenominator] = useState<number>(6);
-  const [selectedSlices, setSelectedSlices] = useState<number[]>([0, 1, 2]); // default 3/6 = 1/2
-
-  const toggleSlice = (idx: number) => {
-    setSelectedSlices((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-    );
-  };
-
-  const numerator = selectedSlices.length;
-
-  // Tính ước chung lớn nhất (GCD) để rút gọn phân số
-  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
-  const commonDivisor = numerator > 0 ? gcd(numerator, denominator) : 1;
-  const simplifiedNumerator = numerator / commonDivisor;
-  const simplifiedDenominator = denominator / commonDivisor;
-  const isEquivalentToOneHalf = numerator * 2 === denominator;
-
-  const resetWidget = () => {
-    setSelectedSlices([0, 1, 2]);
-    setDenominator(6);
-  };
-
-  return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F9F7F5] dark:bg-[#08152B] p-5 sm:p-6 space-y-5">
-      {/* Widget Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-[#1865F2] flex items-center justify-center text-white font-bold text-xs shadow-xs">
-            ½
-          </div>
-          <div>
-            <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <span>Mô Phỏng Trực Quan: Rút Gọn & Quy Đồng Mẫu Số</span>
-              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-[#1865F2] dark:text-blue-300">
-                Thực hành tay
-              </span>
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Nhấp vào các ô để tô màu tử số và quan sát sự biến đổi phân số tương đương
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={resetWidget}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Đặt lại</span>
-        </button>
-      </div>
-
-      {/* Control: Denominator Selector */}
-      <div className="space-y-2">
-        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-          <Sliders className="w-3.5 h-3.5 text-[#1865F2]" />
-          <span>Chọn số phần chia (Mẫu số):</span>
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          {[2, 3, 4, 6, 8, 12].map((d) => (
-            <button
-              key={d}
-              onClick={() => {
-                setDenominator(d);
-                // Giữ lại các slice hợp lệ
-                setSelectedSlices((prev) => prev.filter((i) => i < d));
-              }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border ${
-                denominator === d
-                  ? "bg-[#1865F2] text-white border-[#1865F2] shadow-xs scale-105"
-                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400"
-              }`}
-            >
-              Chia {d} phần
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Visual Interactive Fraction Bar */}
-      <div className="space-y-3">
-        <div className="flex justify-between items-center text-xs font-bold text-slate-600 dark:text-slate-400">
-          <span>Thanh phân số trực quan ({numerator}/{denominator}):</span>
-          <span className="text-emerald-600 dark:text-emerald-400 font-black">
-            Đã chọn {numerator} phần
-          </span>
-        </div>
-
-        {/* Clickable Slices Bar */}
-        <div className="w-full h-14 bg-white dark:bg-slate-900 rounded-2xl p-1.5 border border-slate-300 dark:border-slate-700 flex gap-1 shadow-inner overflow-hidden">
-          {Array.from({ length: denominator }).map((_, i) => {
-            const isSelected = selectedSlices.includes(i);
-            return (
-              <button
-                key={i}
-                onClick={() => toggleSlice(i)}
-                className={`flex-1 h-full rounded-xl transition-all duration-200 flex flex-col items-center justify-center font-black text-xs cursor-pointer select-none border ${
-                  isSelected
-                    ? "bg-[#14BF96] text-white border-[#0FA882] shadow-sm scale-[0.98]"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 border-dashed border-slate-300 dark:border-slate-600"
-                }`}
-                title={`Nhấp để ${isSelected ? "bỏ chọn" : "chọn"} phần ${i + 1}`}
-              >
-                <span>{i + 1}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Realtime Live Insight Box */}
-      <div className="rounded-xl bg-white dark:bg-slate-900 p-4 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          {/* Fraction Equation */}
-          <div className="flex items-center gap-3 text-lg font-black text-slate-900 dark:text-white">
-            <div className="flex flex-col items-center leading-none">
-              <span className="text-[#14BF96] pb-1">{numerator}</span>
-              <span className="w-6 h-0.5 bg-slate-900 dark:bg-white" />
-              <span className="pt-1">{denominator}</span>
-            </div>
-
-            <span className="text-slate-400">=</span>
-
-            <div className="flex flex-col items-center leading-none">
-              <span className="text-[#1865F2] pb-1">{simplifiedNumerator}</span>
-              <span className="w-6 h-0.5 bg-slate-900 dark:bg-white" />
-              <span className="pt-1">{simplifiedDenominator}</span>
-            </div>
-          </div>
-
-          <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
-            <p className="font-bold text-slate-900 dark:text-white">
-              {simplifiedNumerator === numerator
-                ? "Đây đã là phân số tối giản!"
-                : `Rút gọn bằng cách chia cả tử và mẫu cho ${commonDivisor}`}
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {isEquivalentToOneHalf
-                ? "Tuyệt vời! Phân số này có giá trị đúng bằng một nửa (1/2)."
-                : `Giá trị tương đương: ${((numerator / denominator) * 100).toFixed(1)}%`}
-            </p>
-          </div>
-        </div>
-
-        {isEquivalentToOneHalf && (
-          <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-            Chuẩn Một Nửa (50%) ✨
-          </span>
-        )}
-      </div>
-    </div>
-  );
-};
 
 // Bài học chưa có dữ liệu mục lục chương: không hiện mốc giả (trước đây mọi bài đều dùng chung
 // mục lục của bài phân số).
@@ -221,9 +69,12 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const lessonList = playlist.length > 0 ? playlist : [initialLesson];
 
   // Mở bài khác từ bên ngoài (ví dụ từ trang chủ) khi đang ở phòng học: chuyển sang bài mới.
-  useEffect(() => {
+  // Điều chỉnh state ngay khi render thấy prop đổi (cách React khuyên dùng), không qua useEffect.
+  const [lastInitialLesson, setLastInitialLesson] = useState(initialLesson);
+  if (initialLesson !== lastInitialLesson) {
+    setLastInitialLesson(initialLesson);
     setActiveLesson(initialLesson);
-  }, [initialLesson]);
+  }
 
   // Bài lấy từ danh mục chưa kèm câu hỏi: tải bộ trắc nghiệm thật của bài từ backend.
   useEffect(() => {
@@ -252,7 +103,19 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   useEffect(() => {
     onActiveLessonChange?.(activeLesson);
   }, [activeLesson, onActiveLessonChange]);
-  const [activeTab, setActiveTab] = useState<"quiz" | "visualizer" | "notes" | "textbook">("visualizer");
+  const [selectedTab, setActiveTab] = useState<"quiz" | "visualizer" | "notes" | "textbook">("visualizer");
+  const isFractionLesson = /phân số|fraction/i.test(
+    `${activeLesson.title} ${activeLesson.description ?? ""} ${activeLesson.subjectName ?? ""}`
+  );
+  const quizCount = activeLesson.quiz?.questions.length ?? 0;
+  const availableTabs = [
+    ...(isFractionLesson ? (["visualizer"] as const) : []),
+    ...(quizCount > 0 ? (["quiz"] as const) : []),
+    "notes" as const,
+    ...(isFractionLesson ? (["textbook"] as const) : []),
+  ];
+  const activeTab = (availableTabs as readonly string[]).includes(selectedTab) ? selectedTab : availableTabs[0];
+  const breadcrumb = [activeLesson.subjectName, activeLesson.gradeName].filter(Boolean) as string[];
 
   // Vidstack Video Player Reference & States
   const playerRef = useRef<VidstackPlayerHandle>(null);
@@ -366,12 +229,6 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     };
   }, [activeLesson.id, saveProgress]);
 
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = Math.floor(secs % 60);
-    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
-  };
-
   const handleSelectOption = (questionId: string, optionId: string) => {
     if (isAnswerSubmitted[questionId]) return;
     setSelectedOptions((prev) => ({ ...prev, [questionId]: optionId }));
@@ -444,11 +301,16 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           </button>
 
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-              <span>Toán Lớp 5</span>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-              <span>Chương 1: Phân Số</span>
-            </div>
+            {breadcrumb.length > 0 && (
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+                {breadcrumb.map((part, i) => (
+                  <React.Fragment key={part}>
+                    {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
+                    <span>{part}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
             <h1 className="text-base sm:text-xl font-black text-slate-900 dark:text-white line-clamp-1 tracking-tight">
               {activeLesson.title}
             </h1>
@@ -456,14 +318,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
         </div>
 
         <div className="flex items-center gap-3 self-end sm:self-auto">
-          {/* Live Concurrent Learners Badge (Golang Live Gateway Port 8087) */}
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span>128 bạn đang cùng học</span>
-          </div>
+
           {saveStatus && (
             <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
               {saveStatus}
@@ -607,6 +462,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             {/* Tab Navigation */}
             <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-2 gap-2">
+              {isFractionLesson && (
               <button
                 onClick={() => setActiveTab("visualizer")}
                 className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
@@ -616,9 +472,11 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 }`}
               >
                 <Eye className="w-4 h-4 text-[#1865F2]" />
-                <span>Mô phỏng tương tác (Brilliant)</span>
+                <span>Mô phỏng tương tác</span>
               </button>
+              )}
 
+              {quizCount > 0 && (
               <button
                 onClick={() => setActiveTab("quiz")}
                 className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
@@ -628,8 +486,9 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 }`}
               >
                 <HelpCircle className="w-4 h-4 text-[#14BF96]" />
-                <span>Trắc nghiệm ({activeLesson.quiz?.questions.length || 0} câu)</span>
+                <span>Trắc nghiệm ({quizCount} câu)</span>
               </button>
+              )}
 
               <button
                 onClick={() => setActiveTab("notes")}
@@ -643,6 +502,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 <span>Lý thuyết & Ghi chú</span>
               </button>
 
+              {isFractionLesson && (
               <button
                 onClick={() => setActiveTab("textbook")}
                 className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
@@ -654,10 +514,11 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 <BookOpen className="w-4 h-4 text-purple-600" />
                 <span>Sách Giáo Khoa (Trình Bày Lại)</span>
               </button>
+              )}
             </div>
 
             <div className="p-6">
-              {/* TAB 1: VISUALIZER (BRILLIANT ACTIVE LEARNING) */}
+              {/* TAB 1: MÔ PHỎNG TƯƠNG TÁC (chỉ bài phân số) */}
               {activeTab === "visualizer" && (
                 <div className="space-y-4">
                   <FractionVisualizerWidget />
@@ -800,6 +661,20 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         Chuẩn GDPT 2018
                       </span>
                     </h3>
+                    {activeLesson.description && (
+                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{activeLesson.description}</p>
+                    )}
+                    {activeLesson.articleBody && (
+                      <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                        {activeLesson.articleBody}
+                      </div>
+                    )}
+                    {!activeLesson.description && !activeLesson.articleBody && !isFractionLesson && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Bài này chưa có phần lý thuyết. Em có thể hỏi Gia sư AI hoặc ghi chú ý chính bên dưới.
+                      </p>
+                    )}
+                    {isFractionLesson && (
                     <div className="p-4 bg-blue-50/60 dark:bg-blue-950/40 rounded-2xl border border-blue-100 dark:border-blue-900/60 space-y-2 text-xs text-blue-900 dark:text-blue-200">
                       <p className="font-bold">Quy tắc vàng cần ghi nhớ:</p>
                       <ul className="list-disc list-inside space-y-1">
@@ -813,6 +688,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         </li>
                       </ul>
                     </div>
+                    )}
                   </div>
 
                   {/* Sổ tay ghi chú cá nhân */}
@@ -823,7 +699,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         <span>Sổ tay ghi chú cá nhân của em ({lessonNotes.length})</span>
                       </h4>
                       <span className="text-[11px] text-slate-400 font-semibold">
-                        Lưu tự động & đồng bộ đám mây
+                        Lưu trên trình duyệt này
                       </span>
                     </div>
 
@@ -1070,7 +946,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed font-normal">
-              Bạn đang gặp khó khăn khi làm bài tập hoặc chưa hiểu trực giác của phép rút gọn phân số?
+              Em đang gặp khó khăn với bài này hoặc chưa hiểu chỗ nào trong video?
             </p>
 
             <button

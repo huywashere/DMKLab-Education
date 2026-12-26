@@ -132,7 +132,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
           </div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#132A55] border border-blue-400/40 text-xs font-bold text-blue-200 shadow-xs">
             <Sparkles className="w-4 h-4 text-amber-300" />
-            Đồng Hành Cùng 100.000+ Học Sinh & Phụ Huynh Việt Nam
+            Đồng Hành Cùng Học Sinh & Phụ Huynh Việt Nam
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
             Liên Hệ Với <span className="text-[#38BDF8]">DMKLab Education</span>
@@ -261,8 +261,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 Cam Kết Bảo Mật Thông Tin
               </div>
               <p className="text-xs text-blue-50 leading-relaxed">
-                Mọi thông tin liên hệ của học sinh và phụ huynh gửi về DMKLab đều được bảo mật theo
-                tiêu chuẩn quốc tế COPPA và GDPR. Chúng tôi tuyệt đối không chia sẻ thông tin cho
+                Mọi thông tin liên hệ của học sinh và phụ huynh gửi về DMKLab chỉ được dùng để phản hồi
+                yêu cầu của bạn. Chúng tôi tuyệt đối không chia sẻ thông tin cho
                 bên thứ ba vì bất kỳ mục đích thương mại nào.
               </p>
             </div>

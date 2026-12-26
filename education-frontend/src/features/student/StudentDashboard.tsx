@@ -58,7 +58,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   // Số liệu thật từ /progress/dashboard cho lớp đang chọn.
   // Kết quả gắn với khóa (lớp + lần tải lại): khóa khác khóa hiện tại nghĩa là đang tải.
   const [reloadKey, setReloadKey] = useState(0);
-  const requestKey = `${selectedGrade.code}#${reloadKey}`;
+  // Lớp đang chọn chưa có bài nào nhưng học sinh vừa học bài ở lớp khác: hiển thị lớp của bài đó,
+  // thay vì báo "chưa có bài học" ngay dưới thẻ bài vừa học.
+  const [gradeFallback, setGradeFallback] = useState<{ from: string; to: string } | null>(null);
+  const gradeCode =
+    gradeFallback && gradeFallback.from === selectedGrade.code ? gradeFallback.to : selectedGrade.code;
+  const requestKey = `${gradeCode}#${reloadKey}`;
   const [loaded, setLoaded] = useState<{ key: string; data: DashboardData | null; error: string | null }>({
     key: "",
     data: null,
@@ -67,10 +72,17 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    const requestedFor = selectedGrade.code;
     api
-      .getDashboard(selectedGrade.code)
+      .getDashboard(gradeCode)
       .then((d) => {
-        if (!cancelled) setLoaded({ key: requestKey, data: d, error: null });
+        if (cancelled) return;
+        const resumeGrade = d.resume?.lesson.gradeCode;
+        if (d.totalLessons === 0 && resumeGrade && resumeGrade !== gradeCode && gradeCode === requestedFor) {
+          setGradeFallback({ from: requestedFor, to: resumeGrade });
+          return;
+        }
+        setLoaded({ key: requestKey, data: d, error: null });
       })
       .catch((err: Error) => {
         if (!cancelled)
@@ -79,7 +91,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [selectedGrade.code, requestKey]);
+  }, [gradeCode, selectedGrade.code, requestKey]);
 
   const isLoading = loaded.key !== requestKey;
   const data = isLoading ? null : loaded.data;
@@ -264,9 +276,15 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
           {resume && (
             <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-slate-400" /> Đang ở phút {formatClock(resume.positionSeconds)}
-              {resume.lesson.durationSeconds > 0 && ` / ${formatClock(resume.lesson.durationSeconds)}`} ({resume.percent}%
-              hoàn thành)
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              {resume.completed ? (
+                <>Đã hoàn thành bài này · xem lại bất cứ lúc nào</>
+              ) : (
+                <>
+                  Đang ở phút {formatClock(resume.positionSeconds)}
+                  {resume.lesson.durationSeconds > 0 && ` / ${formatClock(resume.lesson.durationSeconds)}`} ({resume.percent}%)
+                </>
+              )}
             </span>
           )}
         </div>

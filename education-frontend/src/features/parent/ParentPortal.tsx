@@ -169,8 +169,8 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ currentUser }) => {
         socraticAiFeedback: "Em hoàn thành rất xuất sắc mục tiêu tuần, duy trì phong độ tập trung tốt với Gia sư Socratic AI.",
       });
       setToastMessage("📨 Đã gửi Báo cáo tuần của em " + activeChild.name + " trực tiếp về hòm thư " + parentEmail + " qua Email Gateway (Resend)!");
-    } catch (err: any) {
-      setToastMessage(err.message || "Không thể gửi email báo cáo.");
+    } catch (err) {
+      setToastMessage(err instanceof Error && err.message ? err.message : "Không thể gửi email báo cáo.");
     } finally {
       setIsSendingEmail(false);
     }
@@ -481,7 +481,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ currentUser }) => {
                 <Lock className="w-3.5 h-3.5 text-emerald-600" />
                 Môi trường an toàn 100% K-12:
               </p>
-              <p>Hệ thống hoàn toàn không có quảng cáo, không có nội dung độc hại và tuân thủ chuẩn an toàn trẻ em quốc tế COPPA / GDPR-K.</p>
+              <p>Hệ thống không có quảng cáo và không chia sẻ dữ liệu học tập của con cho bên thứ ba.</p>
             </div>
           </div>
         </div>

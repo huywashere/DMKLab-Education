@@ -187,8 +187,8 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: "for students & teachers",
   },
   stats_years_val: {
-    vi: "15+ năm",
-    en: "15+ years",
+    vi: "Lớp 1–12",
+    en: "Grades 1–12",
   },
   stats_years_label: {
     vi: "tập trung vào một sứ mệnh",
@@ -261,32 +261,32 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
 
   // Learner Results Section
   results_badge: {
-    vi: "Kết quả học sinh",
-    en: "Learner results",
+    vi: "Theo dõi tiến bộ",
+    en: "Track progress",
   },
   results_title: {
-    vi: "Mỗi kỹ năng đều có giá trị.",
-    en: "Every skill counts.",
+    vi: "Biết rõ mình đang ở đâu.",
+    en: "Know exactly where you are.",
   },
   results_desc: {
-    vi: "Mỗi kỹ năng học sinh làm chủ đều xây dựng lên kỹ năng tiếp theo, giúp lấp đầy lỗ hổng kiến thức, tạo tự tin và tiến lên. Tiến bộ là có thể đo lường – và nó cộng dồn theo thời gian.",
-    en: "Every skill students master builds upon the next, closing learning gaps, unlocking confidence, and driving mastery. Progress is measurable — and compounds over time.",
+    vi: "Mỗi bài học ghi lại vị trí xem video, kết quả trắc nghiệm và mức độ thành thạo. Học sinh quay lại đúng chỗ đang học, còn lỗ hổng nào thì thấy ngay.",
+    en: "Every lesson records where you stopped in the video, your quiz results and your mastery level. Pick up exactly where you left off and spot gaps right away.",
   },
   results_check_1: {
-    vi: "1 kỹ năng thành thạo = +0.5 điểm phần trăm",
-    en: "1 mastered skill = +0.5 percentile points",
+    vi: "Tự lưu vị trí xem video, học tiếp trên mọi thiết bị",
+    en: "Video position saved automatically, continue on any device",
   },
   results_check_2: {
-    vi: "10 kỹ năng thành thạo = +5 điểm phần trăm",
-    en: "10 mastered skills = +5 percentile points",
+    vi: "4 mức độ: Chưa học → Làm quen → Thành thạo → Tinh thông",
+    en: "4 levels: Not started → Familiar → Proficient → Mastered",
   },
   results_check_3: {
-    vi: "60 kỹ năng thành thạo = +30 điểm phần trăm",
-    en: "60 mastered skills = +30 percentile points",
+    vi: "Chuỗi ngày học và điểm năng lượng giữ động lực mỗi ngày",
+    en: "Daily streaks and energy points keep you motivated",
   },
   results_btn: {
-    vi: "Xem tác động thực tế",
-    en: "See our impact",
+    vi: "Vào học thử",
+    en: "Try a lesson",
   },
 
   // Audience Tabs Section
@@ -307,40 +307,40 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: "Families",
   },
   audience_schools_title: {
-    vi: "Thúc đẩy tiến bộ trên mọi lớp học.",
-    en: "Foster progress across every classroom.",
+    vi: "Đồng hành cùng nhà trường.",
+    en: "Working with schools.",
   },
   audience_teachers_title: {
     vi: "Cung cấp cho mỗi học sinh sự hỗ trợ cần thiết.",
     en: "Give every student the support they need.",
   },
   audience_students_title: {
-    vi: "Tự học theo tốc độ của bản thân, miễn phí.",
-    en: "Learn at your own pace, 100% free.",
+    vi: "Tự học theo tốc độ của bản thân.",
+    en: "Learn at your own pace.",
   },
   audience_families_title: {
-    vi: "Xem con bạn học thật sự hiệu quả.",
-    en: "Watch your child thrive and succeed.",
+    vi: "Biết con đang học đến đâu.",
+    en: "See how your child is doing.",
   },
   audience_schools_desc: {
-    vi: "DMKLab được giáo viên tin dùng mỗi ngày. Các quan hệ đối tác cấp trường xây dựng trên nền tảng đó, mang lại sự nhất quán và học tập sâu hơn trên toàn trường.",
-    en: "DMKLab is trusted by educators daily. School partnerships build on that foundation, bringing consistency and deeper mastery school-wide.",
+    vi: "Nhà trường có thể dùng DMKLab để giao bài giảng video và luyện tập theo chương trình GDPT 2018 cho học sinh. Liên hệ đội ngũ DMKLab để trao đổi cách triển khai phù hợp.",
+    en: "Schools can use DMKLab to provide curriculum-aligned video lessons and practice. Contact the DMKLab team to discuss how to roll it out.",
   },
   audience_teachers_desc: {
     vi: "Hiểu chính xác mỗi học sinh cần gì, tiết kiệm thời gian chuẩn bị bài và tập trung vào những khoảnh khắc dạy học quan trọng nhất.",
     en: "Pinpoint exactly what each student needs, save lesson prep time, and focus on moments of highest teaching impact.",
   },
   audience_students_desc: {
-    vi: "Hàng nghìn video bài giảng, bài tập và giải thích. Học mọi thứ từ toán cơ bản đến đại số nâng cao, khoa học, lịch sử và nhiều hơn nữa.",
-    en: "Thousands of video lessons, practice exercises, and step-by-step guides. Master everything from fundamental math to STEM, languages, and more.",
+    vi: "Bài giảng video, trắc nghiệm theo từng bài và gia sư AI luôn sẵn sàng gợi ý khi em bí. Học theo lớp, theo môn, xem lại bất cứ lúc nào.",
+    en: "Video lessons, a quiz for every lesson and an AI tutor ready with hints when you get stuck. Study by grade and subject, review any time.",
   },
   audience_families_desc: {
-    vi: "Theo dõi tiến độ học tập của con, biết con đang học gì và cần hỗ trợ ở đâu – tất cả trong một nơi.",
-    en: "Track your child's academic journey, celebrate milestones, and discover where they need help — all in one place.",
+    vi: "Mọi bài con đã học, vị trí đang xem và kết quả trắc nghiệm đều được lưu trên tài khoản của con. Bảng theo dõi riêng cho phụ huynh đang được hoàn thiện.",
+    en: "Every lesson your child studies, where they stopped and their quiz results are saved to their account. A dedicated parent dashboard is on the way.",
   },
   audience_btn_partnership: {
-    vi: "Khám phá quan hệ đối tác",
-    en: "Explore partnerships",
+    vi: "Trao đổi với DMKLab",
+    en: "Talk to DMKLab",
   },
   audience_btn_get_started: {
     vi: "Bắt đầu ngay",
@@ -351,12 +351,12 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: "Contact our team",
   },
   audience_card_skill_practiced: {
-    vi: "Thực hành 25 bài tập kỹ năng",
-    en: "Practiced 25 skill exercises",
+    vi: "Ví dụ: hoàn thành bài luyện tập",
+    en: "Example: practice completed",
   },
   audience_card_status: {
-    vi: "Đang ở mức Thành Thạo — tiếp tục để đạt Tinh Thông!",
-    en: "Proficient level — keep practicing to reach Mastered!",
+    vi: "Mức Thành thạo — tiếp tục để đạt Tinh thông",
+    en: "Proficient — keep going to reach Mastered",
   },
 
   // AI Chatbot Banner
@@ -401,7 +401,7 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: "Pts",
   },
 
-  // Pre-Footer CTA (Khan Academy Style)
+  // Lời mời phía trên footer
   prefooter_title: {
     vi: "Tiếp sức cho mọi lớp học và học sinh.",
     en: "Strengthen every classroom.",
@@ -497,8 +497,8 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     en: "© 2026 DMKLab - Duc Mai Khoi Co., Ltd & DMKLab Education Platform. All rights reserved.",
   },
   footer_coppa: {
-    vi: "Chuẩn an toàn dữ liệu học sinh & COPPA",
-    en: "COPPA & Student Data Privacy Compliant",
+    vi: "Không chia sẻ dữ liệu học sinh cho bên thứ ba",
+    en: "Student data is never shared with third parties",
   },
   footer_partner_vn: {
     vi: "Đồng hành cùng học sinh Việt Nam",

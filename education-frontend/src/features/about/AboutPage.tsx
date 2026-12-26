@@ -48,7 +48,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
     {
       icon: <FaShieldHalved className="w-6 h-6 text-amber-600" />,
       title: "An Toàn & Bảo Mật Tuyệt Đối",
-      desc: "Tuân thủ nghiêm ngặt chuẩn bảo vệ quyền riêng tư trẻ em (COPPA). Mọi dữ liệu học tập đều được mã hóa bằng thuật toán HMAC-SHA512.",
+      desc: "Thu thập tối thiểu dữ liệu của học sinh, đăng nhập bằng phiên bảo mật HttpOnly và không bán hay chia sẻ dữ liệu học tập cho bên thứ ba.",
       spotlight: "rgba(245, 158, 11, 0.15)",
     },
   ];
@@ -123,7 +123,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenContact}
-                className="khan-btn-secondary text-sm px-6 py-3 cursor-pointer"
+                className="dmk-btn-secondary text-sm px-6 py-3 cursor-pointer"
               >
                 <span>Liên Hệ Hợp Tác</span>
               </button>
@@ -331,7 +331,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               <button
                 type="button"
                 onClick={onBackToHome}
-                className="khan-btn-secondary text-sm px-6 py-3 cursor-pointer"
+                className="dmk-btn-secondary text-sm px-6 py-3 cursor-pointer"
               >
                 <span>Về Trang Chủ</span>
               </button>

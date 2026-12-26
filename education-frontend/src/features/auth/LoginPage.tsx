@@ -201,7 +201,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       </div>
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-8 sm:p-10 relative overflow-hidden">
-        {/* Khan Top Accent Bar */}
+        {/* Dải màu nhấn phía trên */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#14BF96] via-[#1865F2] to-[#8B5CF6]" />
 
         {/* Brand Logo & Title */}
@@ -221,7 +221,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </p>
         </div>
 
-        {/* Social Login Buttons (Authentic Khan Academy style) */}
+        {/* Nút đăng nhập bằng mạng xã hội */}
         <div className="space-y-2.5 mb-6">
           <button
             type="button"

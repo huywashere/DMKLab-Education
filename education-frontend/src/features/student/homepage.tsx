@@ -23,7 +23,6 @@ import { TbMathFunction, TbMathSymbols, TbAtom } from "react-icons/tb";
 
 import {
   Marquee,
-  NumberTicker,
   BentoGrid,
   BentoCard,
   SpotlightCard,
@@ -152,16 +151,14 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
   ];
 
   const TRUST_BADGES = [
-    { label: "Chương trình GDPT 2018", icon: "📚" },
-    { label: "Đại học Sư phạm TP.HCM", icon: "🏛️" },
-    { label: "Chuẩn Bảo Mật COPPA", icon: "🛡️" },
-    { label: "Phương Pháp Socratic AI", icon: "💡" },
-    { label: "Khảo Thí Toán Kangaroo", icon: "🦘" },
-    { label: "500+ Trường K-12 Hợp Tác", icon: "🏫" },
-    { label: "Mô Hình Mastery Learning", icon: "🎯" },
-    { label: "Tài Trợ Phi Lợi Nhuận", icon: "🤝" },
+    { label: "Bám sát chương trình GDPT 2018", icon: "📚" },
+    { label: "Lớp 1 đến lớp 12", icon: "🏫" },
+    { label: "Gia sư AI gợi mở Socratic", icon: "💡" },
+    { label: "Trắc nghiệm theo từng bài", icon: "📝" },
+    { label: "4 mức độ thành thạo", icon: "🎯" },
+    { label: "Tự lưu tiến độ học", icon: "💾" },
+    { label: "Học trên máy tính và điện thoại", icon: "📱" },
   ];
-
   const HOW_WORKS_CHECKS = [
     t("hero_check_1", "Luyện tập xây dựng hiểu biết thông qua các kỹ năng theo chuẩn chương trình"),
     t("hero_check_2", "Phản hồi tức thì giúp học sinh vượt qua điểm khó khi gặp"),
@@ -169,15 +166,14 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
   ];
 
   const LEARNER_CHECKS = [
-    t("results_check_1", "1 kỹ năng thành thạo = +0.5 điểm phần trăm"),
-    t("results_check_2", "10 kỹ năng thành thạo = +5 điểm phần trăm"),
-    t("results_check_3", "60 kỹ năng thành thạo = +30 điểm phần trăm"),
+    t("results_check_1", "Tự lưu vị trí xem video, học tiếp trên mọi thiết bị"),
+    t("results_check_2", "4 mức độ: Chưa học → Làm quen → Thành thạo → Tinh thông"),
+    t("results_check_3", "Chuỗi ngày học và điểm năng lượng giữ động lực mỗi ngày"),
   ];
-
   return (
     <div className="w-full">
       {/* ────────────────────────────────────────────────
-          BRILLIANT.ORG STYLE HERO HEADER:
+          HERO HEADER:
           Editorial serif headline, interactive math puzzle, warm oat canvas
       ──────────────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-[#F9F7F5] dark:bg-[#081225] border-b border-slate-200/80 dark:border-slate-800 transition-colors duration-200 pt-10 sm:pt-16 lg:pt-24 pb-20 sm:pb-28 lg:pb-36 min-h-[640px] flex items-center">
@@ -195,35 +191,35 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* Left: Editorial Serif Headline + Subhead + Pill CTAs + Laurel Awards */}
             <FadeIn direction="up" delay={0.05} className="lg:col-span-7 space-y-6 sm:space-y-8 text-center lg:text-left">
-              <h1 className="font-editorial text-4xl sm:text-5xl md:text-6xl lg:text-[68px] xl:text-[76px] font-normal sm:font-medium text-slate-900 dark:text-white leading-[1.08] tracking-tight">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[60px] xl:text-[66px] font-extrabold text-slate-900 dark:text-white leading-[1.1] tracking-tight text-balance">
                 {isVi ? (
                   <>
                     Gia sư cá nhân <br className="hidden sm:inline" />
-                    cho toán học, sinh học <br className="hidden sm:inline" />
-                    và lập trình
+                    cho học sinh <br className="hidden sm:inline" />
+                    từ lớp 1 đến lớp 12
                   </>
                 ) : (
                   <>
                     Your personal <br className="hidden sm:inline" />
-                    tutor for math, science <br className="hidden sm:inline" />
-                    and biology
+                    tutor for students <br className="hidden sm:inline" />
+                    in grades 1 to 12
                   </>
                 )}
               </h1>
 
               <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {isVi
-                  ? "Nền tảng gia sư chuẩn quốc tế cho mọi gia đình. Thiết kế bởi các chuyên gia sư phạm & công nghệ hàng đầu từ MIT & Harvard."
-                  : "A world-class tutor for every home. Built by top learning experts from MIT and Harvard."}
+                  ? "Học qua bài giảng video, làm trắc nghiệm theo từng bài và hỏi gia sư AI gợi mở từng bước, bám sát chương trình GDPT 2018."
+                  : "Learn with video lessons, take a quiz for every lesson and get step-by-step hints from an AI tutor, aligned with the Vietnamese curriculum."}
               </p>
 
               {/* 2 Signature Pill CTA Buttons with GSAP Magnetic Interaction */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 sm:gap-4 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center lg:justify-start gap-3.5 sm:gap-4 pt-2">
                 <MagneticElement strength={0.22} className="w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => openFeatured(0)}
-                    className="w-full sm:w-auto px-8 sm:px-10 py-4 rounded-full bg-[#05ac60] hover:bg-[#049653] active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm hover:shadow-md transition-all cursor-pointer text-center block"
+                    className="w-full sm:w-auto px-8 sm:px-10 py-4 rounded-full bg-[#05ac60] hover:bg-[#049653] active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm hover:shadow-md transition-all cursor-pointer text-center block whitespace-nowrap"
                   >
                     {isVi ? "Tôi là người học" : "I’m a learner"}
                   </button>
@@ -233,84 +229,13 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
                   <button
                     type="button"
                     onClick={onOpenAiChat}
-                    className="w-full sm:w-auto px-7 sm:px-8 py-4 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-base sm:text-lg shadow-sm hover:shadow-md transition-all cursor-pointer text-center block"
+                    className="w-full sm:w-auto px-7 sm:px-8 py-4 rounded-full bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 font-semibold text-base sm:text-lg shadow-sm hover:shadow-md transition-all cursor-pointer text-center block whitespace-nowrap"
                   >
                     {isVi ? "Tôi là phụ huynh hoặc giáo viên" : "I’m a parent or teacher"}
                   </button>
                 </MagneticElement>
               </div>
 
-              {/* Authentic Laurel Wreath Awards */}
-              <div className="pt-4 flex items-center justify-center lg:justify-start gap-8 sm:gap-10 text-slate-500 dark:text-slate-400">
-                {/* Award 1: Apple Editors' Choice */}
-                <div className="flex items-center gap-2">
-                  <svg
-                    className="w-5 h-8 text-slate-400 dark:text-slate-500"
-                    viewBox="0 0 20 32"
-                    fill="currentColor"
-                  >
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                  <div className="flex items-center gap-1.5">
-                    <svg
-                      className="w-4 h-4 fill-current text-slate-700 dark:text-slate-300"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.63-.77 1.06-1.84.94-2.91-.91.04-2.02.61-2.67 1.37-.58.67-1.09 1.76-.95 2.8.03.01.07.01.11.01.9 0 1.94-.5 2.57-1.27z" />
-                    </svg>
-                    <div className="text-left">
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none">
-                        Editors’
-                      </p>
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none mt-0.5">
-                        Choice
-                      </p>
-                    </div>
-                  </div>
-                  <svg
-                    className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]"
-                    viewBox="0 0 20 32"
-                    fill="currentColor"
-                  >
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                </div>
-
-                {/* Award 2: Google Play Featured App */}
-                <div className="flex items-center gap-2">
-                  <svg
-                    className="w-5 h-8 text-slate-400 dark:text-slate-500"
-                    viewBox="0 0 20 32"
-                    fill="currentColor"
-                  >
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                  <div className="flex items-center gap-1.5">
-                    <svg
-                      className="w-4 h-4 text-slate-700 dark:text-slate-300"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <path d="M3.609 1.814L13.792 12 3.61 22.186c-.378-.363-.61-.884-.61-1.468V3.282c0-.584.232-1.105.61-1.468zM15.207 13.414l2.584 2.584-11.5 6.64 8.916-9.224zm0-2.828L6.29 1.362l11.5 6.64-2.583 2.584zm1.414 1.414l3.784 2.184c.806.465.806 1.22 0 1.685l-3.784 2.184-2.184-2.184 2.184-2.184z" />
-                    </svg>
-                    <div className="text-left">
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none">
-                        Featured
-                      </p>
-                      <p className="text-[11px] font-bold tracking-tight text-slate-700 dark:text-slate-200 leading-none mt-0.5">
-                        App
-                      </p>
-                    </div>
-                  </div>
-                  <svg
-                    className="w-5 h-8 text-slate-400 dark:text-slate-500 scale-x-[-1]"
-                    viewBox="0 0 20 32"
-                    fill="currentColor"
-                  >
-                    <path d="M18 1c-.3.8-1 1.6-1.8 2.2-.8.6-1.8 1-2.8 1-.4 0-.6-.2-.6-.6.1-.8.6-1.7 1.3-2.3C15 .7 16.3.2 17.5 0c.3 0 .5.2.5.5v.5zM12 6c-.8.8-1.5 2-1.6 3.1-.1 1.1.2 2.4.8 3.3.2.3.5.3.7.1.8-.8 1.4-2 1.4-3.2 0-1-.3-2.3-.9-3.2-.2-.3-.5-.4-.7-.1zm-4 7c-.7.7-1.4 1.8-1.5 2.8-.1 1 .2 2.2.7 3 .2.3.5.3.7.1.7-.7 1.3-1.8 1.3-2.9 0-.9-.3-2.1-.9-2.9-.2-.3-.5-.4-.7-.1z" />
-                  </svg>
-                </div>
-              </div>
             </FadeIn>
 
             {/* Right: Modern Spline 3D Interactive WebGL Hero (Verified Online Standard) */}
@@ -339,48 +264,23 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
       </section>
 
       {/* ────────────────────────────────────────────────
-          ANIMATED STATS BAR — Magic UI NumberTicker
+          DẢI ĐIỂM CHÍNH CỦA SẢN PHẨM
       ──────────────────────────────────────────────── */}
       <section className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1120] py-10 transition-colors duration-200">
         <div className="max-w-6xl mx-auto px-4 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#21242C] dark:text-white">
-              <NumberTicker value={180} suffix="M+" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_students_label", "học sinh đăng ký học")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#1865F2] dark:text-blue-400">
-              <NumberTicker value={63} suffix="B+" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_minutes_label", "phút học tập thực sự")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              {t("stats_free_val", "100% Miễn phí")}
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_free_label", "cho học sinh & giáo viên")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-3xl sm:text-4xl font-black text-[#21242C] dark:text-white">
-              <NumberTicker value={15} suffix="+ Năm" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {t("stats_years_label", "tập trung vào một sứ mệnh")}
-            </p>
-          </div>
+          {[
+            { value: isVi ? "Lớp 1–12" : "Grades 1–12", label: isVi ? "theo chương trình GDPT 2018" : "Vietnamese national curriculum", color: "text-[#21242C] dark:text-white" },
+            { value: "Video", label: isVi ? "bài giảng xem lại bất cứ lúc nào" : "lessons to rewatch any time", color: "text-[#1865F2] dark:text-blue-400" },
+            { value: isVi ? "Gia sư AI" : "AI tutor", label: isVi ? "gợi ý từng bước khi em bí" : "step-by-step hints when stuck", color: "text-[#14BF96]" },
+            { value: isVi ? "Tiến độ" : "Progress", label: isVi ? "tự lưu sau mỗi bài học" : "saved after every lesson", color: "text-[#21242C] dark:text-white" },
+          ].map((item) => (
+            <div key={item.value} className="space-y-1">
+              <p className={`text-2xl sm:text-3xl font-black ${item.color}`}>{item.value}</p>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">{item.label}</p>
+            </div>
+          ))}
         </div>
       </section>
-
       {/* ────────────────────────────────────────────────
           MAGIC UI / GODLY BENTO GRID SECTION
           Showcasing 4 Core Breakthrough Innovations
@@ -444,8 +344,8 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
             <BentoCard
               name="Thư Viện Bài Giảng & Khảo Thí Chuẩn K–12"
               className="md:col-span-2 bg-gradient-to-br from-white to-emerald-50/40 dark:from-[#0B172E] dark:to-[#0D2E30]"
-              description="Hơn 10,000 bài tập thực hành tương tác, video mô phỏng trực quan chuẩn chương trình GDPT 2018 và Khảo thí Toán quốc tế."
-              tag="Chuẩn Bộ GD&ĐT"
+              description="Bài giảng video và trắc nghiệm theo từng bài, sắp xếp theo lớp và môn học bám sát chương trình GDPT 2018. Kho bài được bổ sung liên tục."
+              tag="Chương trình GDPT 2018"
               Icon={GraduationCap}
               cta="Bắt đầu luyện tập"
               onClick={() => openFeatured(0)}
@@ -473,8 +373,8 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
               {t("courses_heading", "Khám phá các khóa học theo lĩnh vực")}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
-              Hàng nghìn bài giảng video, bài tập thực hành thích ứng và bài kiểm tra tinh thông
-              theo từng khối lớp.
+              Bài giảng video và trắc nghiệm theo từng khối lớp, kèm gia sư AI hỗ trợ trong mỗi bài
+              học.
             </p>
           </div>
 
@@ -698,7 +598,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
       </section>
 
       {/* ────────────────────────────────────────────────
-          HOW KHAN ACADEMY WORKS — Split layout
+          CÁCH DMKLAB HOẠT ĐỘNG — bố cục hai cột
       ──────────────────────────────────────────────── */}
       <section className="bg-white dark:bg-[#0B1120] py-16 sm:py-24 border-b border-slate-100 dark:border-slate-800 transition-colors duration-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -735,15 +635,30 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
 
           {/* Right: Mastery Growth graphic */}
           <div className="relative flex justify-center items-center bg-slate-50 dark:bg-slate-800/60 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <Image
-              src="/img-web/v2_growing_asset.svg"
-              alt="4 cấp độ tinh thông kỹ năng: Chưa học - Làm quen - Thành thạo - Tinh thông"
-              className="w-full max-w-md object-contain drop-shadow-sm"
-              loading="lazy"
-              decoding="async"
-              width={600}
-              height={400}
-            />
+            <div
+              className="w-full max-w-md space-y-3"
+              role="img"
+              aria-label="4 mức độ thành thạo: Chưa học, Làm quen, Thành thạo, Tinh thông"
+            >
+              {[
+                { label: isVi ? "Chưa học" : "Not started", width: "w-[12%]", color: "bg-slate-300 dark:bg-slate-600" },
+                { label: isVi ? "Làm quen" : "Familiar", width: "w-[40%]", color: "bg-amber-400" },
+                { label: isVi ? "Thành thạo" : "Proficient", width: "w-[72%]", color: "bg-[#1865F2]" },
+                { label: isVi ? "Tinh thông" : "Mastered", width: "w-full", color: "bg-[#14BF96]" },
+              ].map((level, i) => (
+                <div key={level.label} className="flex items-center gap-3">
+                  <span className="w-6 h-6 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+                    {i + 1}
+                  </span>
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">{level.label}</p>
+                    <div className="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                      <div className={`h-full rounded-full ${level.width} ${level.color}`} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -768,15 +683,16 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
               />
               {/* Floating progress chart overlay */}
               <div className="absolute -bottom-5 -right-5 bg-white dark:bg-[#131E35] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-3">
-                <Image
-                  src="/img-web/ebae4d32de6a73eb-real_progress_graphic.svg"
-                  alt="Biểu đồ kỹ năng"
-                  className="w-36 h-auto"
-                  loading="lazy"
-                  decoding="async"
-                  width={600}
-                  height={400}
-                />
+                <div className="w-36 space-y-1.5" aria-hidden="true">
+                  <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    {isVi ? "Tiến độ bài học" : "Lesson progress"}
+                  </p>
+                  <div className="flex items-end gap-1 h-12">
+                    {[30, 45, 40, 62, 70, 85].map((h, i) => (
+                      <div key={i} className="flex-1 rounded-t bg-[#14BF96]" style={{ height: `${h}%`, opacity: 0.45 + i * 0.1 }} />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -784,15 +700,15 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
           {/* Right text */}
           <div className="space-y-5">
             <p className="text-xs font-bold uppercase tracking-widest text-[#14BF96]">
-              {t("results_badge", "Kết quả học sinh")}
+              {t("results_badge", "Theo dõi tiến bộ")}
             </p>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#21242C] dark:text-white leading-tight">
-              {t("results_title", "Mỗi kỹ năng đều có giá trị.")}
+              {t("results_title", "Biết rõ mình đang ở đâu.")}
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
               {t(
                 "results_desc",
-                "Mỗi kỹ năng học sinh làm chủ đều xây dựng lên kỹ năng tiếp theo, giúp lấp đầy lỗ hổng kiến thức, tạo tự tin và tiến lên. Tiến bộ là có thể đo lường – và nó cộng dồn theo thời gian."
+                "Mỗi bài học ghi lại vị trí xem video, kết quả trắc nghiệm và mức độ thành thạo. Học sinh quay lại đúng chỗ đang học, còn lỗ hổng nào thì thấy ngay."
               )}
             </p>
             <ul className="space-y-3">
@@ -809,9 +725,9 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
             <button
               type="button"
               onClick={() => openFeatured(0)}
-              className="khan-btn-primary text-sm px-6 py-3 cursor-pointer gap-2"
+              className="dmk-btn-primary text-sm px-6 py-3 cursor-pointer gap-2"
             >
-              <span>{t("results_btn", "Xem tác động thực tế")}</span>
+              <span>{t("results_btn", "Vào học thử")}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -851,11 +767,11 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
             <div className="space-y-5">
               <h2 className="text-3xl font-extrabold text-[#21242C] dark:text-white leading-tight">
                 {activeAudienceTab === "schools" &&
-                  t("audience_schools_title", "Thúc đẩy tiến bộ trên mọi lớp học.")}
+                  t("audience_schools_title", "Đồng hành cùng nhà trường.")}
                 {activeAudienceTab === "teachers" &&
                   t("audience_teachers_title", "Cung cấp cho mỗi học sinh sự hỗ trợ cần thiết.")}
                 {activeAudienceTab === "students" &&
-                  t("audience_students_title", "Tự học theo tốc độ của bản thân, miễn phí.")}
+                  t("audience_students_title", "Tự học theo tốc độ của bản thân.")}
                 {activeAudienceTab === "families" &&
                   t("audience_families_title", "Xem con bạn học thật sự hiệu quả.")}
               </h2>
@@ -863,7 +779,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
                 {activeAudienceTab === "schools" &&
                   t(
                     "audience_schools_desc",
-                    "DMKLab được giáo viên tin dùng mỗi ngày. Các quan hệ đối tác cấp trường xây dựng trên nền tảng đó, mang lại sự nhất quán và học tập sâu hơn trên toàn trường."
+                    "Nhà trường có thể dùng DMKLab để giao bài giảng video và luyện tập theo chương trình GDPT 2018 cho học sinh. Liên hệ đội ngũ DMKLab để trao đổi cách triển khai phù hợp."
                   )}
                 {activeAudienceTab === "teachers" &&
                   t(
@@ -873,7 +789,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
                 {activeAudienceTab === "students" &&
                   t(
                     "audience_students_desc",
-                    "Hàng nghìn video bài giảng, bài tập và giải thích. Học mọi thứ từ toán cơ bản đến đại số nâng cao, khoa học, lịch sử và nhiều hơn nữa."
+                    "Bài giảng video, trắc nghiệm theo từng bài và gia sư AI luôn sẵn sàng gợi ý khi em bí. Học theo lớp, theo môn, xem lại bất cứ lúc nào."
                   )}
                 {activeAudienceTab === "families" &&
                   t(
@@ -885,16 +801,16 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
                 <button
                   type="button"
                   onClick={() => openFeatured(0)}
-                  className="khan-btn-primary text-sm px-5 py-2.5 cursor-pointer"
+                  className="dmk-btn-primary text-sm px-5 py-2.5 cursor-pointer"
                 >
                   {activeAudienceTab === "schools"
-                    ? t("audience_btn_partnership", "Khám phá quan hệ đối tác")
+                    ? t("audience_btn_partnership", "Trao đổi với DMKLab")
                     : t("audience_btn_get_started", "Bắt đầu ngay")}
                 </button>
                 <button
                   type="button"
                   onClick={onOpenAiChat}
-                  className="khan-btn-outline text-sm px-5 py-2.5 cursor-pointer"
+                  className="dmk-btn-outline text-sm px-5 py-2.5 cursor-pointer"
                 >
                   {t("audience_btn_contact", "Liên hệ với chúng tôi")}
                 </button>
@@ -907,7 +823,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
                 <Image
                   src={
                     activeAudienceTab === "schools" || activeAudienceTab === "teachers"
-                      ? "/img-web/Healthcare-Market-Access-Banner-2-AdobeStock_829907754-1.png"
+                      ? "/img-web/background-hoc-tap-1-002.webp"
                       : "/img-web/background-hoc-tap-001.webp"
                   }
                   alt="Minh hoạ"
@@ -981,15 +897,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
           <div className="flex justify-center">
             <div className="relative">
               <div className="w-72 h-72 bg-gradient-to-br from-emerald-500/20 to-blue-500/10 rounded-3xl flex items-center justify-center border border-white/10 shadow-xl">
-                <Image
-                  src="/img-web/khan-illustration.svg"
-                  alt="DMK AI Mascot"
-                  className="w-48 h-48 object-contain drop-shadow-2xl"
-                  loading="lazy"
-                  decoding="async"
-                  width={192}
-                  height={192}
-                />
+                <RiRobot2Fill className="w-40 h-40 text-[#14BF96] drop-shadow-2xl" aria-label="DMK AI" />
               </div>
               {/* Floating chat bubble */}
               <div className="absolute -top-4 -right-4 bg-white rounded-2xl shadow-xl p-3 max-w-[180px] border border-slate-100 text-slate-800">
@@ -1005,5 +913,5 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, 
   );
 };
 
-export { Homepage as KhanHomepage };
+
 export default Homepage;

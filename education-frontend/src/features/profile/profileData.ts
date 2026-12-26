@@ -1,0 +1,73 @@
+/** Dữ liệu tĩnh của trang hồ sơ: ảnh đại diện có sẵn và danh sách huy hiệu. */
+
+export const AVATAR_OPTIONS = [
+  "https://api.dicebear.com/7.x/avataaars/svg?seed=an",
+  "https://api.dicebear.com/7.x/avataaars/svg?seed=mai",
+  "https://api.dicebear.com/7.x/bottts/svg?seed=admin",
+  "https://api.dicebear.com/7.x/avataaars/svg?seed=dmk_owl",
+  "https://api.dicebear.com/7.x/bottts/svg?seed=robot_k12",
+  "https://api.dicebear.com/7.x/avataaars/svg?seed=student_star",
+  "https://api.dicebear.com/7.x/bottts/svg?seed=space_explorer",
+  "https://api.dicebear.com/7.x/avataaars/svg?seed=curious_mind",
+];
+
+export const PROFILE_BADGES = [
+  {
+    id: 1,
+    name: "Thiên Thạch Khởi Đầu",
+    category: "Thiên Thạch",
+    desc: "Hoàn thành bài tập trắc nghiệm đầu tiên",
+    icon: "☄️",
+    unlocked: true,
+    date: "10/2026",
+    color: "from-blue-500 to-indigo-600",
+  },
+  {
+    id: 2,
+    name: "Thợ Săn Chuỗi Ngày",
+    category: "Thiên Thạch",
+    desc: "Đạt chuỗi 3 ngày học liên tiếp",
+    icon: "🔥",
+    unlocked: true,
+    date: "10/2026",
+    color: "from-amber-500 to-orange-600",
+  },
+  {
+    id: 3,
+    name: "Ánh Trăng Soi Sáng",
+    category: "Mặt Trăng",
+    desc: "Đạt điểm tuyệt đối 100% trong bài kiểm tra Toán",
+    icon: "🌙",
+    unlocked: true,
+    date: "10/2026",
+    color: "from-purple-500 to-violet-600",
+  },
+  {
+    id: 4,
+    name: "Kiến Tạo Không Gian",
+    category: "Trái Đất",
+    desc: "Tích lũy trên 5,000 điểm năng lượng",
+    icon: "🌍",
+    unlocked: true,
+    date: "10/2026",
+    color: "from-emerald-500 to-teal-600",
+  },
+  {
+    id: 5,
+    name: "Mặt Trời Rực Rỡ",
+    category: "Mặt Trời",
+    desc: "Hoàn thành toàn bộ chương trình một khối lớp",
+    icon: "☀️",
+    unlocked: false,
+    color: "from-yellow-400 to-amber-500",
+  },
+  {
+    id: 6,
+    name: "Hố Đen Huyền Thoại",
+    category: "Hố Đen",
+    desc: "Đạt 50,000 điểm năng lượng và chuỗi 100 ngày",
+    icon: "🌌",
+    unlocked: false,
+    color: "from-slate-700 to-slate-900",
+  },
+];

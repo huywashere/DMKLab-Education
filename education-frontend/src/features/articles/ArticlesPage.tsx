@@ -60,7 +60,7 @@ const SAMPLE_ARTICLES: Article[] = [
       "Trí tuệ nhân tạo (AI) đang thay đổi mọi lĩnh vực, và giáo dục phổ thông không phải ngoại lệ. Nếu học sinh chỉ sao chép lời giải từ các công cụ chat thông thường, các em sẽ mất đi năng lực giải quyết vấn đề độc lập – kỹ năng sinh tồn cốt lõi của thế kỷ 21.",
       "Tại DMKLab Education, hệ sinh thái DMK AI Tutor được thiết lập với rào chắn sư phạm nghiêm ngặt: Tuyệt đối không bao giờ giải trọn vẹn bài tập hộ học sinh. Thay vào đó, AI phân tích câu hỏi, phát hiện điểm tắc nghẽn và đưa ra gợi ý chia nhỏ bài toán.",
       "Hơn nữa, hệ thống giới hạn 30 câu hỏi mỗi ngày nhằm khuyến khích học sinh tự nghiên cứu sách giáo khoa và suy ngẫm trước khi tìm đến sự trợ giúp.",
-      "Kết quả thử nghiệm trên 1,000 học sinh cho thấy: Nhóm sử dụng AI gợi mở có điểm kiểm tra định kỳ cao hơn 24% so với nhóm dùng AI chỉ đưa ra lời giải trực tiếp.",
+      "Mục tiêu là để học sinh tự đi đến lời giải: AI chỉ gợi ý bước tiếp theo, còn phần suy nghĩ vẫn là của các em.",
     ],
     category: "ai",
     categoryLabel: "Công Nghệ AI",
@@ -428,7 +428,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
 
               <button
                 onClick={() => setSelectedArticle(null)}
-                className="khan-btn-primary text-xs px-6 py-2.5 cursor-pointer"
+                className="dmk-btn-primary text-xs px-6 py-2.5 cursor-pointer"
               >
                 Đóng
               </button>

@@ -230,12 +230,12 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           
           {/* LEFT: Brand Identity & Primary Nav Links */}
-          <div className="flex items-center gap-4 lg:gap-7 shrink-0">
+          <div className="flex items-center gap-4 xl:gap-7 shrink-0">
             {/* Mobile Drawer Trigger (Only on < lg screens) */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="xl:hidden p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               title="Mở menu"
               aria-label="Mở menu điều hướng"
             >
@@ -263,7 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center gap-1 shrink-0 relative">
+            <nav className="hidden xl:flex items-center gap-1 shrink-0 relative">
               {/* 1. Trang chủ */}
               <button
                 type="button"
@@ -1077,7 +1077,7 @@ export const Header: React.FC<HeaderProps> = ({
           MOBILE SLIDE-OUT DRAWER
       ───────────────────────────────────────────────────────────── */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 xl:hidden flex">
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileDrawerOpen(false)} />
           <div className="relative w-72 max-w-[80vw] bg-white dark:bg-[#070D18] text-slate-800 dark:text-slate-100 p-5 shadow-2xl flex flex-col justify-between h-full z-10 animate-in slide-in-from-left duration-200">
             <div className="space-y-4">

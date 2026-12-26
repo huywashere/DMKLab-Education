@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { Sparkles, Bot, Box, RotateCcw, Compass, MousePointer, Zap, ZapOff, CheckCircle } from "lucide-react";
+import { Bot, Box, Compass, MousePointer, Zap, ZapOff, CheckCircle } from "lucide-react";
 
 // Dynamically import Spline to avoid SSR issues with WebGL canvas
 const Spline = dynamic(() => import("@splinetool/react-spline"), {
@@ -11,18 +11,27 @@ const Spline = dynamic(() => import("@splinetool/react-spline"), {
 });
 
 const SplineLoadingSkeleton: React.FC = () => (
-  <div className="w-full h-full min-h-[360px] sm:min-h-[400px] flex flex-col items-center justify-center gap-3 bg-slate-50/80 dark:bg-slate-900/50 rounded-[28px] animate-pulse">
+  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-slate-50/80 dark:bg-slate-900/50">
     <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center text-[#1865F2] dark:text-blue-300">
       <Compass className="w-6 h-6 animate-spin" />
     </div>
-    <div className="text-center space-y-1">
-      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-        Đang khởi tạo Spline 3D WebGL...
-      </p>
-      <p className="text-[11px] text-slate-400">Tối ưu hóa đồ họa 60 FPS</p>
-    </div>
+    <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Đang tải mô hình 3D…</p>
   </div>
 );
+
+/** Quá thời gian này mà cảnh 3D chưa hiện (mạng chậm, bị chặn) thì báo và gợi ý chế độ nhẹ. */
+const SCENE_TIMEOUT_MS = 15000;
+
+/** Máy bật "tiết kiệm dữ liệu" hoặc "giảm chuyển động": mặc định dùng chế độ nhẹ, không tải 3D. */
+const subscribeNoop = () => () => {};
+const prefersLiteByDevice = () => {
+  try {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return Boolean(conn?.saveData) || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+};
 
 interface SplineHeroViewerProps {
   isVi?: boolean;
@@ -31,26 +40,43 @@ interface SplineHeroViewerProps {
 export const SplineHeroViewer: React.FC<SplineHeroViewerProps> = ({ isVi = true }) => {
   const [activePreset, setActivePreset] = useState<"robot" | "quantum">("robot");
   const [splineKey, setSplineKey] = useState<number>(0);
-  const [isLiteMode, setIsLiteMode] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("dmklab_lite_mode");
-      if (saved === "true") {
-        setIsLiteMode(true);
+  // null = người dùng chưa tự chọn: theo lựa chọn đã lưu, nếu không có thì theo cài đặt của máy.
+  const [liteChoice, setLiteChoice] = useState<boolean | null>(null);
+  const savedLite = useSyncExternalStore(
+    subscribeNoop,
+    () => {
+      try {
+        const v = localStorage.getItem("dmklab_lite_mode");
+        return v === null ? null : v === "true";
+      } catch {
+        return null;
       }
-    } catch (_) {}
-  }, []);
+    },
+    () => null
+  );
+  const deviceLite = useSyncExternalStore(subscribeNoop, prefersLiteByDevice, () => false);
+  const isLiteMode = liteChoice ?? savedLite ?? deviceLite;
 
   const toggleLiteMode = () => {
-    setIsLiteMode((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("dmklab_lite_mode", String(next));
-      } catch (_) {}
-      return next;
-    });
+    const next = !isLiteMode;
+    setLiteChoice(next);
+    try {
+      localStorage.setItem("dmklab_lite_mode", String(next));
+    } catch {}
   };
+
+  // Trạng thái tải của cảnh 3D hiện tại, gắn với splineKey để đổi cảnh là tự về "đang tải".
+  const [loadedKey, setLoadedKey] = useState<number | null>(null);
+  const [timedOutKey, setTimedOutKey] = useState<number | null>(null);
+  const sceneLoaded = loadedKey === splineKey;
+  const sceneTimedOut = timedOutKey === splineKey && !sceneLoaded;
+
+  useEffect(() => {
+    if (isLiteMode || sceneLoaded) return;
+    const key = splineKey;
+    const timer = setTimeout(() => setTimedOutKey(key), SCENE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isLiteMode, sceneLoaded, splineKey]);
 
   // Official high-performance verified Spline Community 3D Scenes
   const SCENES = {
@@ -129,7 +155,7 @@ export const SplineHeroViewer: React.FC<SplineHeroViewerProps> = ({ isVi = true 
           </button>
 
           <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-1 rounded-full border ${currentScene.badgeColor}`}>
-            {isLiteMode ? "0% GPU" : "60 FPS"}
+            {isLiteMode ? "Lite" : "3D"}
           </span>
         </div>
       </div>
@@ -153,21 +179,48 @@ export const SplineHeroViewer: React.FC<SplineHeroViewerProps> = ({ isVi = true 
                 {currentScene.title}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Chế độ Tiết kiệm Điện & CPU kích hoạt
+                Chế độ nhẹ: không tải mô hình 3D
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 px-3 py-1 rounded-full">
               <CheckCircle className="w-3 h-3" />
-              <span>Phù hợp máy tính K-12 & ĐTDĐ</span>
+              <span>Phù hợp máy yếu và mạng chậm</span>
             </div>
           </div>
         ) : (
           <>
-            <Spline key={splineKey} scene={currentScene.url} className="w-full h-full cursor-grab active:cursor-grabbing" />
-            <div className="absolute bottom-3 inset-x-0 mx-auto w-fit px-3 py-1 rounded-full bg-slate-900/70 backdrop-blur-xs text-white text-[10px] font-semibold flex items-center gap-1.5 shadow-md pointer-events-none">
-              <MousePointer className="w-3 h-3 text-[#14BF96]" />
-              <span>{isVi ? "Rê chuột hoặc kéo để xoay 360°" : "Hover or drag to rotate 360°"}</span>
-            </div>
+            <Spline
+              key={splineKey}
+              scene={currentScene.url}
+              onLoad={() => setLoadedKey(splineKey)}
+              className="w-full h-full cursor-grab active:cursor-grabbing"
+            />
+            {!sceneLoaded && (
+              <div className="absolute inset-0">
+                {sceneTimedOut ? (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center bg-slate-50 dark:bg-slate-900">
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isVi ? "Mô hình 3D tải lâu hơn bình thường." : "The 3D model is taking a while to load."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleLiteMode}
+                      className="px-3 py-1.5 rounded-full bg-[#1865F2] text-white text-xs font-bold cursor-pointer"
+                    >
+                      {isVi ? "Dùng chế độ nhẹ" : "Use lite mode"}
+                    </button>
+                  </div>
+                ) : (
+                  <SplineLoadingSkeleton />
+                )}
+              </div>
+            )}
+            {sceneLoaded && (
+              <div className="absolute bottom-3 inset-x-0 mx-auto w-fit px-3 py-1 rounded-full bg-slate-900/70 backdrop-blur-xs text-white text-[10px] font-semibold flex items-center gap-1.5 shadow-md pointer-events-none">
+                <MousePointer className="w-3 h-3 text-[#14BF96]" />
+                <span>{isVi ? "Rê chuột hoặc kéo để xoay 360°" : "Hover or drag to rotate 360°"}</span>
+              </div>
+            )}
           </>
         )}
       </div>

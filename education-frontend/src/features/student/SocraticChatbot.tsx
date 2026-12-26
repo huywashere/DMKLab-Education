@@ -39,13 +39,11 @@ import {
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
 import { api, ApiError, SocraticChatResponse, InteractiveQuizData, CitationData } from "@/lib/api";
+import { TUTOR_MODES, type TutorMode } from "./tutorModes";
+import { renderFormattedContent } from "./chatFormatting";
 
-export type TutorMode =
-  | "SOCRATIC"
-  | "GRADE_ADAPTED"
-  | "PRACTICE"
-  | "ERROR_DIAGNOSIS"
-  | "CITE_LESSON";
+export type { TutorMode } from "./tutorModes";
+
 
 interface SocraticChatbotProps {
   /** null khi chưa đăng nhập: gia sư AI cần tài khoản (hạn mức và lịch sử tính theo người dùng). */
@@ -66,52 +64,6 @@ interface SocraticChatbotProps {
   draftPrompt?: string;
   onDraftConsumed?: () => void;
 }
-
-interface TutorModeItem {
-  id: TutorMode;
-  name: string;
-  shortName: string;
-  icon: React.ReactNode;
-  desc: string;
-}
-
-const TUTOR_MODES: TutorModeItem[] = [
-  {
-    id: "SOCRATIC",
-    name: "Gợi ý từng bước",
-    shortName: "Gợi ý",
-    icon: <PiLightbulbDuotone className="w-3.5 h-3.5 text-amber-500" />,
-    desc: "Phương pháp Socratic gợi mở tư duy, không giải hộ bài",
-  },
-  {
-    id: "GRADE_ADAPTED",
-    name: "Theo lứa tuổi",
-    shortName: "Theo lớp",
-    icon: <PiGraduationCapDuotone className="w-3.5 h-3.5 text-blue-500" />,
-    desc: "Giải thích trực quan phù hợp tâm lý lứa tuổi K-12",
-  },
-  {
-    id: "PRACTICE",
-    name: "Luyện tập tương tác",
-    shortName: "Luyện tập",
-    icon: <PiQuestionDuotone className="w-3.5 h-3.5 text-emerald-500" />,
-    desc: "Trắc nghiệm tương tác tức thì có tích điểm sao",
-  },
-  {
-    id: "ERROR_DIAGNOSIS",
-    name: "Vì sao em sai?",
-    shortName: "Bẫy sai",
-    icon: <PiArrowsClockwiseDuotone className="w-3.5 h-3.5 text-rose-500" />,
-    desc: "Chẩn đoán điểm ngộ nhận và cách khắc phục",
-  },
-  {
-    id: "CITE_LESSON",
-    name: "Căn cứ SGK",
-    shortName: "Chuẩn SGK",
-    icon: <PiBookBookmarkDuotone className="w-3.5 h-3.5 text-indigo-500" />,
-    desc: "Trích dẫn chương trình GDPT 2018 & video bài giảng",
-  },
-];
 
 export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   currentUser,
@@ -223,34 +175,6 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     }
   }, [isOpen]);
 
-  // Định dạng công thức toán học KaTeX và văn bản Markdown trực quan
-  const renderFormattedContent = (content: string) => {
-    const parts = content.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
-    return parts.map((part, index) => {
-      if (part.startsWith("$$") && part.endsWith("$$")) {
-        const formula = part.slice(2, -2).trim();
-        return (
-          <span
-            key={index}
-            className="block my-2 p-2 rounded-xl bg-blue-50/80 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-900/60 text-blue-900 dark:text-blue-200 font-mono font-bold text-center text-xs sm:text-sm overflow-x-auto"
-          >
-            {formula}
-          </span>
-        );
-      } else if (part.startsWith("$") && part.endsWith("$")) {
-        const formula = part.slice(1, -1).trim();
-        return (
-          <span
-            key={index}
-            className="inline-block px-1.5 py-0.5 mx-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 border border-blue-200/90 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-mono font-bold text-[11px] sm:text-xs shadow-xs"
-          >
-            {formula}
-          </span>
-        );
-      }
-      return <span key={index}>{part}</span>;
-    });
-  };
 
   // Kiểm tra thông tin cá nhân (PII Protection)
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {

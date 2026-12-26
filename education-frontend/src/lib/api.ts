@@ -5,6 +5,7 @@ import { MOCK_GRADES } from "./mock-data";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 const AI_API_BASE = process.env.NEXT_PUBLIC_AI_API_URL || "http://localhost:8000/api/v1";
 // Khóa localStorage của bản cũ (trước đây lưu token ở đây, JavaScript độc hại đọc được): chỉ còn để xóa đi.
+// Khóa token do các phiên bản cũ lưu trong localStorage; giữ nguyên tên để còn xóa được trên máy người dùng cũ.
 const LEGACY_TOKEN_KEYS = ["khan_k12_jwt_token", "dmk_refresh_token"];
 
 // Access token ngắn hạn chỉ nằm trong bộ nhớ của tab. Refresh token nằm trong cookie HttpOnly

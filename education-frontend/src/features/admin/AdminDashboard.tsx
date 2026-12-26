@@ -330,7 +330,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               </button>
-              <button onClick={onExitAdmin} className="khan-btn-secondary text-xs cursor-pointer">
+              <button onClick={onExitAdmin} className="dmk-btn-secondary text-xs cursor-pointer">
                 Quay lại giao diện Học sinh
               </button>
             </div>
@@ -1328,7 +1328,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         alert(error instanceof Error ? error.message : "Không thể tạo bài giảng.");
                       }
                     }}
-                    className="khan-btn-primary text-xs px-5 py-2 cursor-pointer"
+                    className="dmk-btn-primary text-xs px-5 py-2 cursor-pointer"
                   >
                     Lưu & Xuất Bản Ngay
                   </button>
