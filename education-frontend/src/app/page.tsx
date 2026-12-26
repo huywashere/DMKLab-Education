@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 
 import React, { useState, useEffect } from "react";
-import { User, UserRole, Grade, Lesson } from "@/types";
-import { MOCK_USERS, MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
+import { User, Grade, Lesson } from "@/types";
+import { MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -64,7 +64,8 @@ const BookReaderPage = dynamic(
 
 export default function HomePage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
+  // Mặc định là khách; chỉ coi là đã đăng nhập khi backend xác nhận token (/auth/me).
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]); // Lớp 5
   const [activeView, setActiveView] = useState<
     | "home"
@@ -109,22 +110,9 @@ export default function HomePage() {
         }
       })
       .catch(() => {
-        // keep current default
+        // không xác nhận được phiên: vẫn là khách
       });
   }, []);
-
-  const handleSwitchUser = (role: UserRole) => {
-    if (role === "STUDENT") {
-      setCurrentUser(MOCK_USERS.student);
-      setActiveView("home");
-    } else if (role === "TEACHER") {
-      setCurrentUser(MOCK_USERS.teacher);
-      setActiveView("admin");
-    } else if (role === "SUPER_ADMIN") {
-      setCurrentUser(MOCK_USERS.admin);
-      setActiveView("admin");
-    }
-  };
 
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
@@ -183,7 +171,6 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-white">
       <Header
         currentUser={currentUser}
-        onSwitchUser={handleSwitchUser}
         activeView={
           activeView === "admin"
             ? "admin"
@@ -231,7 +218,7 @@ export default function HomePage() {
       <main className="flex-1">
         {activeView === "home" && (
           <Homepage
-            currentUser={currentUser || MOCK_USERS.student}
+            currentUser={currentUser}
             selectedGrade={selectedGrade}
             onOpenLesson={handleOpenLesson}
             onOpenAiChat={() => setIsAiChatOpen(true)}
@@ -342,7 +329,12 @@ export default function HomePage() {
       </main>
 
       <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+        currentUser={currentUser}
+        onRequireLogin={() => {
+          setIsAiChatOpen(false);
+          setActiveView("login");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
         activeLessonId={activeView === "lesson" ? chatLesson?.id : undefined}
         activeLessonTitle={activeView === "lesson" ? chatLesson?.title : undefined}
         draftPrompt={chatDraft}

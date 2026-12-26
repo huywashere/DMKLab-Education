@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { User, UserRole, Grade } from "@/types";
+import { User, Grade } from "@/types";
 import {
   Search,
   ChevronDown,
@@ -57,7 +57,6 @@ import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 
 interface HeaderProps {
   currentUser: User | null;
-  onSwitchUser: (role: UserRole) => void;
   activeView:
     | "student"
     | "dashboard"
@@ -99,7 +98,6 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   currentUser,
-  onSwitchUser,
   activeView,
   onChangeView,
   selectedGrade,
@@ -831,53 +829,6 @@ export const Header: React.FC<HeaderProps> = ({
 
                       <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 
-                      {/* Role Switcher */}
-                      <p className="px-3 py-1 text-[9px] font-bold text-slate-400 uppercase tracking-wider">
-                        Chuyển vai trò test:
-                      </p>
-                      <div className="grid grid-cols-3 gap-1 px-2 pb-1">
-                        <button
-                          onClick={() => {
-                            onSwitchUser("STUDENT");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "STUDENT"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Học sinh
-                        </button>
-                        <button
-                          onClick={() => {
-                            onSwitchUser("TEACHER");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "TEACHER"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Giáo viên
-                        </button>
-                        <button
-                          onClick={() => {
-                            onSwitchUser("SUPER_ADMIN");
-                            setShowUserDropdown(false);
-                          }}
-                          className={`py-1 text-center font-bold text-[10px] rounded transition cursor-pointer ${
-                            currentUser.role === "SUPER_ADMIN"
-                              ? "bg-[#1865F2] text-white"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
-                          }`}
-                        >
-                          Admin
-                        </button>
-                      </div>
-
-                      <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
 
                       {/* Logout */}
                       <button

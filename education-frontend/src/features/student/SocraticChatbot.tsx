@@ -48,10 +48,13 @@ export type TutorMode =
   | "CITE_LESSON";
 
 interface SocraticChatbotProps {
-  currentUser: User;
+  /** null khi chưa đăng nhập: gia sư AI cần tài khoản (hạn mức và lịch sử tính theo người dùng). */
+  currentUser: User | null;
   isOpen: boolean;
   onClose: () => void;
   onOpen?: () => void;
+  /** Mở trang đăng nhập khi khách chưa đăng nhập bấm gửi. */
+  onRequireLogin?: () => void;
   activeLessonTitle?: string;
   /** Id bài học đang xem: gửi kèm để gia sư tìm tài liệu đúng bài/môn. */
   activeLessonId?: string;
@@ -115,6 +118,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   isOpen,
   onClose,
   onOpen,
+  onRequireLogin,
   activeLessonTitle,
   activeLessonId,
   activeSubject,
@@ -125,7 +129,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   onDraftConsumed,
 }) => {
   const [selectedMode, setSelectedMode] = useState<TutorMode>("SOCRATIC");
-  const [selectedGrade, setSelectedGrade] = useState<number>(currentUser.gradeLevel || 5);
+  const [selectedGrade, setSelectedGrade] = useState<number>(currentUser?.gradeLevel || 5);
   const [isGradeDropdownOpen, setIsGradeDropdownOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDevMetricsOpen, setIsDevMetricsOpen] = useState(false);
@@ -142,7 +146,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     {
       id: "msg-01",
       role: "assistant",
-      content: `Chào ${currentUser.fullName || "em"}! Thầy/cô là Gia sư Trợ giảng AI. Em đang cần thầy/cô gợi ý từng bước giải bài tập hay giải thích khái niệm nào hôm nay?`,
+      content: `Chào ${currentUser?.fullName || "em"}! Thầy/cô là Gia sư Trợ giảng AI. Em đang cần thầy/cô gợi ý từng bước giải bài tập hay giải thích khái niệm nào hôm nay?`,
       timestamp: "Vừa xong",
       isSocraticHint: true,
       mode: "SOCRATIC",
@@ -337,7 +341,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
       {
         id: `msg-${Date.now()}`,
         role: "assistant",
-        content: `Chào ${currentUser.fullName || "em"}! Thầy/cô đã sẵn sàng cho bài học mới. Em đang muốn học hay rèn luyện chủ đề gì nào?`,
+        content: `Chào ${currentUser?.fullName || "em"}! Thầy/cô đã sẵn sàng cho bài học mới. Em đang muốn học hay rèn luyện chủ đề gì nào?`,
         timestamp: "Vừa xong",
         isSocraticHint: true,
         mode: selectedMode,
@@ -430,6 +434,13 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   const handleSend = async (textToSend?: string, customMode?: TutorMode) => {
     const text = textToSend || input;
     if (!text.trim()) return;
+
+    if (!currentUser) {
+      setRateLimitAlert("Em hãy đăng nhập để trò chuyện với gia sư AI nhé.");
+      setTimeout(() => setRateLimitAlert(null), 4000);
+      onRequireLogin?.();
+      return;
+    }
 
     if (cooldownSec > 0) {
       setRateLimitAlert(`Thao tác nhanh quá! Hãy dành ${cooldownSec}s đọc kĩ gợi ý trước nhé.`);

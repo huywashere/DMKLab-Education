@@ -112,10 +112,9 @@ class AuthBruteForceAndOtpTest {
     }
 
     @Test
-    @DisplayName("Quên mật khẩu & OTP: Sinh mã 6 chữ số và đặt lại mật khẩu thành công")
+    @DisplayName("Quên mật khẩu & OTP: mã chỉ gửi qua email, không bao giờ nằm trong phản hồi")
     void shouldGenerateOtpAndResetPassword() throws Exception {
         String email = "an.student@dmklab.edu.vn";
-        when(userService.generatePasswordResetOtp(email)).thenReturn("849201");
 
         AuthDto.ForgotPasswordRequest forgotReq = new AuthDto.ForgotPasswordRequest();
         forgotReq.setEmail(email);
@@ -124,7 +123,9 @@ class AuthBruteForceAndOtpTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(forgotReq)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.otp").doesNotExist());
+        verify(userService).requestPasswordReset(email);
 
         // Bước 2: Reset mật khẩu với mã OTP
         AuthDto.ResetPasswordRequest resetReq = new AuthDto.ResetPasswordRequest();

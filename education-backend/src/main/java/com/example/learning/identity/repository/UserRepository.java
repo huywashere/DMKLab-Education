@@ -20,6 +20,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     long countByRole(UserRole role);
 
+    /** Có tài khoản quản trị nào còn hoạt động không (dùng khi khởi tạo admin đầu tiên). */
+    boolean existsByRoleInAndActiveTrue(java.util.Collection<UserRole> roles);
+
     /**
      * Tìm người dùng cho trang quản trị ngay trong PostgreSQL (thay vì tải cả bảng users lên bộ nhớ).
      * pattern là chuỗi LIKE đã viết thường, ví dụ "%an%" ("%" khi không lọc); dùng index trigram V13.

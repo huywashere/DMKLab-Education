@@ -161,23 +161,45 @@ public class UserService {
         userRepository.save(user);
     }
 
-    private final java.util.concurrent.ConcurrentHashMap<String, String> passwordResetOtps = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Mã OTP đặt lại mật khẩu: chỉ gửi qua email, hết hạn sau 15 phút, tối đa 5 lần nhập sai. */
+    static final long OTP_TTL_MS = 15 * 60 * 1000L;
+    static final int OTP_MAX_ATTEMPTS = 5;
 
-    public String generatePasswordResetOtp(String email) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản với email: " + email));
-        // Sinh mã OTP 6 số ngẫu nhiên
-        String otp = String.format("%06d", new java.util.Random().nextInt(999999));
-        passwordResetOtps.put(email.toLowerCase().trim(), otp);
+    private record ResetOtp(String code, long expiresAt, int failedAttempts) {}
 
-        // Gửi qua Email Gateway thực tế
+    private final java.util.concurrent.ConcurrentHashMap<String, ResetOtp> passwordResetOtps = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.security.SecureRandom OTP_RANDOM = new java.security.SecureRandom();
+
+    /** Đồng hồ (ms) tách riêng để test được việc hết hạn. */
+    java.util.function.LongSupplier clock = System::currentTimeMillis;
+
+    private java.util.Optional<User> findByEmailIgnoreCase(String email) {
+        if (email == null || email.isBlank()) return java.util.Optional.empty();
+        String key = email.toLowerCase().trim();
+        return userRepository.findByEmail(key).or(() -> userRepository.findByEmail(email.trim()));
+    }
+
+    /**
+     * Gửi mã OTP tới email nếu tài khoản tồn tại và đang hoạt động.
+     * Không bao giờ trả mã về cho người gọi, và không cho biết email có tồn tại hay không:
+     * nếu không, ai biết email của người khác cũng đặt lại được mật khẩu của họ.
+     */
+    public void requestPasswordReset(String email) {
+        java.util.Optional<User> found = findByEmailIgnoreCase(email);
+        if (found.isEmpty() || !found.get().isActive()) {
+            log.info("[PASSWORD_RESET] Bỏ qua yêu cầu cho email không có hoặc đã bị khóa");
+            return;
+        }
+        User user = found.get();
+        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
+        passwordResetOtps.put(user.getEmail().toLowerCase().trim(),
+                new ResetOtp(otp, clock.getAsLong() + OTP_TTL_MS, 0));
+
         try {
-            emailService.sendPasswordResetOtpEmail(email, user.getFullName(), otp);
+            emailService.sendPasswordResetOtpEmail(user.getEmail(), user.getFullName(), otp);
         } catch (Exception e) {
             log.warn("Không thể gửi email OTP qua email service: {}", e.getMessage());
         }
-
-        return otp;
     }
 
     @Transactional
@@ -238,18 +260,36 @@ public class UserService {
 
     @Transactional
     public void resetPasswordWithOtp(String email, String otp, String newPassword) {
-        String key = email.toLowerCase().trim();
-        String validOtp = passwordResetOtps.get(key);
-        if (validOtp == null || !validOtp.equals(otp.trim())) {
-            throw new RuntimeException("Mã OTP không hợp lệ hoặc đã hết hạn!");
+        final String invalid = "Mã OTP không hợp lệ hoặc đã hết hạn!";
+        String key = email == null ? "" : email.toLowerCase().trim();
+        ResetOtp entry = passwordResetOtps.get(key);
+        if (entry == null) throw new RuntimeException(invalid);
+
+        if (clock.getAsLong() > entry.expiresAt()) {
+            passwordResetOtps.remove(key, entry);
+            throw new RuntimeException(invalid);
+        }
+        boolean matches = otp != null && java.security.MessageDigest.isEqual(
+                entry.code().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                otp.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (!matches) {
+            int failed = entry.failedAttempts() + 1;
+            if (failed >= OTP_MAX_ATTEMPTS) {
+                // Chặn dò mã 6 số: sai quá nhiều lần thì hủy mã, phải yêu cầu mã mới.
+                passwordResetOtps.remove(key, entry);
+                throw new RuntimeException("Nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã mới.");
+            }
+            passwordResetOtps.replace(key, entry, new ResetOtp(entry.code(), entry.expiresAt(), failed));
+            throw new RuntimeException(invalid);
         }
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
-
+        User user = findByEmailIgnoreCase(email).filter(User::isActive)
+                .orElseThrow(() -> new RuntimeException(invalid));
+        passwordResetOtps.remove(key);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        passwordResetOtps.remove(key);
+        failedLogins.remove(user.getEmail().toLowerCase().trim());
+        failedLogins.remove(user.getUsername().toLowerCase().trim());
     }
 
     public AuthDto.UserDto toDto(User user) {

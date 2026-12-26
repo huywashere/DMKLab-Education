@@ -37,7 +37,7 @@ import {
 } from "@/components/ui";
 
 interface HomepageProps {
-  currentUser: User;
+  currentUser?: User | null;
   selectedGrade: Grade;
   onOpenLesson: (lesson: Lesson) => void;
   onOpenAiChat: () => void;

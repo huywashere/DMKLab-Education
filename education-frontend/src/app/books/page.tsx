@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { User, Grade } from "@/types";
-import { MOCK_USERS, MOCK_GRADES } from "@/lib/mock-data";
+import { MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -10,7 +10,7 @@ import { BookReaderPage } from "@/features/books/BookReaderPage";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedBooksPage() {
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [activeBookTitle, setActiveBookTitle] = useState("Sách Giáo Khoa Toán Học 10 - Tập 1");
@@ -30,7 +30,6 @@ export default function DedicatedBooksPage() {
     <div className="min-h-screen flex flex-col bg-white">
       <Header
         currentUser={currentUser}
-        onSwitchUser={() => {}}
         activeView="books"
         onChangeView={(v) => {
           if (v === "about") window.location.href = "/about";
@@ -72,7 +71,7 @@ export default function DedicatedBooksPage() {
       </main>
 
       <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+        currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}

@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
 } from "lucide-react";
 
 interface LoginPageProps {
@@ -85,9 +84,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const res = await api.forgotPassword(forgotEmail.trim());
       setForgotSuccess(res);
-      // If response includes OTP in format (Mã: 123456), auto fill for convenience
-      const match = res.match(/\b(\d{6})\b/);
-      if (match) setForgotOtp(match[1]);
+      // Mã OTP chỉ được gửi tới email, không bao giờ nằm trong phản hồi của máy chủ.
       setForgotStep(2);
     } catch (err: any) {
       setForgotError(err.message || "Không thể gửi mã OTP.");
@@ -117,11 +114,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setForgotLoading(false);
     }
   };
-  // 2. Bảo vệ tài khoản: 2FA TOTP state cho Admin
-  const [mfaPendingUser, setMfaPendingUser] = useState<User | null>(null);
-  const [mfaCode, setMfaCode] = useState("");
-  const [mfaError, setMfaError] = useState<string | null>(null);
-
   // Countdown timer cho Lockout
   React.useEffect(() => {
     if (!lockedUntil) {
@@ -162,17 +154,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const { user } = await api.login(usernameOrEmail.trim(), password);
 
-      // Kiểm tra xem tài khoản có phải Quản trị viên (ADMIN hoặc SUPER_ADMIN) yêu cầu 2FA không
-      if (user.role === "ADMIN" || user.role === "SUPER_ADMIN" || user.username === "admin") {
-        // Chuyển sang Bước 2: Xác thực đa yếu tố (2FA / TOTP)
-        setMfaPendingUser(user);
-        setMfaCode("");
-        setMfaError(null);
-      } else {
-        // Đăng nhập thành công cho học sinh/giáo viên thông thường
-        setFailedAttempts(0);
-        onSuccess(user);
-      }
+      // Không có bước "2FA" giả ở trình duyệt: xác thực 2 lớp thật phải do backend kiểm tra.
+      setFailedAttempts(0);
+      onSuccess(user);
     } catch (err: any) {
       const nextFail = failedAttempts + 1;
       setFailedAttempts(nextFail);
@@ -193,43 +177,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleVerify2FA = (e: React.FormEvent) => {
-    e.preventDefault();
-    setMfaError(null);
-
-    if (!mfaCode.trim()) {
-      setMfaError("Vui lòng nhập mã xác thực 6 chữ số từ ứng dụng Authenticator.");
-      return;
-    }
-
-    // Chấp nhận mã TOTP 6 số bất kỳ hoặc mã mẫu 849201 / 123456
-    const cleanCode = mfaCode.replace(/\s+/g, "");
-    if (cleanCode.length !== 6 || !/^\d{6}$/.test(cleanCode)) {
-      setMfaError("Mã xác thực 2FA phải bao gồm đúng 6 chữ số.");
-      return;
-    }
-
-    // Xác thực 2FA thành công
-    setFailedAttempts(0);
-    if (mfaPendingUser) {
-      onSuccess(mfaPendingUser);
-    }
-  };
-
-  const fillDemoAccount = (username: string, pass: string) => {
-    setUsernameOrEmail(username);
-    setPassword(pass);
-    setErrorMessage(null);
-    setMfaPendingUser(null);
-  };
-
-  const handleUnlockDemo = () => {
-    setLockedUntil(null);
-    setFailedAttempts(0);
-    setLockoutRemainingSec(0);
-    setErrorMessage(null);
   };
 
   return (
@@ -302,32 +249,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <span className="truncate">Tiếp tục với Google Workspace</span>
           </button>
 
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("teacher_mai", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-[#0066CC] hover:bg-blue-50/50 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0">C</span>
-              <span className="truncate">Clever</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("admin", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-[#1877F2] hover:bg-blue-50/50 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0">f</span>
-              <span className="truncate">Facebook</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemoAccount("hocsinh1", "password123")}
-              className="py-2 px-2.5 border border-slate-300 rounded-full font-bold text-[11px] text-slate-800 hover:bg-slate-100 transition cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
-            >
-              <span className="font-extrabold text-sm shrink-0"></span>
-              <span className="truncate">Apple</span>
-            </button>
-          </div>
         </div>
 
         {/* Divider */}
@@ -360,13 +281,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     Thời gian mở lại: {Math.floor(lockoutRemainingSec / 60)}:
                     {(lockoutRemainingSec % 60).toString().padStart(2, "0")}
                   </span>
-                  <button
-                    type="button"
-                    onClick={handleUnlockDemo}
-                    className="text-[11px] font-bold text-rose-700 hover:text-rose-900 underline cursor-pointer"
-                  >
-                    Mở khóa ngay (Demo Admin)
-                  </button>
                 </div>
               </div>
             </div>
@@ -392,82 +306,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         )}
 
-        {/* STEP 2: 2FA MFA VERIFICATION FOR ADMIN ACCOUNTS */}
-        {mfaPendingUser ? (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-purple-600 text-white uppercase tracking-wider">
-                  BƯỚC 2: XÁC THỰC ĐA YẾU TỐ (2FA / MFA)
-                </span>
-              </div>
-              <p className="text-xs font-bold text-purple-950">
-                Tài khoản Quản trị viên: {mfaPendingUser.fullName} (@{mfaPendingUser.username})
-              </p>
-              <p className="text-[11px] text-purple-700 mt-1">
-                Theo chính sách an ninh K-12, tài khoản quyền Quản trị bắt buộc phải xác thực mã một
-                lần từ ứng dụng Google Authenticator hoặc Authy.
-              </p>
-            </div>
-
-            {mfaError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{mfaError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleVerify2FA} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Nhập mã TOTP 6 chữ số:
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    maxLength={6}
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))}
-                    placeholder="000 000"
-                    autoFocus
-                    className="w-full text-center tracking-[0.4em] font-mono text-xl font-black py-3 bg-slate-50 border-2 border-purple-300 rounded-xl text-purple-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
-                  />
-                  <Lock className="w-4 h-4 text-purple-400 absolute left-3.5 top-4" />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs">
-                <button
-                  type="button"
-                  onClick={() => setMfaCode("849201")}
-                  className="text-[11px] font-bold text-purple-600 hover:text-purple-800 hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Điền mã mẫu demo (849201)</span>
-                </button>
-                <span className="text-[11px] text-slate-400">Hiệu lực: 30s</span>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setMfaPendingUser(null)}
-                  className="flex-1 py-3 px-4 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-full transition cursor-pointer"
-                >
-                  Quay lại
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-3 px-4 bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs rounded-full shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Xác nhận 2FA & Vào hệ thống</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        ) : (
-          /* STEP 1: STANDARD USER / PASSWORD LOGIN */
+        {/* Đăng nhập bằng email / tên đăng nhập và mật khẩu */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login_username" className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -545,40 +384,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               )}
             </button>
           </form>
-        )}
 
-        {/* Quick Demo Credentials Banner */}
-        <div className="mt-6 pt-5 border-t border-slate-100">
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
-            Chọn nhanh tài khoản mẫu (Click để điền):
-          </p>
-          <div className="flex flex-wrap gap-1.5 justify-center">
-            <button
-              onClick={() => fillDemoAccount("admin", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition"
-            >
-              👑 Admin (2FA TOTP)
-            </button>
-            <button
-              onClick={() => fillDemoAccount("teacher_mai", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition"
-            >
-              👩‍🏫 Giáo viên Mai
-            </button>
-            <button
-              onClick={() => fillDemoAccount("student_an", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition"
-            >
-              🎓 Học sinh An
-            </button>
-            <button
-              onClick={() => fillDemoAccount("hocsinh1", "password123")}
-              className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition"
-            >
-              ⭐ Học sinh 1
-            </button>
-          </div>
-        </div>
 
         {/* Footer switch to Register */}
         <div className="mt-6 text-center text-xs text-slate-500">

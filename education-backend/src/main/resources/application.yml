@@ -102,6 +102,11 @@ management:
 
 # Cấu hình AI, JWT & Media
 app:
+  # Tạo SUPER_ADMIN đầu tiên khi hệ thống chưa có quản trị viên nào đang hoạt động (xem AdminBootstrap).
+  bootstrap-admin:
+    email: ${ADMIN_BOOTSTRAP_EMAIL:}
+    password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+    full-name: ${ADMIN_BOOTSTRAP_FULL_NAME:Quản trị viên}
   oauth:
     google:
       # OAuth 2.0 Client ID (loại Web) trong Google Cloud Console. Để trống thì tắt đăng nhập Google.

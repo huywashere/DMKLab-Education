@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import React, { useState, useEffect } from "react";
 import { User, Grade } from "@/types";
-import { MOCK_USERS, MOCK_GRADES } from "@/lib/mock-data";
+import { MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -13,7 +13,7 @@ import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedArticlesPage() {
   const router = useRouter();
-  const [currentUser, setCurrentUser] = useState<User | null>(MOCK_USERS.student);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
 
@@ -30,7 +30,6 @@ export default function DedicatedArticlesPage() {
     <div className="min-h-screen flex flex-col bg-white">
       <Header
         currentUser={currentUser}
-        onSwitchUser={() => {}}
         activeView="articles"
         onChangeView={(v) => {
           if (v === "about") router.push("/about");
@@ -71,7 +70,7 @@ export default function DedicatedArticlesPage() {
       </main>
 
       <SocraticChatbot
-        currentUser={currentUser || MOCK_USERS.student}
+        currentUser={currentUser}
         isOpen={isAiChatOpen}
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}

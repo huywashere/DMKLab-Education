@@ -97,6 +97,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      # Chỉ dùng một lần để tạo admin đầu tiên khi chưa có quản trị viên; xóa mật khẩu sau khi đăng nhập.
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000}
       # Để trống = gia sư dùng bộ máy trả lời dự phòng (không gọi OpenAI)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

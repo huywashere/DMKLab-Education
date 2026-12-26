@@ -190,11 +190,11 @@ public class AuthController {
     @Operation(summary = "Yêu cầu cấp mã OTP đặt lại mật khẩu qua email")
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> forgotPassword(
             @Valid @RequestBody AuthDto.ForgotPasswordRequest req) {
-        String otp = userService.generatePasswordResetOtp(req.getEmail());
+        userService.requestPasswordReset(req.getEmail());
+        // Cùng một câu trả lời dù email có tồn tại hay không; mã OTP chỉ nằm trong email.
         java.util.Map<String, String> data = java.util.Map.of(
                 "email", req.getEmail(),
-                "otp", otp,
-                "message", "Mã xác thực OTP đã được gửi tới email của bạn (Hiệu lực 15 phút)."
+                "message", "Nếu email này có tài khoản, mã OTP đã được gửi tới hộp thư (hiệu lực 15 phút)."
         );
         return ResponseEntity.ok(ApiResponse.success(data));
     }

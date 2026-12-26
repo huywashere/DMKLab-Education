@@ -640,7 +640,12 @@ export const api = {
     if (!res.ok || !json.success) {
       throw new Error(json.message || "Không thể gửi yêu cầu đặt lại mật khẩu");
     }
-    return json.data || json.message;
+    // data là { email, message }: chỉ lấy câu thông báo (mã OTP chỉ nằm trong email).
+    return (
+      json.data?.message ||
+      json.message ||
+      "Nếu email này có tài khoản, mã OTP đã được gửi tới hộp thư (hiệu lực 15 phút)."
+    );
   },
 
   // Đặt lại mật khẩu với OTP 6 số
