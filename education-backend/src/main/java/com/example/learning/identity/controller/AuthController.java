@@ -13,7 +13,11 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import com.example.learning.platform.security.RefreshTokenCookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import com.example.learning.platform.security.JwtBlacklistService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -28,17 +32,20 @@ public class AuthController {
     private final JwtTokenProvider tokenProvider;
     private final JwtBlacklistService jwtBlacklistService;
     private final OAuthTokenVerifier oauthTokenVerifier;
+    private final RefreshTokenCookie refreshTokenCookie;
 
     @PostMapping("/register")
     @Operation(summary = "Đăng ký tài khoản mới và cấp JWT")
-    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> register(@Valid @RequestBody AuthDto.RegisterRequest req) {
+    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> register(@Valid @RequestBody AuthDto.RegisterRequest req,
+                                                                      HttpServletResponse httpResponse) {
         User user = userService.register(req);
         String token = tokenProvider.generateToken(user);
-        String refreshToken = tokenProvider.generateRefreshToken(user);
+        refreshTokenCookie.write(httpResponse, tokenProvider.generateRefreshToken(user));
 
         AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
                 .accessToken(token)
-                .refreshToken(refreshToken)
+                // Refresh token chỉ nằm trong cookie HttpOnly, không trả cho JavaScript.
+                .refreshToken(null)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
@@ -49,14 +56,16 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "Đăng nhập và nhận JWT Token bảo mật cao")
-    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> login(@Valid @RequestBody AuthDto.LoginRequest req) {
+    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> login(@Valid @RequestBody AuthDto.LoginRequest req,
+                                                                   HttpServletResponse httpResponse) {
         User user = userService.authenticate(req.getUsernameOrEmail(), req.getPassword());
         String token = tokenProvider.generateToken(user);
-        String refreshToken = tokenProvider.generateRefreshToken(user);
+        refreshTokenCookie.write(httpResponse, tokenProvider.generateRefreshToken(user));
 
         AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
                 .accessToken(token)
-                .refreshToken(refreshToken)
+                // Refresh token chỉ nằm trong cookie HttpOnly, không trả cho JavaScript.
+                .refreshToken(null)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
@@ -68,29 +77,29 @@ public class AuthController {
     @PostMapping("/oauth/google")
     @Operation(summary = "Đăng nhập 1-Click bằng Google Workspace for Education (Email trường K-12)")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithGoogle(
-            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req, HttpServletResponse httpResponse) {
         req.setProvider("GOOGLE");
-        return handleOAuthLogin(req, "Google Workspace for Education");
+        return handleOAuthLogin(req, "Google Workspace for Education", httpResponse);
     }
 
     @PostMapping("/oauth/microsoft")
     @Operation(summary = "Đăng nhập 1-Click bằng Microsoft 365 Education")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithMicrosoft(
-            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req, HttpServletResponse httpResponse) {
         req.setProvider("MICROSOFT");
-        return handleOAuthLogin(req, "Microsoft 365 Education");
+        return handleOAuthLogin(req, "Microsoft 365 Education", httpResponse);
     }
 
     @PostMapping("/oauth/callback")
     @Operation(summary = "Xử lý đăng nhập SSO đa nền tảng cho trường học K-12")
     public ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> loginWithOAuth(
-            @Valid @RequestBody AuthDto.OAuthLoginRequest req) {
+            @Valid @RequestBody AuthDto.OAuthLoginRequest req, HttpServletResponse httpResponse) {
         String provider = (req.getProvider() != null) ? req.getProvider() : "SSO";
-        return handleOAuthLogin(req, provider);
+        return handleOAuthLogin(req, provider, httpResponse);
     }
 
     private ResponseEntity<ApiResponse<AuthDto.OAuthAuthResponse>> handleOAuthLogin(
-            AuthDto.OAuthLoginRequest req, String providerTitle) {
+            AuthDto.OAuthLoginRequest req, String providerTitle, HttpServletResponse httpResponse) {
         // Chỉ tin email trong token đã được nhà cung cấp xác minh, không tin email trình duyệt gửi lên.
         OAuthTokenVerifier.VerifiedIdentity identity = oauthTokenVerifier.verify(req.getProvider(), req.getToken());
         req.setEmail(identity.email());
@@ -106,13 +115,14 @@ public class AuthController {
                     org.springframework.http.HttpStatus.FORBIDDEN, "Tài khoản đã bị vô hiệu hóa.");
         }
         String token = tokenProvider.generateToken(user);
-        String refreshToken = tokenProvider.generateRefreshToken(user);
+        refreshTokenCookie.write(httpResponse, tokenProvider.generateRefreshToken(user));
 
         String domain = email.contains("@") ? email.substring(email.indexOf("@") + 1) : "";
 
         AuthDto.OAuthAuthResponse response = AuthDto.OAuthAuthResponse.builder()
                 .accessToken(token)
-                .refreshToken(refreshToken)
+                // Refresh token chỉ nằm trong cookie HttpOnly, không trả cho JavaScript.
+                .refreshToken(null)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
@@ -163,21 +173,27 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Làm mới Access Token ngầm (Silent Refresh Token với Token Rotation)")
-    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> refreshToken(@Valid @RequestBody AuthDto.RefreshTokenRequest req) {
-        String token = req.getRefreshToken();
-        if (!tokenProvider.validateToken(token)) {
-            throw new RuntimeException("Refresh token không hợp lệ hoặc đã hết hạn!");
+    @Operation(summary = "Làm mới access token bằng refresh token trong cookie HttpOnly (xoay vòng refresh token)")
+    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> refreshToken(
+            @RequestBody(required = false) AuthDto.RefreshTokenRequest req,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        // Ưu tiên cookie; vẫn nhận refresh token trong body cho client cũ / ứng dụng không dùng cookie.
+        String token = refreshTokenCookie.read(httpRequest)
+                .orElse(req != null ? req.getRefreshToken() : null);
+        User user = userFromRefreshToken(token);
+        if (user == null) {
+            refreshTokenCookie.clear(httpResponse);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
         }
 
-        UUID userId = tokenProvider.getUserIdFromToken(token);
-        User user = userService.findById(userId);
         String newAccessToken = tokenProvider.generateToken(user);
-        String newRefreshToken = tokenProvider.generateRefreshToken(user);
+        refreshTokenCookie.write(httpResponse, tokenProvider.generateRefreshToken(user));
 
         AuthDto.AuthResponse response = AuthDto.AuthResponse.builder()
                 .accessToken(newAccessToken)
-                .refreshToken(newRefreshToken)
+                .refreshToken(null)
                 .tokenType("Bearer")
                 .expiresIn(tokenProvider.getExpirationMs())
                 .user(userService.toDto(user))
@@ -186,6 +202,21 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Làm mới phiên đăng nhập thành công!", response));
     }
 
+    /** Người dùng của refresh token hợp lệ: đúng loại REFRESH, chưa bị thu hồi, tài khoản còn hoạt động. */
+    private User userFromRefreshToken(String token) {
+        if (token == null || token.isBlank()) return null;
+        if (!tokenProvider.validateToken(token) || !tokenProvider.isRefreshToken(token)) return null;
+        try {
+            UUID userId = tokenProvider.getUserIdFromToken(token);
+            if (jwtBlacklistService.isTokenRevoked(token, userId, tokenProvider.getIssuedAtEpochSeconds(token))) {
+                return null;
+            }
+            User user = userService.findById(userId);
+            return user != null && user.isActive() ? user : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
     @PostMapping("/forgot-password")
     @Operation(summary = "Yêu cầu cấp mã OTP đặt lại mật khẩu qua email")
     public ResponseEntity<ApiResponse<java.util.Map<String, String>>> forgotPassword(
@@ -208,16 +239,25 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Đăng xuất an toàn và đưa JWT vào danh sách đen (Blacklist)", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Đăng xuất: thu hồi access token, refresh token và xóa cookie phiên")
     public ResponseEntity<ApiResponse<String>> logout(
-            @RequestHeader(value = "Authorization", required = false) String bearerToken) {
+            @RequestHeader(value = "Authorization", required = false) String bearerToken,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            String token = bearerToken.substring(7);
-            try {
-                long expiration = tokenProvider.getExpirationEpochSeconds(token);
-                jwtBlacklistService.blacklistToken(token, expiration);
-            } catch (Exception ignored) {}
+            revokeQuietly(bearerToken.substring(7));
         }
+        refreshTokenCookie.read(httpRequest).ifPresent(this::revokeQuietly);
+        refreshTokenCookie.clear(httpResponse);
         return ResponseEntity.ok(ApiResponse.success("Đăng xuất thành công. Phiên làm việc đã được thu hồi an toàn."));
     }
-}
+
+    private void revokeQuietly(String token) {
+        try {
+            if (tokenProvider.validateToken(token)) {
+                jwtBlacklistService.blacklistToken(token, tokenProvider.getExpirationEpochSeconds(token));
+            }
+        } catch (Exception ignored) {
+            // token hỏng hoặc hết hạn: không còn dùng được, không cần thu hồi
+        }
+    }}

@@ -18,4 +18,13 @@ public interface LearningProgressRepository extends JpaRepository<LearningProgre
     long countByUserIdAndIsCompletedTrue(UUID userId);
 
     long countByIsCompletedTrue();
+
+    List<LearningProgress> findByUserIdAndLessonIdIn(UUID userId, java.util.Collection<UUID> lessonIds);
+
+    /** Bài đang học dở gần nhất (để "Học tiếp"). */
+    Optional<LearningProgress> findFirstByUserIdAndIsCompletedFalseOrderByLastAccessedAtDesc(UUID userId);
+
+    Optional<LearningProgress> findFirstByUserIdOrderByLastAccessedAtDesc(UUID userId);
+
+    long countByUserIdAndCompletedAtAfter(UUID userId, java.time.Instant since);
 }

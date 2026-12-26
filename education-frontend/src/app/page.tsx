@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { User, Grade, Lesson } from "@/types";
-import { MOCK_GRADES, MOCK_LESSONS } from "@/lib/mock-data";
+import { MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -80,7 +80,12 @@ export default function HomePage() {
     | "books"
     | "contact"
   >("home");
-  const [selectedLesson, setSelectedLesson] = useState<Lesson>(MOCK_LESSONS[1]);
+  // Bài đang mở và các bài cùng môn, lấy từ danh mục thật (/catalog).
+  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
+  const [lessonPlaylist, setLessonPlaylist] = useState<Lesson[]>([]);
+  const [lessonError, setLessonError] = useState<string | null>(null);
+  // Bài mới xuất bản: dùng cho các nút "học thử" trên trang chủ và gợi ý trong ô tìm kiếm.
+  const [featuredLessons, setFeaturedLessons] = useState<Lesson[]>([]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   // Bài đang mở trong phòng học: gửi kèm câu hỏi để gia sư AI tìm tài liệu đúng bài/môn
   const [chatLesson, setChatLesson] = useState<Lesson | null>(null);
@@ -95,6 +100,8 @@ export default function HomePage() {
       .then((grades) => {
         if (grades && grades.length > 0) {
           setIsBackendConnected(true);
+          // Dùng bản ghi lớp thật (id thật) có cùng mã với lớp đang chọn.
+          setSelectedGrade((prev) => grades.find((g) => g.code === prev.code) ?? prev);
         }
       })
       .catch(() => {
@@ -112,6 +119,11 @@ export default function HomePage() {
       .catch(() => {
         // không xác nhận được phiên: vẫn là khách
       });
+
+    api
+      .getFeaturedLessons()
+      .then(setFeaturedLessons)
+      .catch(() => setFeaturedLessons([]));
   }, []);
 
   const handleLoginSuccess = (user: User) => {
@@ -133,11 +145,46 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleOpenLesson = (lesson: Lesson) => {
-    setSelectedLesson(lesson);
+  /** Mở bài học thật: tải chi tiết bài và danh sách bài cùng môn từ backend. */
+  async function openLessonById(lessonId: string, preview?: Lesson) {
+    setLessonError(null);
+    if (preview) {
+      setSelectedLesson(preview);
+      setLessonPlaylist([]);
+    }
     setActiveView("lesson");
     window.scrollTo({ top: 0, behavior: "smooth" });
+    try {
+      const { lesson, playlist } = await api.getLessonWithPlaylist(lessonId);
+      // Giữ tiến độ đã biết (ví dụ từ bảng học tập) cho bài đang mở.
+      setSelectedLesson(
+        preview && preview.id === lesson.id
+          ? { ...lesson, positionSeconds: preview.positionSeconds, isCompleted: preview.isCompleted, masteryLevel: preview.masteryLevel }
+          : lesson
+      );
+      setLessonPlaylist(playlist);
+    } catch (err) {
+      if (!preview) setSelectedLesson(null);
+      setLessonError(err instanceof Error ? err.message : "Không mở được bài học.");
+    }
+  }
+
+  const handleOpenLesson = (lesson: Lesson) => {
+    void openLessonById(lesson.id, lesson);
   };
+
+  // Mở thẳng một bài từ đường dẫn /?lessonId=... (ví dụ từ trang /dashboard), một lần khi tải trang.
+  const lessonIdHandledRef = useRef(false);
+  useEffect(() => {
+    if (lessonIdHandledRef.current) return;
+    lessonIdHandledRef.current = true;
+    const lessonIdParam = new URLSearchParams(window.location.search).get("lessonId");
+    if (lessonIdParam) {
+      // Đặt trong timeout để không gọi setState đồng bộ ngay trong effect.
+      setTimeout(() => void openLessonById(lessonIdParam), 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCompleteLesson = () => {
     if (currentUser) {
@@ -210,6 +257,7 @@ export default function HomePage() {
         onOpenProfile={() => setActiveView("profile")}
         onLogout={handleLogout}
         onSelectLesson={handleOpenLesson}
+        featuredLessons={featuredLessons}
         onOpenAbout={handleOpenAbout}
         onOpenArticles={handleOpenArticles}
         onOpenContact={handleOpenContact}
@@ -219,6 +267,7 @@ export default function HomePage() {
         {activeView === "home" && (
           <Homepage
             currentUser={currentUser}
+            featuredLessons={featuredLessons}
             selectedGrade={selectedGrade}
             onOpenLesson={handleOpenLesson}
             onOpenAiChat={() => setIsAiChatOpen(true)}
@@ -309,10 +358,29 @@ export default function HomePage() {
           />
         )}
 
-        {activeView === "lesson" && (
+        {activeView === "lesson" && !selectedLesson && (
+          <div className="max-w-md mx-auto my-16 px-4 text-center">
+            {lessonError ? (
+              <>
+                <p className="text-sm font-bold text-rose-700">{lessonError}</p>
+                <button
+                  onClick={() => setActiveView("home")}
+                  className="mt-4 px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Về trang chủ
+                </button>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">Đang mở bài học…</p>
+            )}
+          </div>
+        )}
+
+        {activeView === "lesson" && selectedLesson && (
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
             <LessonRoom
               currentLesson={selectedLesson}
+              playlist={lessonPlaylist}
               onBack={() => {
                 setActiveView("home");
                 window.scrollTo({ top: 0, behavior: "smooth" });

@@ -40,11 +40,14 @@ public class ProgressService {
         boolean newlyCompleted = false;
 
         // Completion rule: if watched >= 80% of video duration, or >= 120s if duration not set
-        boolean shouldComplete = (req.getDurationSeconds() > 0 && req.getPositionSeconds() >= req.getDurationSeconds() * 0.8)
-                || (req.getPositionSeconds() >= 120);
+        // (Trước đây luôn OR thêm điều kiện 120s, nên xem 2 phút của video 10 phút cũng tính là xong bài.)
+        boolean shouldComplete = req.getDurationSeconds() > 0
+                ? req.getPositionSeconds() >= req.getDurationSeconds() * 0.8
+                : req.getPositionSeconds() >= 120;
 
         if (shouldComplete && !progress.isCompleted()) {
             progress.setCompleted(true);
+            progress.setCompletedAt(java.time.Instant.now());
             progress.setMasteryLevel("PROFICIENT");
             awarded = 50; // Khan Academy energy points
             newlyCompleted = true;
@@ -126,6 +129,7 @@ public class ProgressService {
                     progress.setPositionSeconds(pos);
                 }
                 if (completed) {
+                    if (!progress.isCompleted()) progress.setCompletedAt(java.time.Instant.now());
                     progress.setCompleted(true);
                     progress.setMasteryLevel("PROFICIENT");
                 }

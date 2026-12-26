@@ -38,6 +38,10 @@ public class LearningProgress {
     @Column(name = "last_accessed_at")
     private Instant lastAccessedAt;
 
+    /** Thời điểm hoàn thành bài lần đầu (V14), dùng cho thống kê "bài hoàn thành tuần này". */
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
     @PrePersist
     @PreUpdate
     protected void onAccess() {

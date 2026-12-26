@@ -46,6 +46,7 @@ import {
   UploadedMediaResult,
   UPLOAD_ACCEPT,
   uploadFileToStorage,
+  SecurityHealthReport,
 } from "@/lib/api";
 import { formatBytes, getErrorMessage } from "@/lib/utils";
 import { KnowledgeBasePanel } from "./KnowledgeBasePanel";
@@ -347,81 +348,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
-  // 8. OWASP Security Health Scanner States (Quét và đánh giá lỗ hổng an ninh)
+  // 8. Kiểm tra cấu hình bảo mật thật trên máy chủ (GET /admin/security/health)
   const [isScanningSecurity, setIsScanningSecurity] = useState(false);
-  const [securityScanProgress, setSecurityScanProgress] = useState(0);
-  const [securityScanCompleted, setSecurityScanCompleted] = useState(false);
-  const [securityScanLogs, setSecurityScanLogs] = useState<
-    Array<{ probe: string; result: string; status: "PASS" | "WARN" | "FAIL"; time: string }>
-  >([]);
+  const [securityReport, setSecurityReport] = useState<SecurityHealthReport | null>(null);
+  const [securityScanError, setSecurityScanError] = useState<string | null>(null);
 
   const handleRunSecurityScan = async () => {
     setIsScanningSecurity(true);
-    setSecurityScanProgress(0);
-    setSecurityScanCompleted(false);
-    setSecurityScanLogs([]);
-
-    const probes = [
-      {
-        probe: "[SQL INJECTION] Kiểm thử injection trên các API tìm kiếm & lọc dữ liệu",
-        result: "PASSED: 100% Prepared Statements qua Spring Data JPA & Hibernate",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[XSS ATTACK] Kiểm thử Reflected, Stored XSS & nhúng script nguy hiểm",
-        result: "PASSED: Khử độc qua InputSanitizer & chặn bởi Content-Security-Policy",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[CLICKJACKING] Kiểm tra tiêu đề X-Frame-Options & frame-ancestors",
-        result: "PASSED: Chế độ SAMEORIGIN & DENY khóa hoàn toàn iframe lồng ghép ngoài",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[IDOR & RBAC] Kiểm tra phân quyền truy cập chéo tài nguyên nhạy cảm",
-        result: "PASSED: Xác thực quyền sở hữu JWT Claim ID == Target Resource ID",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[JWT SESSION HIJACKING] Kiểm tra danh sách đen (Blacklist) & thu hồi phiên",
-        result: "PASSED: JwtBlacklistService vô hiệu hóa token tức thì sau logout",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[UNRESTRICTED FILE UPLOAD] Kiểm tra phần mở rộng tệp & Magic Bytes nhị phân",
-        result: "PASSED: FileSignatureValidator chặn đứng file thực thi và web shell",
-        status: "PASS" as const,
-      },
-      {
-        probe: "[RATE LIMITING & BRUTE FORCE] Kiểm tra bộ đệm Sliding-Window RFC 6585",
-        result: "PASSED: 9 chính sách hoạt động, tự động trả HTTP 429 sau ngưỡng vi phạm",
-        status: "PASS" as const,
-      },
-    ];
-
-    const logs: Array<{
-      probe: string;
-      result: string;
-      status: "PASS" | "WARN" | "FAIL";
-      time: string;
-    }> = [];
-
-    for (let i = 0; i < probes.length; i++) {
-      await new Promise((r) => setTimeout(r, 260));
-      const p = probes[i];
-      const now = new Date().toLocaleTimeString();
-      logs.push({
-        probe: p.probe,
-        result: p.result,
-        status: p.status,
-        time: now,
-      });
-      setSecurityScanLogs([...logs]);
-      setSecurityScanProgress(Math.round(((i + 1) / probes.length) * 100));
+    setSecurityScanError(null);
+    try {
+      setSecurityReport(await api.getSecurityHealth());
+    } catch (err) {
+      setSecurityReport(null);
+      setSecurityScanError(err instanceof Error ? err.message : "Không chạy được kiểm tra bảo mật.");
+    } finally {
+      setIsScanningSecurity(false);
     }
-
-    setIsScanningSecurity(false);
-    setSecurityScanCompleted(true);
   };
 
   const INITIAL_AUDIT_LOGS: BackendAuditLog[] = [
@@ -2972,7 +2914,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   Chính Sách Bảo Vệ Dữ Liệu Học Sinh K-12
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  COPPA & GDPR-K12 Compliant · AES-256
+                  Lưu trữ tối thiểu · Quyền được xóa dữ liệu
                 </span>
               </div>
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2 mt-1">
@@ -3011,35 +2953,37 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
 
-          {/* OWASP Security Health Scanner & Defense-in-Depth Scorecard */}
+          {/* Kiểm tra cấu hình bảo mật thật của máy chủ (GET /admin/security/health) */}
           <div className="bg-white dark:bg-[#131E35] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 uppercase tracking-wider">
-                    OWASP Top 10 · ISO 27001 Certified Architecture
-                  </span>
-                  <span className="text-[11px] text-slate-400">Security Rating A+</span>
-                </div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                  <span>
-                    Trung Tâm Đánh Giá & Quét Lỗ Hổng Bảo Mật Toàn Diện (Security Scanner)
-                  </span>
+                  <span>Kiểm Tra Cấu Hình Bảo Mật Máy Chủ</span>
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Phòng thủ chiều sâu 8 lớp: Headers an ninh, Khử độc XSS, JWT Blacklist, Magic
-                  Bytes, Brute-force lockout và Mã hóa dữ liệu.
+                  Máy chủ tự kiểm tra cấu hình đang chạy: khóa JWT, khóa nội bộ, CORS, tài khoản mẫu, quản trị viên,
+                  email, lưu trữ, SSO và Redis. Không giá trị bí mật nào được gửi về trình duyệt.
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                    Điểm An Ninh Tổng Thể
-                  </span>
-                  <span className="text-2xl font-black text-emerald-600">99 / 100</span>
-                </div>
+                {securityReport && (
+                  <div className="text-right">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Điểm cấu hình</span>
+                    <span
+                      className={`text-2xl font-black ${
+                        securityReport.failures > 0
+                          ? "text-rose-600"
+                          : securityReport.warnings > 0
+                            ? "text-amber-600"
+                            : "text-emerald-600"
+                      }`}
+                    >
+                      {securityReport.score} / 100
+                    </span>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={handleRunSecurityScan}
@@ -3051,143 +2995,109 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ) : (
                     <Sparkles className="w-4 h-4" />
                   )}
-                  <span>
-                    {isScanningSecurity
-                      ? `Đang Quét (${securityScanProgress}%)...`
-                      : "Chạy Quét Lỗ Hổng Trực Tiếp"}
-                  </span>
+                  <span>{isScanningSecurity ? "Đang kiểm tra..." : securityReport ? "Kiểm tra lại" : "Chạy kiểm tra"}</span>
                 </button>
               </div>
             </div>
 
-            {/* Progress bar during scan */}
-            {isScanningSecurity && (
-              <div className="space-y-1.5 animate-in fade-in">
-                <div className="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                  <span>Tiến trình kiểm thử xâm nhập tự động (Automated Penetration Probe)...</span>
-                  <span>{securityScanProgress}%</span>
-                </div>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
-                    style={{ width: `${securityScanProgress}%` }}
-                  />
-                </div>
+            {securityScanError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium">
+                {securityScanError}
               </div>
             )}
 
-            {/* Live Terminal Output for Security Scan */}
-            {securityScanLogs.length > 0 && (
-              <div className="p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-[11px] space-y-2 border border-slate-800">
-                <div className="flex items-center justify-between text-slate-400 border-b border-slate-800 pb-2">
-                  <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>OWASP Automated Security Audit & Vulnerability Scanner v2.4</span>
+            {!securityReport && !securityScanError && !isScanningSecurity && (
+              <p className="text-slate-500">Bấm &quot;Chạy kiểm tra&quot; để xem trạng thái cấu hình hiện tại.</p>
+            )}
+
+            {securityReport && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {securityReport.passed} đạt
                   </span>
-                  <span>
-                    {securityScanCompleted ? "✓ Hoàn thành - 0 Lỗ hổng" : "Đang phân tích..."}
+                  <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                    {securityReport.warnings} cảnh báo
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                    {securityReport.failures} lỗi
+                  </span>
+                  <span className="text-slate-400 font-medium">
+                    Kiểm tra lúc {new Date(securityReport.checkedAt).toLocaleString("vi-VN")}
                   </span>
                 </div>
-                <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                  {securityScanLogs.map((log, idx) => (
-                    <div key={idx} className="flex items-start gap-2">
-                      <span className="text-slate-500 shrink-0">[{log.time}]</span>
-                      <span className="text-emerald-400 font-bold shrink-0">[{log.status}]</span>
-                      <span className="text-slate-200">
-                        {log.probe} → <span className="text-emerald-300">{log.result}</span>
-                      </span>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {securityReport.checks.map((check) => (
+                    <div
+                      key={check.id}
+                      className={`p-3.5 rounded-xl border space-y-1 ${
+                        check.status === "FAIL"
+                          ? "bg-rose-50/60 border-rose-200 dark:bg-rose-950/30 dark:border-rose-900"
+                          : check.status === "WARN"
+                            ? "bg-amber-50/60 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900"
+                            : "bg-slate-50 border-slate-200 dark:bg-slate-800/40 dark:border-slate-700"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-xs text-slate-800 dark:text-slate-200">{check.title}</span>
+                        <span
+                          className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                            check.status === "FAIL"
+                              ? "bg-rose-600 text-white"
+                              : check.status === "WARN"
+                                ? "bg-amber-500 text-white"
+                                : "bg-emerald-600 text-white"
+                          }`}
+                        >
+                          {check.status === "FAIL" ? "LỖI" : check.status === "WARN" ? "CẢNH BÁO" : "ĐẠT"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">{check.detail}</p>
                     </div>
                   ))}
                 </div>
-                {securityScanCompleted && (
-                  <div className="pt-2 border-t border-slate-800 text-[11px] text-emerald-400 font-bold flex items-center justify-between">
-                    <span>
-                      Kết luận: Toàn bộ 7 vector tấn công đều được bảo vệ. Hệ thống đạt chuẩn An
-                      Toàn Cao Cấp.
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                      GRADE: A+
-                    </span>
-                  </div>
-                )}
               </div>
             )}
 
-            {/* 8 Defense Pillars Grid */}
+            {/* Các lớp bảo vệ có trong mã nguồn (mô tả đúng hiện trạng) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
-                  title: "1. OWASP Headers (A+)",
-                  status: "Bật 100%",
-                  desc: "CSP, HSTS 2-Year, X-Frame-Options SAMEORIGIN, nosniff, Referrer-Policy",
+                  title: "Tiêu đề bảo mật HTTP",
+                  desc: "CSP, X-Frame-Options, nosniff, Referrer-Policy do Spring Security và Nginx đặt",
                   icon: ShieldCheck,
                   color: "text-emerald-500",
                 },
                 {
-                  title: "2. Thu Hồi JWT Tức Thì",
-                  status: "Kích hoạt",
-                  desc: "JwtBlacklistService đưa token vào blacklist ngay khi logout/revoke",
+                  title: "Thu hồi JWT khi đăng xuất",
+                  desc: "JwtBlacklistService đưa token vào danh sách thu hồi (Redis, dự phòng RAM)",
                   icon: Lock,
                   color: "text-blue-500",
                 },
                 {
-                  title: "3. Khử Độc Chống XSS",
-                  status: "Kích hoạt",
-                  desc: "InputSanitizer khử sạch mã độc HTML, script, iframe trong form và chat",
-                  icon: ShieldAlert,
-                  color: "text-amber-500",
-                },
-                {
-                  title: "4. Kiểm Định Magic Bytes",
-                  status: "Kích hoạt",
-                  desc: "FileSignatureValidator chặn web shell, double extension và path traversal",
+                  title: "Kiểm tra tệp tải lên",
+                  desc: "Kiểm tra loại tệp, dung lượng và chữ ký (magic bytes) trước khi lưu",
                   icon: HardDrive,
                   color: "text-purple-500",
                 },
                 {
-                  title: "5. Chống Brute-Force",
-                  status: "Kích hoạt",
-                  desc: "Khóa 15 phút sau 5 lần sai mật khẩu liên tiếp kèm đồng hồ đếm ngược",
-                  icon: Clock,
-                  color: "text-rose-500",
-                },
-                {
-                  title: "6. Xác Thực 2FA TOTP",
-                  status: "Bắt buộc",
-                  desc: "Mã Authenticator 6 số bảo vệ tuyệt đối tài khoản SUPER_ADMIN",
-                  icon: KeyRound,
-                  color: "text-indigo-500",
-                },
-                {
-                  title: "7. Rate Limiting RFC 6585",
-                  status: "9 Bộ Quy Tắc",
-                  desc: "Sliding-Window Atomic Counter chống flood request và cạn kiệt API AI",
+                  title: "Giới hạn tần suất & chống dò mật khẩu",
+                  desc: "Giới hạn theo IP cho đăng nhập, đặt lại mật khẩu, AI; khóa tạm sau nhiều lần sai",
                   icon: Flame,
                   color: "text-amber-600",
                 },
-                {
-                  title: "8. Bảo Vệ Dữ Liệu COPPA",
-                  status: "Tuân thủ",
-                  desc: "Mã hóa AES-256, dọn dẹp log 90 ngày và PII masking che giấu email/IP",
-                  icon: Shield,
-                  color: "text-teal-500",
-                },
-              ].map((card, idx) => {
+              ].map((card) => {
                 const Icon = card.icon;
                 return (
                   <div
-                    key={idx}
+                    key={card.title}
                     className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <Icon className={`w-3.5 h-3.5 ${card.color}`} />
-                        <span>{card.title}</span>
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
-                        {card.status}
-                      </span>
-                    </div>
+                    <span className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                      <Icon className={`w-3.5 h-3.5 ${card.color}`} />
+                      <span>{card.title}</span>
+                    </span>
                     <p className="text-[11px] text-slate-500 leading-snug">{card.desc}</p>
                   </div>
                 );
@@ -3195,58 +3105,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          {/* Top 4 Security Pillar Cards */}
+          {/* Thông tin bảo vệ dữ liệu (đúng với cấu hình hiện tại) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Chính Sách Lưu Trữ
-                </span>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Chính Sách Lưu Trữ</span>
                 <Clock className="w-4 h-4 text-rose-500" />
               </div>
-              <p className="text-xl font-black text-slate-900 dark:text-slate-100">
-                90 Ngày Tối Đa
-              </p>
-              <p className="text-[11px] text-slate-500">
-                Tự động dọn dẹp lịch sử đối thoại và log nhạy cảm
-              </p>
+              <p className="text-xl font-black text-slate-900 dark:text-slate-100">90 Ngày</p>
+              <p className="text-[11px] text-slate-500">Mốc dọn dẹp log nhạy cảm khi quản trị viên chạy dọn dẹp</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Mã Hóa Lưu Trữ
-                </span>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Mã Hóa Đường Truyền</span>
                 <Lock className="w-4 h-4 text-emerald-500" />
               </div>
-              <p className="text-xl font-black text-emerald-600">AES-256 & TLS 1.3</p>
-              <p className="text-[11px] text-slate-500">
-                At-rest trong cơ sở dữ liệu và In-transit toàn bộ
-              </p>
+              <p className="text-xl font-black text-emerald-600">HTTPS / TLS</p>
+              <p className="text-[11px] text-slate-500">Do Nginx hoặc nền tảng hosting đảm nhận</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Bảo Vệ Mật Khẩu
-                </span>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Bảo Vệ Mật Khẩu</span>
                 <KeyRound className="w-4 h-4 text-blue-500" />
               </div>
-              <p className="text-xl font-black text-blue-600">BCrypt 12 Rounds</p>
-              <p className="text-[11px] text-slate-500">Chống tấn công từ điển & Rainbow Tables</p>
+              <p className="text-xl font-black text-blue-600">BCrypt</p>
+              <p className="text-[11px] text-slate-500">Băm có muối, không lưu mật khẩu gốc</p>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-[#131E35] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-bold uppercase text-[10px]">
-                  Toàn Vẹn Kiểm Toán
-                </span>
+                <span className="text-slate-400 font-bold uppercase text-[10px]">Nhật Ký Kiểm Toán</span>
                 <ShieldCheck className="w-4 h-4 text-purple-500" />
               </div>
-              <p className="text-xl font-black text-purple-600">SHA-256 HMAC</p>
-              <p className="text-[11px] text-slate-500">
-                Chữ ký bất biến chống chối bỏ (Tamper-evident)
-              </p>
+              <p className="text-xl font-black text-purple-600">Audit Log</p>
+              <p className="text-[11px] text-slate-500">Ghi lại thao tác quản trị: ai, làm gì, lúc nào</p>
             </div>
           </div>
 

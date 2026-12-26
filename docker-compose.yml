@@ -97,6 +97,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+      MICROSOFT_OAUTH_ALLOWED_TENANT_IDS: ${MICROSOFT_OAUTH_ALLOWED_TENANT_IDS:-}
+      # Phiên đăng nhập: access token 30 phút trong bộ nhớ tab + refresh token trong cookie HttpOnly.
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-1800000}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Lax}
       # Chỉ dùng một lần để tạo admin đầu tiên khi chưa có quản trị viên; xóa mật khẩu sau khi đăng nhập.
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
@@ -132,6 +138,9 @@ services:
       args:
         # Cùng Client ID với backend (GOOGLE_OAUTH_CLIENT_ID); nhúng vào nút Google lúc build.
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+        # Application (client) ID của Entra app và tenant dùng ở trang đăng nhập Microsoft.
+        NEXT_PUBLIC_MICROSOFT_CLIENT_ID: ${MICROSOFT_OAUTH_CLIENT_ID:-}
+        NEXT_PUBLIC_MICROSOFT_TENANT: ${MICROSOFT_OAUTH_TENANT:-organizations}
     container_name: education_frontend
     restart: unless-stopped
     environment:
@@ -177,7 +186,10 @@ services:
         condition: service_healthy
 
   # Golang High-Performance Video Transcoder Worker (HLS Adaptive Streaming + FFmpeg)
+  # Chỉ cần khi lưu video trên R2/MinIO (STORAGE_PROVIDER=r2|minio|s3). Với Cloudinary (mặc định) HLS do Cloudinary tạo.
+  # Bật bằng: docker compose --profile transcoder up -d
   video_worker:
+    profiles: ["transcoder"]
     build:
       context: ./video-transcoder-worker
       dockerfile: Dockerfile

@@ -33,4 +33,22 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
 
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade WHERE l.id = :id")
     Optional<Lesson> findWithSubjectAndGradeById(@Param("id") UUID id);
+
+    /** Tìm bài đã xuất bản theo tiêu đề; pattern là chuỗi LIKE đã viết thường (index trigram V14). */
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade g "
+            + "WHERE l.published = true AND LOWER(l.title) LIKE :pattern "
+            + "ORDER BY g.displayOrder, s.displayOrder, l.displayOrder")
+    List<Lesson> searchPublished(@Param("pattern") String pattern, org.springframework.data.domain.Pageable page);
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade "
+            + "WHERE l.published = true ORDER BY l.createdAt DESC")
+    List<Lesson> findLatestPublished(org.springframework.data.domain.Pageable page);
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade "
+            + "WHERE l.published = true AND s.id = :subjectId ORDER BY l.displayOrder")
+    List<Lesson> findPublishedBySubjectWithGrade(@Param("subjectId") UUID subjectId);
+
+    @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade g "
+            + "WHERE l.published = true AND g.code = :gradeCode ORDER BY s.displayOrder, l.displayOrder")
+    List<Lesson> findPublishedByGradeCode(@Param("gradeCode") String gradeCode);
 }

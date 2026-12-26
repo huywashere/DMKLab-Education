@@ -84,9 +84,9 @@ export default function StandaloneAdminPortalPage() {
         },
         {
           key: "security" as AdminTabType,
-          label: "Bảo Vệ Dữ Liệu (COPPA)",
+          label: "Bảo Mật & Dữ Liệu",
           icon: PiLockKeyDuotone,
-          badge: "AES",
+          badge: "Kiểm tra",
           badgeClass: "bg-purple-500/20 text-purple-400 border border-purple-500/30",
           iconColor: "text-purple-400 group-hover:text-purple-300",
         },

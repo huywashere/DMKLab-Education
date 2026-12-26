@@ -62,13 +62,13 @@ public class WebSecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/**").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/**", "/api/v1/auth/logout").permitAll()
                 // Gửi email đi bằng tài khoản Resend/SMTP của hệ thống: không được mở công khai,
                 // nếu không ai cũng gửi được email tới địa chỉ bất kỳ (open relay).
                 .requestMatchers("/api/v1/notifications/email/test").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/notifications/**").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/public/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/grades/**", "/api/v1/subjects/**", "/api/v1/courses/**", "/api/v1/lessons/**", "/api/v1/quizzes/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/grades/**", "/api/v1/subjects/**", "/api/v1/courses/**", "/api/v1/lessons/**", "/api/v1/quizzes/**", "/api/v1/catalog/**").permitAll()
                 .requestMatchers("/api/v1/internal/**", "/api/v1/admin/media/transcode-callback").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Gia sư AI trên backend Java luôn cần đăng nhập (hạn mức, lịch sử và chi phí tính theo từng người dùng).
@@ -123,7 +123,8 @@ public class WebSecurityConfig {
         config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(false);
+        // Cho phép gửi cookie dmk_refresh (HttpOnly) khi frontend gọi /auth/refresh và /auth/logout.
+        config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

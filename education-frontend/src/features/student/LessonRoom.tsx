@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Lesson } from "@/types";
-import { MOCK_LESSONS } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import confetti from "canvas-confetti";
 import {
@@ -37,6 +36,8 @@ import { ShimmerButton } from "@/components/ui";
 
 interface LessonRoomProps {
   currentLesson: Lesson;
+  /** Các bài cùng môn (từ /catalog/lessons/{id}); rỗng thì chỉ hiện bài đang học. */
+  playlist?: Lesson[];
   onBack: () => void;
   /** Mở khung chat AI; draft (nếu có) được điền sẵn vào ô nhập để học sinh sửa rồi gửi. */
   onOpenAiChat: (draft?: string) => void;
@@ -210,17 +211,43 @@ const NO_CHAPTERS: { time: number; title: string }[] = [];
 
 export const LessonRoom: React.FC<LessonRoomProps> = ({
   currentLesson: initialLesson,
+  playlist = [],
   onBack,
   onOpenAiChat,
   onCompleteLesson,
   onActiveLessonChange,
 }) => {
   const [activeLesson, setActiveLesson] = useState<Lesson>(initialLesson);
+  const lessonList = playlist.length > 0 ? playlist : [initialLesson];
 
   // Mở bài khác từ bên ngoài (ví dụ từ trang chủ) khi đang ở phòng học: chuyển sang bài mới.
   useEffect(() => {
     setActiveLesson(initialLesson);
   }, [initialLesson]);
+
+  // Bài lấy từ danh mục chưa kèm câu hỏi: tải bộ trắc nghiệm thật của bài từ backend.
+  useEffect(() => {
+    if (activeLesson.quiz) return;
+    const lessonId = activeLesson.id;
+    let cancelled = false;
+    api
+      .getLessonQuiz(lessonId)
+      .then((questions) => {
+        if (cancelled || questions.length === 0) return;
+        setActiveLesson((prev) =>
+          prev.id === lessonId && !prev.quiz
+            ? {
+                ...prev,
+                quiz: { id: `quiz-${lessonId}`, title: `Trắc nghiệm: ${prev.title}`, passingScore: 80, questions },
+              }
+            : prev
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLesson.id, activeLesson.quiz]);
 
   useEffect(() => {
     onActiveLessonChange?.(activeLesson);
@@ -986,14 +1013,14 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           {/* Chapter Outline Card */}
           <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
             <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center justify-between tracking-tight">
-              <span>Nội dung chương 1</span>
+              <span>{activeLesson.subjectName ? `Bài học môn ${activeLesson.subjectName}` : "Danh sách bài học"}</span>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {MOCK_LESSONS.length} bài học
+                {lessonList.length} bài học
               </span>
             </h3>
 
             <div className="space-y-2">
-              {MOCK_LESSONS.map((les) => {
+              {lessonList.map((les) => {
                 const isActive = les.id === activeLesson.id;
                 return (
                   <div

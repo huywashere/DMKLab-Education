@@ -14,6 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
+import com.example.learning.platform.security.RefreshTokenCookie;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -48,6 +50,9 @@ class OAuthAndNotificationTest {
 
     @Mock
     private OAuthTokenVerifier oauthTokenVerifier;
+
+    @Spy
+    private RefreshTokenCookie refreshTokenCookie = new RefreshTokenCookie(true, "Lax", "/api/v1/auth");
 
     @InjectMocks
     private AuthController authController;

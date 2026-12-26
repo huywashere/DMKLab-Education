@@ -21,6 +21,19 @@ import java.util.UUID;
 public class ProgressController {
 
     private final ProgressService progressService;
+    private final com.example.learning.progress.service.DashboardService dashboardService;
+
+    @GetMapping("/progress/dashboard")
+    @Operation(summary = "Số liệu bảng học tập: bài học dở, tiến độ theo môn của một lớp, mục tiêu tuần",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<com.example.learning.progress.service.DashboardService.Dashboard>> getDashboard(
+            @RequestParam(name = "gradeCode", required = false) String gradeCode,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body(ApiResponse.error("Vui lòng đăng nhập"));
+        }
+        return ResponseEntity.ok(ApiResponse.success(dashboardService.build(principal.getId(), gradeCode)));
+    }
 
     @PutMapping("/lessons/{lessonId}/progress")
     @Operation(summary = "Cập nhật vị trí xem video và tiến độ bài học", security = @SecurityRequirement(name = "bearerAuth"))

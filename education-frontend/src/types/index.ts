@@ -66,6 +66,13 @@ export interface Lesson {
   masteryLevel: MasteryLevel;
   quiz?: Quiz;
   articleBody?: string;
+  /** Có khi bài lấy từ danh mục thật (/catalog): dùng cho nhãn môn/lớp và danh sách bài cùng môn. */
+  subjectId?: string;
+  subjectName?: string;
+  subjectColor?: string;
+  gradeName?: string;
+  gradeCode?: string;
+  thumbnailUrl?: string;
 }
 
 export interface QuestionOption {

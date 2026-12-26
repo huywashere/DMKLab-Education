@@ -12,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
+import com.example.learning.platform.security.RefreshTokenCookie;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -42,6 +44,9 @@ class AuthControllerTest {
 
     @Mock
     private JwtBlacklistService jwtBlacklistService;
+
+    @Spy
+    private RefreshTokenCookie refreshTokenCookie = new RefreshTokenCookie(true, "Lax", "/api/v1/auth");
 
     @InjectMocks
     private AuthController authController;
@@ -88,6 +93,8 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.accessToken").value("mocked.jwt.token"))
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
+                // Refresh token không bao giờ nằm trong phần thân trả cho JavaScript.
+                .andExpect(jsonPath("$.data.refreshToken").doesNotExist())
                 .andExpect(jsonPath("$.data.user.username").value("student1"));
 
         verify(userService, times(1)).authenticate("student1", "Password123!");
@@ -98,14 +105,24 @@ class AuthControllerTest {
     void shouldLogoutAndBlacklistToken() throws Exception {
         String testToken = "sample.jwt.token";
 
+        String refreshCookie = "sample.refresh.token";
+
+        when(tokenProvider.validateToken(testToken)).thenReturn(true);
+        when(tokenProvider.validateToken(refreshCookie)).thenReturn(true);
         when(tokenProvider.getExpirationEpochSeconds(testToken)).thenReturn(Instant.now().getEpochSecond() + 3600);
-        doNothing().when(jwtBlacklistService).blacklistToken(eq(testToken), anyLong());
+        when(tokenProvider.getExpirationEpochSeconds(refreshCookie)).thenReturn(Instant.now().getEpochSecond() + 86400);
 
         mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer " + testToken))
+                        .header("Authorization", "Bearer " + testToken)
+                        .cookie(new jakarta.servlet.http.Cookie(RefreshTokenCookie.NAME, refreshCookie)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                // Cookie phiên bị xóa trên trình duyệt.
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=0")));
 
+        // Cả access token lẫn refresh token đều bị thu hồi.
         verify(jwtBlacklistService, times(1)).blacklistToken(eq(testToken), anyLong());
+        verify(jwtBlacklistService, times(1)).blacklistToken(eq(refreshCookie), anyLong());
     }
 }

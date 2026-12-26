@@ -16,6 +16,9 @@ import java.util.UUID;
 @Component
 public class JwtTokenProvider {
 
+    /** Refresh token sống 7 ngày (cũng là Max-Age của cookie dmk_refresh). */
+    public static final long REFRESH_TOKEN_TTL_MS = 7L * 24 * 60 * 60 * 1000;
+
     private final SecretKey key;
     private final long expirationMs;
 
@@ -48,8 +51,7 @@ public class JwtTokenProvider {
 
     public String generateRefreshToken(User user) {
         Date now = new Date();
-        // 7 days expiration for refresh token (604,800,000 ms)
-        Date expiryDate = new Date(now.getTime() + 604800000L);
+        Date expiryDate = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
 
         return Jwts.builder()
                 .subject(user.getId().toString())
@@ -59,6 +61,16 @@ public class JwtTokenProvider {
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
+    }
+
+    /** Access token: chữ ký hợp lệ, chưa hết hạn và đúng loại ACCESS (refresh token không được dùng để gọi API). */
+    public boolean isAccessToken(String token) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            return !"REFRESH".equals(claims.get("type", String.class));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public boolean isRefreshToken(String token) {

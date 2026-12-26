@@ -1,0 +1,6 @@
+# gofmt chỉ chấp nhận LF: giữ LF cho mã Go cả khi checkout trên Windows (core.autocrlf=true).
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+# Script shell chạy trong container Linux.
+*.sh text eol=lf

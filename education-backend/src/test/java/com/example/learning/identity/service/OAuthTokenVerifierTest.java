@@ -60,6 +60,8 @@ class OAuthTokenVerifierTest {
     void refusesWhenNotConfiguredMissingTokenOrUnsupportedProvider() {
         assertEquals(503, status(() -> new OAuthTokenVerifier("", t -> validInfo()).verify("GOOGLE", "x")));
         assertEquals(401, status(() -> new OAuthTokenVerifier(CLIENT_ID, t -> validInfo()).verify("GOOGLE", " ")));
-        assertEquals(501, status(() -> new OAuthTokenVerifier(CLIENT_ID, t -> validInfo()).verify("MICROSOFT", "x")));
+        // Microsoft chưa cấu hình client ID trên máy chủ → 503; nhà cung cấp lạ → 501.
+        assertEquals(503, status(() -> new OAuthTokenVerifier(CLIENT_ID, t -> validInfo()).verify("MICROSOFT", "x")));
+        assertEquals(501, status(() -> new OAuthTokenVerifier(CLIENT_ID, t -> validInfo()).verify("APPLE", "x")));
     }
 }

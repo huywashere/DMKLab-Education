@@ -25,6 +25,9 @@ spring:
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
     hikari:
+      # Bắt buộc đi cùng hibernate.connection.provider_disables_autocommit=true bên dưới: nếu pool vẫn
+      # autocommit, mọi transaction ghi đều lỗi "Cannot commit when autoCommit is enabled" lúc commit.
+      auto-commit: false
       maximum-pool-size: 15
       minimum-idle: 5
       idle-timeout: 30000
@@ -111,11 +114,23 @@ app:
     google:
       # OAuth 2.0 Client ID (loại Web) trong Google Cloud Console. Để trống thì tắt đăng nhập Google.
       client-id: ${GOOGLE_OAUTH_CLIENT_ID:}
+    microsoft:
+      # Application (client) ID của app trong Microsoft Entra. Để trống thì tắt đăng nhập Microsoft 365.
+      client-id: ${MICROSOFT_OAUTH_CLIENT_ID:}
+      # Tenant ID của trường, cách nhau dấu phẩy. Để trống: chỉ tin email đã xác minh tên miền (xms_edov).
+      allowed-tenant-ids: ${MICROSOFT_OAUTH_ALLOWED_TENANT_IDS:}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,https://*.dmklab.edu.vn,https://dmklab.edu.vn}
   jwt:
     secret: ${JWT_SECRET}
-    expiration-ms: 86400000 # 24h
+    # Access token ngắn hạn (mặc định 30 phút), chỉ giữ trong bộ nhớ của tab; phiên được nối dài bằng refresh token.
+    expiration-ms: ${JWT_EXPIRATION_MS:1800000}
+  auth:
+    refresh-cookie:
+      # Cookie HttpOnly chứa refresh token. Frontend và API khác tên miền: đặt AUTH_COOKIE_SAME_SITE=None (cần HTTPS).
+      secure: ${AUTH_COOKIE_SECURE:true}
+      same-site: ${AUTH_COOKIE_SAME_SITE:Lax}
+      path: /api/v1/auth
   ai:
     monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:50}
     history-messages: 10

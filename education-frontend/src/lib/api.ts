@@ -1,9 +1,27 @@
 import { Grade, Subject, Lesson, Question, User } from "@/types";
-import { MOCK_GRADES, MOCK_SUBJECTS, MOCK_LESSONS } from "./mock-data";
+// Danh sách lớp 1–12 cố định: chỉ dùng khi chưa gọi được /grades (không phải nội dung bài học).
+import { MOCK_GRADES } from "./mock-data";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 const AI_API_BASE = process.env.NEXT_PUBLIC_AI_API_URL || "http://localhost:8000/api/v1";
-const TOKEN_KEY = "khan_k12_jwt_token";
+// Khóa localStorage của bản cũ (trước đây lưu token ở đây, JavaScript độc hại đọc được): chỉ còn để xóa đi.
+const LEGACY_TOKEN_KEYS = ["khan_k12_jwt_token", "dmk_refresh_token"];
+
+// Access token ngắn hạn chỉ nằm trong bộ nhớ của tab. Refresh token nằm trong cookie HttpOnly
+// (dmk_refresh) do backend đặt; JavaScript không đọc được, trình duyệt tự gửi kèm khi gọi /auth/refresh.
+let accessToken: string | null = null;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+let refreshInFlight: Promise<boolean> | null = null;
+
+function purgeLegacyTokens() {
+  if (typeof window === "undefined") return;
+  try {
+    LEGACY_TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // localStorage bị chặn: không có gì để xóa
+  }
+}
+purgeLegacyTokens();
 
 export interface BackendGrade {
   id: string;
@@ -32,6 +50,99 @@ export interface BackendLesson {
   displayOrder: number;
   published: boolean;
   createdAt?: string;
+}
+
+export interface SecurityHealthCheck {
+  id: string;
+  title: string;
+  status: "PASS" | "WARN" | "FAIL";
+  detail: string;
+}
+
+export interface SecurityHealthReport {
+  checkedAt: string;
+  checks: SecurityHealthCheck[];
+  passed: number;
+  warnings: number;
+  failures: number;
+  score: number;
+}
+
+/** Bài học từ /catalog và /progress/dashboard (LessonSummary ở backend). */
+export interface CatalogLesson {
+  id: string;
+  title: string;
+  description?: string | null;
+  videoUrl?: string | null;
+  durationSeconds: number;
+  thumbnailUrl?: string | null;
+  displayOrder: number;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  subjectColor?: string | null;
+  gradeName?: string | null;
+  gradeCode?: string | null;
+}
+
+export interface DashboardLessonItem {
+  lesson: Lesson;
+  completed: boolean;
+  positionSeconds: number;
+  masteryLevel: string;
+}
+
+export interface DashboardSubject {
+  id: string;
+  name: string;
+  color?: string | null;
+  icon?: string | null;
+  totalLessons: number;
+  completedLessons: number;
+  lessons: DashboardLessonItem[];
+}
+
+export interface DashboardData {
+  gradeCode: string;
+  gradeName?: string | null;
+  resume: { lesson: Lesson; positionSeconds: number; percent: number; masteryLevel: string; completed: boolean } | null;
+  subjects: DashboardSubject[];
+  totalLessons: number;
+  completedLessons: number;
+  masteryPercent: number;
+  completedThisWeek: number;
+  weeklyGoal: number;
+  completedAllTime: number;
+}
+
+const MASTERY_LEVELS = ["NOT_STARTED", "FAMILIAR", "PROFICIENT", "MASTERED"] as const;
+
+export function catalogLessonToLesson(
+  l: CatalogLesson,
+  progress?: { completed?: boolean; positionSeconds?: number; masteryLevel?: string }
+): Lesson {
+  const mastery = (MASTERY_LEVELS as readonly string[]).includes(progress?.masteryLevel ?? "")
+    ? (progress!.masteryLevel as Lesson["masteryLevel"])
+    : ("NOT_STARTED" as Lesson["masteryLevel"]);
+  return {
+    id: l.id,
+    chapterId: l.subjectId ?? "",
+    title: l.title,
+    description: l.description ?? "",
+    contentType: "VIDEO",
+    // Bài chưa gắn video: để trống để phòng học hiện "chưa có video".
+    videoUrl: l.videoUrl || undefined,
+    durationSeconds: l.durationSeconds || 0,
+    orderNum: l.displayOrder,
+    isCompleted: !!progress?.completed,
+    positionSeconds: progress?.positionSeconds ?? 0,
+    masteryLevel: mastery,
+    subjectId: l.subjectId ?? undefined,
+    subjectName: l.subjectName ?? undefined,
+    subjectColor: l.subjectColor ?? undefined,
+    gradeName: l.gradeName ?? undefined,
+    gradeCode: l.gradeCode ?? undefined,
+    thumbnailUrl: l.thumbnailUrl ?? undefined,
+  };
 }
 
 export interface BackendQuizQuestion {
@@ -407,21 +518,64 @@ export function normalizeQuestionId(id: string): string {
 export const api = {
   // Token Management
   getToken(): string | null {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem(TOKEN_KEY);
+    return accessToken;
   },
 
-  setToken(token: string): void {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TOKEN_KEY, token);
+  /** Giữ access token trong bộ nhớ và hẹn làm mới trước khi nó hết hạn (expiresInMs do backend trả). */
+  setToken(token: string, expiresInMs?: number): void {
+    if (typeof window === "undefined") return;
+    accessToken = token;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = null;
+    if (expiresInMs && expiresInMs > 0) {
+      const delay = Math.max(30_000, expiresInMs - 60_000);
+      refreshTimer = setTimeout(() => {
+        void this.restoreSession(true);
+      }, delay);
     }
   },
 
+  /** Đăng xuất: quên token trong bộ nhớ, báo backend thu hồi token và xóa cookie phiên. */
   clearToken(): void {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem("dmk_refresh_token");
-    }
+    if (typeof window === "undefined") return;
+    const token = accessToken;
+    accessToken = null;
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = null;
+    purgeLegacyTokens();
+    fetch(`${API_BASE}/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+      keepalive: true,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).catch(() => {});
+  },
+
+  /**
+   * Lấy access token mới bằng cookie refresh (khi tải lại trang hoặc token sắp hết hạn).
+   * Gộp các lần gọi đồng thời thành một request. Trả về true nếu còn phiên đăng nhập.
+   */
+  restoreSession(force = false): Promise<boolean> {
+    if (typeof window === "undefined") return Promise.resolve(false);
+    if (accessToken && !force) return Promise.resolve(true);
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh`, { method: "POST", credentials: "include" });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success && json.data?.accessToken) {
+          this.setToken(json.data.accessToken, json.data.expiresIn);
+          return true;
+        }
+        accessToken = null;
+        return false;
+      } catch {
+        return false;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+    return refreshInFlight;
   },
 
   getAuthHeaders(): HeadersInit {
@@ -436,6 +590,7 @@ export const api = {
   async login(usernameOrEmail: string, password: string): Promise<{ user: User; token: string }> {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: "POST",
+      credentials: "include", // nhận cookie refresh HttpOnly
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ usernameOrEmail, password }),
     });
@@ -451,11 +606,8 @@ export const api = {
       throw new Error(json.message || "Đăng nhập không thành công");
     }
 
-    const { accessToken, refreshToken, user: rawUser } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined" && refreshToken) {
-      localStorage.setItem("dmk_refresh_token", refreshToken);
-    }
+    const { accessToken, expiresIn, user: rawUser } = json.data;
+    this.setToken(accessToken, expiresIn);
 
     const user: User = {
       id: rawUser.id,
@@ -483,6 +635,7 @@ export const api = {
   }): Promise<{ user: User; token: string }> {
     const res = await fetch(`${API_BASE}/auth/register`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
@@ -498,11 +651,8 @@ export const api = {
       throw new Error(json.message || "Đăng ký không thành công");
     }
 
-    const { accessToken, refreshToken, user: rawUser } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined" && refreshToken) {
-      localStorage.setItem("dmk_refresh_token", refreshToken);
-    }
+    const { accessToken, expiresIn, user: rawUser } = json.data;
+    this.setToken(accessToken, expiresIn);
 
     const user: User = {
       id: rawUser.id,
@@ -522,18 +672,21 @@ export const api = {
   },
 
   async getMyProfile(): Promise<User | null> {
-    const token = this.getToken();
-    if (!token) return null;
+    // Tải lại trang: token trong bộ nhớ đã mất, khôi phục phiên từ cookie refresh (nếu có).
+    if (!(await this.restoreSession())) return null;
 
     try {
-      const res = await fetch(`${API_BASE}/auth/me`, {
+      let res = await fetch(`${API_BASE}/auth/me`, {
         method: "GET",
         headers: this.getAuthHeaders(),
       });
+      if (res.status === 401 && (await this.restoreSession(true))) {
+        res = await fetch(`${API_BASE}/auth/me`, { method: "GET", headers: this.getAuthHeaders() });
+      }
 
       if (!res.ok) {
         if (res.status === 401) {
-          this.clearToken();
+          accessToken = null;
         }
         return null;
       }
@@ -602,33 +755,10 @@ export const api = {
     }
     return json.message || "Đổi mật khẩu thành công!";
   },
-  // Silent Refresh Token (Cơ chế làm mới phiên không gián đoạn)
-  async refreshToken(customRefreshToken?: string): Promise<{ accessToken: string; user: User } | null> {
-    try {
-      const storedRefresh =
-        customRefreshToken ||
-        (typeof window !== "undefined" ? localStorage.getItem("dmk_refresh_token") : null);
-      if (!storedRefresh) return null;
-
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken: storedRefresh }),
-      });
-      const json = await res.json();
-      if (res.ok && json.success && json.data) {
-        this.setToken(json.data.accessToken);
-        if (json.data.refreshToken && typeof window !== "undefined") {
-          localStorage.setItem("dmk_refresh_token", json.data.refreshToken);
-        }
-        return { accessToken: json.data.accessToken, user: json.data.user };
-      }
-    } catch {
-      // ignore
-    }
-    return null;
+  // Làm mới phiên bằng cookie refresh HttpOnly (giữ tên cũ cho các chỗ gọi hiện có).
+  async refreshToken(): Promise<{ accessToken: string } | null> {
+    return (await this.restoreSession(true)) && accessToken ? { accessToken } : null;
   },
-
   // Quên mật khẩu & Gửi mã OTP
   async forgotPassword(email: string): Promise<string> {
     const res = await fetch(`${API_BASE}/auth/forgot-password`, {
@@ -677,6 +807,7 @@ export const api = {
 
     const res = await fetch(endpoint, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });
@@ -686,12 +817,8 @@ export const api = {
       throw new Error(json.message || "Đăng nhập SSO không thành công.");
     }
 
-    const { accessToken, refreshToken, user: rawUser, newUser, schoolDomain } = json.data;
-    this.setToken(accessToken);
-    if (typeof window !== "undefined" && refreshToken) {
-      // Trước đây lưu nhầm access token làm refresh token, nên phiên SSO không làm mới được.
-      localStorage.setItem("dmk_refresh_token", refreshToken);
-    }
+    const { accessToken, expiresIn, user: rawUser, newUser, schoolDomain } = json.data;
+    this.setToken(accessToken, expiresIn);
 
     const user: User = {
       id: rawUser.id,
@@ -792,8 +919,8 @@ export const api = {
           code: s.code,
           color: s.color || "#1865F2",
           icon: s.icon || "book",
-          totalLessons: 12,
-          completedLessons: 3,
+          totalLessons: 0,
+          completedLessons: 0,
         }));
         apiCache.subjects.set(gradeId, mapped);
         return mapped;
@@ -801,7 +928,8 @@ export const api = {
     } catch {
       // Fallback
     }
-    return MOCK_SUBJECTS.filter((s) => s.gradeId === gradeId || s.gradeId === "g-5");
+    // Không hiện môn học giả khi API lỗi: để màn hình báo lỗi / trống.
+    return [];
   },
 
   async getLessons(subjectId: string): Promise<Lesson[]> {
@@ -833,7 +961,8 @@ export const api = {
     } catch {
       // Fallback
     }
-    return MOCK_LESSONS;
+    // Không hiện bài học giả khi API lỗi.
+    return [];
   },
 
   async getLessonQuiz(lessonId: string): Promise<Question[]> {
@@ -917,6 +1046,68 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  // ── Danh mục bài học thật (chỉ bài đã xuất bản) ─────────────────────────────
+  async searchLessons(q: string, limit = 8): Promise<Lesson[]> {
+    const term = q.trim();
+    if (term.length < 2) return [];
+    const res = await fetch(
+      `${API_BASE}/catalog/lessons/search?q=${encodeURIComponent(term)}&limit=${limit}`
+    );
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không tìm được bài học");
+    return (json.data as CatalogLesson[]).map((l) => catalogLessonToLesson(l));
+  },
+
+  async getFeaturedLessons(limit = 12): Promise<Lesson[]> {
+    const res = await fetch(`${API_BASE}/catalog/lessons/featured?limit=${limit}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không tải được danh sách bài học");
+    return (json.data as CatalogLesson[]).map((l) => catalogLessonToLesson(l));
+  },
+
+  /** Bài học kèm các bài cùng môn (danh sách phát trong phòng học). */
+  async getLessonWithPlaylist(lessonId: string): Promise<{ lesson: Lesson; playlist: Lesson[] }> {
+    const res = await fetch(`${API_BASE}/catalog/lessons/${encodeURIComponent(lessonId)}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không tìm thấy bài học");
+    return {
+      lesson: catalogLessonToLesson(json.data.lesson as CatalogLesson),
+      playlist: (json.data.playlist as CatalogLesson[]).map((l) => catalogLessonToLesson(l)),
+    };
+  },
+
+  /** Số liệu bảng học tập của người đang đăng nhập cho một lớp (ví dụ "GRADE_5"). */
+  async getDashboard(gradeCode: string): Promise<DashboardData> {
+    const res = await fetch(`${API_BASE}/progress/dashboard?gradeCode=${encodeURIComponent(gradeCode)}`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Không tải được bảng học tập");
+    const d = json.data;
+    return {
+      ...d,
+      resume: d.resume
+        ? {
+            ...d.resume,
+            lesson: catalogLessonToLesson(d.resume.lesson, {
+              completed: d.resume.completed,
+              positionSeconds: d.resume.positionSeconds,
+              masteryLevel: d.resume.masteryLevel,
+            }),
+          }
+        : null,
+      subjects: (d.subjects as Array<Omit<DashboardSubject, "lessons"> & { lessons: Array<{ lesson: CatalogLesson; completed: boolean; positionSeconds: number; masteryLevel: string }> }>).map(
+        (s) => ({
+          ...s,
+          lessons: s.lessons.map((it) => ({
+            ...it,
+            lesson: catalogLessonToLesson(it.lesson, it),
+          })),
+        })
+      ),
+    };
   },
 
   // Assessment / Quiz Submission (Mục 5 & 6.1 PDF)
@@ -1187,6 +1378,18 @@ export const api = {
     } catch {
       return null;
     }
+  },
+
+  /** Kết quả kiểm tra cấu hình bảo mật thật của máy chủ (chỉ trạng thái, không có giá trị bí mật). */
+  async getSecurityHealth(): Promise<SecurityHealthReport> {
+    const res = await fetch(`${API_BASE}/admin/security/health`, {
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || `Không chạy được kiểm tra bảo mật (HTTP ${res.status})`);
+    }
+    return json.data as SecurityHealthReport;
   },
 
   async getAdminUsers(role?: string, q?: string): Promise<AdminUserItem[]> {

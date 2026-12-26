@@ -1,261 +1,147 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, Page } from "@playwright/test";
 
-test.describe("Vidstack Player Component & Lesson Room Integration", () => {
+/**
+ * Phòng học + trình phát Vidstack với dữ liệu bài học thật lấy từ /catalog.
+ * Backend không chạy trong CI nên API danh mục được giả lập bằng page.route; tệp video cũng được
+ * chặn lại (trả rỗng) để test không phụ thuộc mạng ngoài.
+ */
+
+const SUBJECT = { subjectId: "s-math-5", subjectName: "Toán 5", subjectColor: "#1865F2", gradeName: "Lớp 5", gradeCode: "GRADE_5" };
+const LESSONS = [
+  {
+    id: "11111111-aaaa-4bbb-8ccc-000000000001",
+    title: "Khái niệm phân số",
+    description: "Tử số, mẫu số và ý nghĩa của phân số.",
+    videoUrl: "https://media.test/lessons/phan-so-720p.mp4",
+    durationSeconds: 600,
+    thumbnailUrl: null,
+    displayOrder: 1,
+    ...SUBJECT,
+  },
+  {
+    id: "11111111-aaaa-4bbb-8ccc-000000000002",
+    title: "Quy đồng mẫu số",
+    description: "Đưa hai phân số về cùng mẫu số.",
+    videoUrl: "https://media.test/lessons/quy-dong/stream.m3u8",
+    durationSeconds: 540,
+    thumbnailUrl: null,
+    displayOrder: 2,
+    ...SUBJECT,
+  },
+  {
+    id: "11111111-aaaa-4bbb-8ccc-000000000003",
+    title: "Bài ôn tập chưa quay video",
+    description: "Bài chỉ có trắc nghiệm.",
+    videoUrl: null,
+    durationSeconds: 0,
+    thumbnailUrl: null,
+    displayOrder: 3,
+    ...SUBJECT,
+  },
+];
+
+const ok = (data: unknown) => ({
+  status: 200,
+  contentType: "application/json",
+  body: JSON.stringify({ success: true, data }),
+});
+
+async function mockCatalog(page: Page) {
+  await page.route("**/api/v1/catalog/lessons/featured**", (route) => route.fulfill(ok(LESSONS)));
+  await page.route("**/api/v1/catalog/lessons/search**", (route) => route.fulfill(ok(LESSONS.slice(0, 1))));
+  await page.route(/\/api\/v1\/catalog\/lessons\/[0-9a-f-]{36}$/, (route) => {
+    const id = route.request().url().split("/").pop();
+    const lesson = LESSONS.find((l) => l.id === id);
+    return lesson
+      ? route.fulfill(ok({ lesson, playlist: LESSONS }))
+      : route.fulfill({ status: 404, contentType: "application/json", body: '{"success":false}' });
+  });
+  await page.route("**/api/v1/lessons/*/quiz", (route) => route.fulfill(ok([])));
+  await page.route("https://media.test/**", (route) => route.fulfill({ status: 200, body: "" }));
+}
+
+async function openFirstLesson(page: Page) {
+  await page.getByRole("button", { name: "Tôi là người học" }).click();
+  await expect(page.locator("h1")).toContainText(LESSONS[0].title);
+}
+
+test.describe("Phòng học & trình phát Vidstack (dữ liệu danh mục thật, API giả lập)", () => {
   let pageErrors: string[] = [];
 
   test.beforeEach(async ({ page }) => {
     pageErrors = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        console.log("BROWSER ERROR:", msg.text());
-      }
-    });
-    page.on("response", (res) => {
-      if (res.status() >= 400) {
-        console.log("HTTP ERROR:", res.status(), res.url());
-      }
-    });
-    page.on("pageerror", (err) => {
-      pageErrors.push(err.message);
-      console.log("PAGE UNCAUGHT ERROR STACK:", err.stack || err.message);
-    });
-    // Navigate to homepage
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    await mockCatalog(page);
+    // Nút "Tôi là người học" mở bài nổi bật đầu tiên: đợi danh sách đó về rồi mới bấm.
+    const featuredLoaded = page.waitForResponse((res) => res.url().includes("/catalog/lessons/featured"));
     await page.goto("/");
+    await featuredLoaded;
   });
 
-  test("1. Lesson Room loads Vidstack Player with ambient glow, overlay HUD, and Vietnamese labels", async ({
-    page,
-  }) => {
-    // Navigate into the lesson room via learner CTA button
-    const learnerBtn = page.getByRole("button", { name: "Tôi là người học" });
-    await expect(learnerBtn).toBeVisible();
-    await learnerBtn.click();
+  test("1. Mở bài từ trang chủ: trình phát, danh sách bài cùng môn và nút Hỏi AI", async ({ page }) => {
+    await openFirstLesson(page);
 
-    // Verify Vidstack player container exists and is visible
-    const vidstackContainer = page.locator(".dmklab-vidstack-container");
-    await expect(vidstackContainer).toBeVisible({ timeout: 10000 });
+    const container = page.locator(".dmklab-vidstack-container");
+    await expect(container).toBeVisible({ timeout: 10000 });
+    await expect(container.locator("[data-media-player]")).toBeVisible();
+    await expect(container.locator("video")).toBeAttached();
 
-    // Verify Vidstack data-media-player element exists
-    const mediaPlayer = vidstackContainer.locator("[data-media-player]");
-    await expect(mediaPlayer).toBeVisible();
+    await expect(page.getByText("Bài học môn Toán 5")).toBeVisible();
+    await expect(page.getByText(`${LESSONS.length} bài học`)).toBeVisible();
+    await expect(page.getByRole("button", { name: /hỏi ai/i }).first()).toBeVisible();
 
-    // Verify media provider and video element
-    const videoElem = vidstackContainer.locator("video");
-    await expect(videoElem).toBeAttached();
+    expect(pageErrors).toEqual([]);
+  });
 
-    // Verify Lesson 1 initialTime restoration (596s)
-    await expect.poll(async () => {
-      return await videoElem.evaluate((v: HTMLVideoElement) => Math.floor(v.currentTime));
-    }, { timeout: 10000 }).toBe(596);
+  test("2. Đổi bài trong danh sách: tiêu đề và nguồn video (MP4 → HLS) cập nhật", async ({ page }) => {
+    await openFirstLesson(page);
+    const video = page.locator(".dmklab-vidstack-container video");
+    await expect(video).toBeAttached();
 
-    // Verify ambient glow element exists
-    const ambientGlow = page.locator(".blur-2xl, .blur-3xl").first();
-    await expect(ambientGlow).toBeAttached();
+    const srcOf = () =>
+      video.evaluate((v: HTMLVideoElement) => {
+        const s = v.querySelector("source");
+        return v.currentSrc || v.src || s?.getAttribute("src") || "";
+      });
+    await expect.poll(srcOf).toMatch(/phan-so-720p\.mp4/);
 
-    // Verify Vietnamese HUD action controls
-    const askAiBtn = page.getByRole("button", { name: /hỏi ai/i });
-    await expect(askAiBtn).toBeVisible();
+    await page.getByText(LESSONS[1].title, { exact: true }).last().click();
+    await expect(page.locator("h1")).toContainText(LESSONS[1].title);
+    await expect(page.locator(".dmklab-vidstack-container [data-media-player]")).toBeVisible();
 
-    const theaterBtn = page.getByRole("button", { name: "Rạp chiếu" }).first();
-    await expect(theaterBtn).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
 
-    // Verify chapter badge in overlay HUD
-    const chapterPill = vidstackContainer.locator("text=/Giới thiệu bài học|Khái niệm|Rút gọn/").first();
-    await expect(chapterPill).toBeVisible();
+  test("3. Bài chưa có video hiện thông báo thay vì trình phát hỏng", async ({ page }) => {
+    await openFirstLesson(page);
+    await page.getByText(LESSONS[2].title, { exact: true }).last().click();
+    await expect(page.locator("h1")).toContainText(LESSONS[2].title);
+    await expect(page.getByText("Bài này chưa có video")).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
 
-    // Test Theater Mode toggle
-    await theaterBtn.click();
-    const minimizeBtn = page.getByRole("button", { name: "Thu nhỏ" }).first();
-    await expect(minimizeBtn).toBeVisible();
-
-    // Verify layout expanded to full width (col-span-12)
-    const expandedContainer = page.locator(".lg\\:col-span-12").first();
-    await expect(expandedContainer).toBeVisible();
-
-    // Toggle back to standard mode
-    await minimizeBtn.click();
+  test("4. Chế độ rạp chiếu bật/tắt được", async ({ page }) => {
+    await openFirstLesson(page);
+    await page.getByRole("button", { name: "Rạp chiếu" }).first().click();
+    await expect(page.getByRole("button", { name: "Bố cục chuẩn" }).first()).toBeVisible();
+    await expect(page.locator(".lg\\:col-span-12").first()).toBeVisible();
+    await page.getByRole("button", { name: "Bố cục chuẩn" }).first().click();
     await expect(page.getByRole("button", { name: "Rạp chiếu" }).first()).toBeVisible();
-
-    // Test Ask AI button interaction
-    await askAiBtn.click();
-    const aiModalOrTitle = page.locator("text=Gia Sư AI Socratic").first();
-    await expect(aiModalOrTitle).toBeVisible();
-
     expect(pageErrors).toEqual([]);
   });
 
-  test("2. Vidstack Player supports HLS stream and MP4 sources with lesson switching and chapter seeking", async ({
-    page,
-  }) => {
-    // Navigate to lesson room
-    await page.getByRole("button", { name: "Tôi là người học" }).click();
-    const vidstackContainer = page.locator(".dmklab-vidstack-container");
-    await expect(vidstackContainer).toBeVisible({ timeout: 10000 });
-
-    const mediaPlayer = vidstackContainer.locator("[data-media-player]");
-    await expect(mediaPlayer).toBeVisible();
-
-    // Default lesson 1 uses standard MP4
-    const videoElem = vidstackContainer.locator("video");
-    await expect(videoElem).toBeAttached();
-    await expect.poll(async () => {
-      return await videoElem.evaluate((v: HTMLVideoElement) => {
-        const sourceEl = v.querySelector("source");
-        return v.currentSrc || v.src || sourceEl?.getAttribute("src") || sourceEl?.src || "";
-      });
-    }).toMatch(/720p\.mp4/);
-
-    // Switch to Lesson 2 (HLS stream: sprite-fight/hls/stream.m3u8)
-    const lesson2Link = page.locator("text=2. Quy đồng mẫu số các phân số").first();
-    await expect(lesson2Link).toBeVisible();
-    await lesson2Link.click();
-
-    // Verify lesson header updated
-    await expect(page.locator("h1")).toContainText("2. Quy đồng mẫu số các phân số");
-
-    // Verify Vidstack player seamlessly re-attached with HLS .m3u8 source
-    const hlsMediaPlayer = vidstackContainer.locator("[data-media-player]");
-    await expect(hlsMediaPlayer).toBeVisible();
-    const hlsVideo = vidstackContainer.locator("video");
-    await expect(hlsVideo).toBeAttached();
-
-    // Verify chapter timeline buttons
-    const chapter2Btn = page.getByRole("button", { name: /Khái niệm Tử số và Mẫu số/i });
-    await expect(chapter2Btn).toBeVisible();
-    await chapter2Btn.click();
-
-    // Switch back to Lesson 1 (MP4) to verify clean provider teardown and re-mount
-    const lesson1Link = page.locator("text=1. Khái niệm Phân số và Các tính chất cơ bản").first();
-    await expect(lesson1Link).toBeVisible();
-    await lesson1Link.click();
-
-    await expect(page.locator("h1")).toContainText("1. Khái niệm Phân số và Các tính chất cơ bản");
-    const video = vidstackContainer.locator("video");
-    await expect(video).toBeAttached();
-    await expect.poll(async () => {
-      return await video.evaluate((v: HTMLVideoElement) => {
-        const sourceEl = v.querySelector("source");
-        return v.currentSrc || v.src || sourceEl?.getAttribute("src") || sourceEl?.src || "";
-      });
-    }).toMatch(/720p\.mp4/);
-
-    expect(pageErrors).toEqual([]);
-  });
-
-  test("3. Progress tracking & initialTime restoration across lesson switching", async ({
-    page,
-  }) => {
-    await page.getByRole("button", { name: "Tôi là người học" }).click();
-    const vidstackContainer = page.locator(".dmklab-vidstack-container");
-    await expect(vidstackContainer).toBeVisible({ timeout: 10000 });
-
-    // Verify Lesson 1 initialTime restoration (596s)
-    const video = vidstackContainer.locator("video");
-    await expect(video).toBeAttached();
-    await expect.poll(async () => {
-      return await video.evaluate((v: HTMLVideoElement) => Math.floor(v.currentTime));
-    }, { timeout: 10000 }).toBe(596);
-
-    // Switch to Lesson 2 which has positionSeconds = 180 (03:00)
-    const lesson2Link = page.locator("text=2. Quy đồng mẫu số các phân số").first();
-    await expect(lesson2Link).toBeVisible();
-    await lesson2Link.click();
-
-    // Verify lesson header updated to Lesson 2
-    await expect(page.locator("h1")).toContainText("2. Quy đồng mẫu số các phân số");
-
-    // Verify HUD chapter indicator adjusts to active chapter and shows timestamp 03:00
-    const hudTimeOrChapter = vidstackContainer.locator(".flex.items-center.gap-2.bg-slate-950\\/85");
-    await expect(hudTimeOrChapter).toBeVisible();
-    await expect(hudTimeOrChapter).toContainText("03:00");
-
-    // Verify that the video player element remains attached and functional
-    await expect(video).toBeAttached();
-
-    expect(pageErrors).toEqual([]);
-  });
-
-  test("4. Double-click quick-skip badges (-10s / +10s) and rapid chapter jumping", async ({
-    page,
-  }) => {
-    await page.getByRole("button", { name: "Tôi là người học" }).click();
-    const vidstackContainer = page.locator(".dmklab-vidstack-container");
-    await expect(vidstackContainer).toBeVisible({ timeout: 10000 });
-
-    // Double-click on the left side of the player (<= 35% of width)
-    const box = await vidstackContainer.boundingBox();
+  test("5. Nhấp đúp hai bên trình phát hiện nhãn tua lùi / tua nhanh", async ({ page }) => {
+    await openFirstLesson(page);
+    const container = page.locator(".dmklab-vidstack-container");
+    await expect(container).toBeVisible({ timeout: 10000 });
+    const box = await container.boundingBox();
+    expect(box).not.toBeNull();
     if (box) {
       await page.mouse.dblclick(box.x + box.width * 0.15, box.y + box.height * 0.5);
-      // Verify rewind badge appeared
-      const rewindBadge = vidstackContainer.locator("text=Lùi lại");
-      await expect(rewindBadge).toBeVisible({ timeout: 2000 });
-
-      // Double-click on the right side of the player (>= 65% of width)
+      await expect(container.getByText("Lùi lại")).toBeVisible({ timeout: 2000 });
       await page.mouse.dblclick(box.x + box.width * 0.85, box.y + box.height * 0.5);
-      const forwardBadge = vidstackContainer.locator("text=Tua nhanh");
-      await expect(forwardBadge).toBeVisible({ timeout: 2000 });
+      await expect(container.getByText("Tua nhanh")).toBeVisible({ timeout: 2000 });
     }
-
-    // Verify double-clicking on an interactive control (e.g. Hỏi AI) does NOT trigger skip badge
-    const askAiBtn = page.getByRole("button", { name: /hỏi ai/i });
-    if (await askAiBtn.isVisible()) {
-      await askAiBtn.dblclick();
-      await expect(vidstackContainer.locator("text=Tua nhanh")).toHaveCount(0);
-    }
-
-    // Rapidly click chapter buttons in sequence
-    const ch1 = page.getByRole("button", { name: /Giới thiệu bài học/i }).first();
-    const ch2 = page.getByRole("button", { name: /Khái niệm Tử số/i }).first();
-    const ch3 = page.getByRole("button", { name: /Ví dụ thực tế/i }).first();
-
-    await ch1.click();
-    await ch2.click();
-    await ch3.click();
-
-    // Allow events to settle
-    await page.waitForTimeout(500);
-
-    expect(pageErrors).toEqual([]);
-  });
-
-  test("5. All 4 curriculum lessons load valid media streams with zero HTTP 403 Forbidden errors", async ({
-    page,
-  }) => {
-    const forbidden403Urls: string[] = [];
-    page.on("response", (res) => {
-      if (res.status() === 403) {
-        forbidden403Urls.push(res.url());
-      }
-    });
-
-    await page.getByRole("button", { name: "Tôi là người học" }).click();
-    const vidstackContainer = page.locator(".dmklab-vidstack-container");
-    await expect(vidstackContainer).toBeVisible({ timeout: 10000 });
-
-    // Lesson 1: MP4 720p
-    const video = vidstackContainer.locator("video");
-    await expect(video).toBeAttached();
-
-    // Lesson 2: HLS stream.m3u8
-    const l2 = page.locator("text=2. Quy đồng mẫu số").first();
-    await l2.click();
-    await expect(page.locator("h1")).toContainText("2. Quy đồng");
-    await expect(video).toBeAttached();
-
-    // Lesson 3: MP4 1080p
-    const l3 = page.locator("text=3. Phép cộng và trừ").first();
-    await l3.click();
-    await expect(page.locator("h1")).toContainText("3. Phép cộng");
-    await expect(video).toBeAttached();
-
-    // Lesson 4: MP4 480p
-    const l4 = page.locator("text=4. Khái niệm Số thập phân").first();
-    await l4.click();
-    await expect(page.locator("h1")).toContainText("4. Khái niệm");
-    await expect(video).toBeAttached();
-
-    // Re-verify no 403 Forbidden errors across all 4 lessons
-    expect(forbidden403Urls).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
 });

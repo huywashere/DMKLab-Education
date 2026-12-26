@@ -50,6 +50,14 @@ public class AdminController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
+    private final SecurityHealthService securityHealthService;
+
+    @GetMapping("/security/health")
+    @Operation(summary = "Kiểm tra cấu hình bảo mật thật của máy chủ (không trả giá trị bí mật)", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<SecurityHealthService.Report>> getSecurityHealth() {
+        return ResponseEntity.ok(ApiResponse.success(securityHealthService.run()));
+    }
+
     @GetMapping("/reports/overview")
     @Operation(summary = "Lấy báo cáo tổng quan KPI hệ thống và hạ tầng (Cache 60s)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<AdminDto.OverviewReport>> getOverviewReport() {

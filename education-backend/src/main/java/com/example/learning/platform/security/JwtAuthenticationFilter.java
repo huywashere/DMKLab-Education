@@ -41,7 +41,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String jwt = getJwtFromRequest(request);
 
-            if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
+            // Refresh token (loại REFRESH, sống 7 ngày) không được dùng thay access token.
+            if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt) && tokenProvider.isAccessToken(jwt)) {
                 UUID userId = tokenProvider.getUserIdFromToken(jwt);
                 long issuedAt = tokenProvider.getIssuedAtEpochSeconds(jwt);
 

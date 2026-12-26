@@ -5,7 +5,6 @@ import Image from "next/image";
 import React, { useState } from "react";
 import { SplineHeroViewer } from "@/components/SplineHeroViewer";
 import { User, Grade, Lesson } from "@/types";
-import { MOCK_LESSONS } from "@/lib/mock-data";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   CheckCircle,
@@ -41,9 +40,16 @@ interface HomepageProps {
   selectedGrade: Grade;
   onOpenLesson: (lesson: Lesson) => void;
   onOpenAiChat: () => void;
+  /** Bài mới xuất bản (từ /catalog): các nút "học thử" mở những bài này. */
+  featuredLessons?: Lesson[];
 }
 
-export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }) => {
+export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat, featuredLessons = [] }) => {
+  // Mở một bài thật trong danh sách bài mới; chưa có bài nào (backend chưa có dữ liệu) thì không làm gì.
+  const openFeatured = (index: number) => {
+    if (featuredLessons.length === 0) return;
+    onOpenLesson(featuredLessons[index % featuredLessons.length]);
+  };
   const { t, lang } = useLanguage();
   const [activeAudienceTab, setActiveAudienceTab] = useState<
     "schools" | "teachers" | "students" | "families"
@@ -216,7 +222,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
                 <MagneticElement strength={0.22} className="w-full sm:w-auto">
                   <button
                     type="button"
-                    onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+                    onClick={() => openFeatured(0)}
                     className="w-full sm:w-auto px-8 sm:px-10 py-4 rounded-full bg-[#05ac60] hover:bg-[#049653] active:scale-[0.98] text-white font-bold text-base sm:text-lg shadow-sm hover:shadow-md transition-all cursor-pointer text-center block"
                   >
                     {isVi ? "Tôi là người học" : "I’m a learner"}
@@ -420,7 +426,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               tag="Cá Nhân Hóa"
               Icon={BarChart3}
               cta="Khám phá lộ trình"
-              onClick={() => onOpenLesson(MOCK_LESSONS[1])}
+              onClick={() => openFeatured(1)}
             />
 
             {/* Card 3 (Span 1): 4 Mastery Levels */}
@@ -431,7 +437,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               tag="Mastery Learning"
               Icon={Award}
               cta="Xem thang đo"
-              onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+              onClick={() => openFeatured(0)}
             />
 
             {/* Card 4 (Span 2): K-12 Interactive Curriculum */}
@@ -442,7 +448,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               tag="Chuẩn Bộ GD&ĐT"
               Icon={GraduationCap}
               cta="Bắt đầu luyện tập"
-              onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+              onClick={() => openFeatured(0)}
               background={
                 <div className="absolute right-0 top-0 w-80 h-full opacity-20 dark:opacity-30 flex items-center justify-center pr-6">
                   <TbAtom className="w-56 h-56 text-[#14BF96]" />
@@ -513,7 +519,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               </div>
               <button
                 type="button"
-                onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+                onClick={() => openFeatured(0)}
                 className="mt-6 w-full py-2.5 rounded-xl bg-[#EBF2FF] dark:bg-[#1E293B] hover:bg-[#1865F2] dark:hover:bg-[#1865F2] text-[#1865F2] dark:text-blue-300 hover:text-white dark:hover:text-white font-bold text-xs border border-blue-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Học môn Toán</span>
@@ -560,7 +566,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               </div>
               <button
                 type="button"
-                onClick={() => onOpenLesson(MOCK_LESSONS[2] || MOCK_LESSONS[0])}
+                onClick={() => openFeatured(2)}
                 className="mt-6 w-full py-2.5 rounded-xl bg-[#E6FAF6] dark:bg-[#1E293B] hover:bg-[#14BF96] dark:hover:bg-[#14BF96] text-[#008272] dark:text-emerald-300 hover:text-white dark:hover:text-white font-bold text-xs border border-emerald-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Học Khoa học</span>
@@ -607,7 +613,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               </div>
               <button
                 type="button"
-                onClick={() => onOpenLesson(MOCK_LESSONS[1] || MOCK_LESSONS[0])}
+                onClick={() => openFeatured(1)}
                 className="mt-6 w-full py-2.5 rounded-xl bg-[#F3F0FF] dark:bg-[#1E293B] hover:bg-[#7433FF] dark:hover:bg-[#7433FF] text-[#7433FF] dark:text-purple-300 hover:text-white dark:hover:text-white font-bold text-xs border border-purple-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Học Lập trình & AI</span>
@@ -654,7 +660,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               </div>
               <button
                 type="button"
-                onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+                onClick={() => openFeatured(0)}
                 className="mt-6 w-full py-2.5 rounded-xl bg-[#FFF7ED] dark:bg-[#1E293B] hover:bg-[#EA580C] dark:hover:bg-[#EA580C] text-[#EA580C] dark:text-orange-300 hover:text-white dark:hover:text-white font-bold text-xs border border-orange-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>Học Nhân văn</span>
@@ -672,7 +678,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               <StaggerItem key={idx}>
                 <button
                   type="button"
-                  onClick={() => onOpenLesson(MOCK_LESSONS[idx % MOCK_LESSONS.length])}
+                  onClick={() => openFeatured(idx)}
                   className="flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold border border-[#E4E7EB] dark:border-slate-700 hover:border-[#1865F2] hover:shadow-xs bg-[#F7F8FA] dark:bg-[#1E293B] hover:-translate-y-0.5 active:scale-95 transition-all cursor-pointer"
                 >
                   <span
@@ -802,7 +808,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
             </ul>
             <button
               type="button"
-              onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+              onClick={() => openFeatured(0)}
               className="khan-btn-primary text-sm px-6 py-3 cursor-pointer gap-2"
             >
               <span>{t("results_btn", "Xem tác động thực tế")}</span>
@@ -878,7 +884,7 @@ export const Homepage: React.FC<HomepageProps> = ({ onOpenLesson, onOpenAiChat }
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => onOpenLesson(MOCK_LESSONS[0])}
+                  onClick={() => openFeatured(0)}
                   className="khan-btn-primary text-sm px-5 py-2.5 cursor-pointer"
                 >
                   {activeAudienceTab === "schools"

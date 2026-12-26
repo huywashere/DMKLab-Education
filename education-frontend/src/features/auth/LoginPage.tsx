@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { User } from "@/types";
 import { api } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { MicrosoftSignInButton } from "@/components/MicrosoftSignInButton";
 import {
   Eye,
   EyeOff,
@@ -45,13 +46,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   // Vai trò chỉ dùng khi tạo tài khoản mới lần đầu; backend không bao giờ cấp quyền quản trị qua SSO.
   const [customSsoRole, setCustomSsoRole] = useState<"STUDENT" | "TEACHER" | "PARENT">("STUDENT");
 
-  // Google trả về ID token đã ký; email, họ tên, ảnh đại diện do backend đọc từ token đã xác minh.
-  const handleGoogleCredential = async (idToken: string) => {
+  // Google / Microsoft trả về ID token đã ký; email, họ tên do backend đọc từ token đã xác minh.
+  const [ssoProvider, setSsoProvider] = useState<"GOOGLE" | "MICROSOFT">("GOOGLE");
+  const handleSsoCredential = async (provider: "GOOGLE" | "MICROSOFT", idToken: string) => {
+    setSsoProvider(provider);
     setSsoLoading(true);
     setSsoError(null);
     try {
       const { user } = await api.loginWithOAuth({
-        provider: "GOOGLE",
+        provider,
         token: idToken,
         role: customSsoRole,
       });
@@ -575,20 +578,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <div className="pt-1">
                 <GoogleSignInButton
                   disabled={ssoLoading}
-                  onCredential={handleGoogleCredential}
+                  onCredential={(token) => handleSsoCredential("GOOGLE", token)}
                   onError={(message) => setSsoError(message)}
                 />
+                <div className="mt-2.5">
+                  <MicrosoftSignInButton
+                    disabled={ssoLoading}
+                    onCredential={(token) => handleSsoCredential("MICROSOFT", token)}
+                    onError={(message) => setSsoError(message)}
+                  />
+                </div>
                 {ssoLoading && (
                   <p className="flex items-center justify-center gap-2 text-[11px] text-slate-500 mt-2">
                     <span className="inline-block w-3.5 h-3.5 border-2 border-[#1865F2] border-t-transparent rounded-full animate-spin" />
-                    Đang xác minh với Google…
+                    {ssoProvider === "GOOGLE" ? "Đang xác minh với Google…" : "Đang xác minh với Microsoft…"}
                   </p>
                 )}
               </div>
-
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Đăng nhập bằng Microsoft 365 Education sẽ được hỗ trợ sau.
-              </p>
 
               <button
                 type="button"

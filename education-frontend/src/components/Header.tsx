@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { User, Grade } from "@/types";
+import { User, Grade, Lesson } from "@/types";
 import {
   Search,
   ChevronDown,
@@ -49,7 +49,7 @@ import {
   RiBookOpenFill,
 } from "react-icons/ri";
 import { TbMathFunction } from "react-icons/tb";
-import { MOCK_LESSONS } from "@/lib/mock-data";
+import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
@@ -90,7 +90,9 @@ interface HeaderProps {
   onOpenRegister: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
-  onSelectLesson?: (lesson: any) => void;
+  onSelectLesson?: (lesson: Lesson) => void;
+  /** Bài mới xuất bản (gợi ý trong ô tìm kiếm và lối tắt). */
+  featuredLessons?: Lesson[];
   onOpenAbout?: () => void;
   onOpenArticles?: () => void;
   onOpenContact?: () => void;
@@ -108,6 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onLogout,
   onSelectLesson,
+  featuredLessons = [],
   onOpenAbout,
   onOpenArticles,
   onOpenContact,
@@ -166,53 +169,10 @@ export const Header: React.FC<HeaderProps> = ({
     }
   }, [commandPaletteOpen]);
 
-  const [notifications, setNotifications] = useState([
-    {
-      id: "n1",
-      title: "Duy trì chuỗi học tập!",
-      desc: "Bạn đã duy trì chuỗi 7 ngày học liên tục. Hãy học một bài hôm nay để nhận thêm điểm năng lượng!",
-      time: "10 phút trước",
-      unread: true,
-      type: "streak",
-      category: "system",
-    },
-    {
-      id: "n2",
-      title: "Bài giảng mới môn Toán 5",
-      desc: "Thầy Nam vừa thêm bài giảng mới: 'Khái niệm phân số & So sánh phân số'.",
-      time: "2 giờ trước",
-      unread: true,
-      type: "lesson",
-      category: "lesson",
-    },
-    {
-      id: "n3",
-      title: "Huy hiệu Tinh Thông!",
-      desc: "Chúc mừng bạn đạt danh hiệu 'Học Viên Năng Nổ' (2,500 điểm năng lượng).",
-      time: "Hôm qua",
-      unread: false,
-      type: "badge",
-      category: "system",
-    },
-    {
-      id: "n4",
-      title: "Nhiệm vụ tuần: Khoa học tự nhiên",
-      desc: "Bài tập thực hành 'Năng lượng Mặt trời và Trái đất' đã sẵn sàng.",
-      time: "2 ngày trước",
-      unread: false,
-      type: "lesson",
-      category: "lesson",
-    },
-    {
-      id: "n5",
-      title: "Bảo mật tài khoản DMKLab",
-      desc: "Xác thực JWT Bearer & RBAC hoạt động ổn định. Phiên làm việc của bạn an toàn.",
-      time: "3 ngày trước",
-      unread: false,
-      type: "security",
-      category: "system",
-    },
-  ]);
+  // Chưa có API thông báo trong ứng dụng: không hiện tin bịa sẵn, chỉ hiện "Chưa có thông báo".
+  const [notifications, setNotifications] = useState<
+    { id: string; title: string; desc: string; time: string; unread: boolean; type: string; category: string }[]
+  >([]);
 
   const filteredNotifications = notifications.filter((n) => {
     if (notifCategory === "unread") return n.unread;
@@ -223,14 +183,42 @@ export const Header: React.FC<HeaderProps> = ({
 
   const unreadNotifCount = notifications.filter((n) => n.unread).length;
 
-  const searchResults =
-    searchTerm.trim() === ""
-      ? MOCK_LESSONS.slice(0, 4) // Show recommendations by default
-      : MOCK_LESSONS.filter(
-          (l) =>
-            l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (l.description && l.description.toLowerCase().includes(searchTerm.toLowerCase()))
-        );
+  // Tìm bài thật trên backend (chờ 250ms sau khi ngừng gõ); khi ô trống thì gợi ý bài mới xuất bản.
+  // Kết quả gắn với từ khóa đã tìm: khác từ khóa đang gõ nghĩa là đang chờ kết quả mới.
+  const [remoteSearch, setRemoteSearch] = useState<{ term: string; lessons: Lesson[]; error: string | null }>({
+    term: "",
+    lessons: [],
+    error: null,
+  });
+  const trimmedTerm = searchTerm.trim();
+  useEffect(() => {
+    if (trimmedTerm.length < 2) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api
+        .searchLessons(trimmedTerm)
+        .then((lessons) => {
+          if (!cancelled) setRemoteSearch({ term: trimmedTerm, lessons, error: null });
+        })
+        .catch(() => {
+          if (!cancelled)
+            setRemoteSearch({ term: trimmedTerm, lessons: [], error: "Không tìm được bài học. Vui lòng thử lại." });
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [trimmedTerm]);
+
+  const isSearching = trimmedTerm.length >= 2 && remoteSearch.term !== trimmedTerm;
+  const searchError = isSearching ? null : remoteSearch.error;
+  const searchResults: Lesson[] =
+    trimmedTerm.length < 2 ? featuredLessons.slice(0, 4) : isSearching ? [] : remoteSearch.lessons;
+  const openFeatured = (index: number) => {
+    if (!onSelectLesson || featuredLessons.length === 0) return;
+    onSelectLesson(featuredLessons[index % featuredLessons.length]);
+  };
 
   return (
     <>
@@ -321,7 +309,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[0]);
+                          openFeatured(0);
                           onChangeView("student");
                           setActiveDropdown(null);
                         }}
@@ -345,7 +333,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[2] || MOCK_LESSONS[0]);
+                          openFeatured(2);
                           onChangeView("student");
                           setActiveDropdown(null);
                         }}
@@ -369,7 +357,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (onSelectLesson) onSelectLesson(MOCK_LESSONS[1] || MOCK_LESSONS[0]);
+                          openFeatured(1);
                           onChangeView("student");
                           setActiveDropdown(null);
                         }}
@@ -905,7 +893,11 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Quick Filter Categories */}
             <div className="p-3 max-h-80 overflow-y-auto space-y-2">
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">
-                {searchTerm ? `Kết quả tìm kiếm (${searchResults.length})` : "Gợi ý phổ biến"}
+                {searchTerm.trim().length >= 2
+                  ? isSearching
+                    ? "Đang tìm…"
+                    : searchError ?? `Kết quả tìm kiếm (${searchResults.length})`
+                  : "Bài học mới"}
               </div>
 
               <div className="space-y-1">
@@ -927,7 +919,9 @@ export const Header: React.FC<HeaderProps> = ({
                         <p className="font-bold text-xs text-slate-900 dark:text-white group-hover:text-[#1865F2] dark:group-hover:text-blue-400 truncate">
                           {lesson.title}
                         </p>
-                        <p className="text-[10px] text-slate-400 truncate">{lesson.description || "Bài học chuẩn K-12"}</p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {[lesson.subjectName, lesson.gradeName].filter(Boolean).join(" · ") || lesson.description || "Bài học"}
+                        </p>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />

@@ -160,7 +160,10 @@ services:
         max-file: "5"
 
   # 6. Golang High-Performance Video Transcoder Worker
+  # Chỉ cần khi lưu video trên R2/MinIO (STORAGE_PROVIDER=r2|minio|s3). Với Cloudinary (mặc định) HLS do Cloudinary tạo.
+  # Bật bằng: docker compose --profile transcoder up -d
   video_worker:
+    profiles: ["transcoder"]
     build:
       context: ./video-transcoder-worker
       dockerfile: Dockerfile

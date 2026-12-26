@@ -1,89 +1,69 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Student Learning Flow E2E - Hành Trình Học Tập K-12 Hoàn Chỉnh", () => {
+/**
+ * Hành trình của khách (chưa đăng nhập) — chạy được trong CI mà không cần backend.
+ * Kiểm tra những bảo đảm bảo mật phía giao diện: không có tài khoản demo, không lưu token trong
+ * localStorage, /dashboard đòi đăng nhập, SSO chỉ hiện khi đã cấu hình.
+ */
+test.describe("Hành trình khách & đăng nhập", () => {
   test.beforeEach(async ({ page }) => {
-    // Navigate to homepage
-    await page.goto("/");
+    // Không có backend trong CI: danh mục trả rỗng thay vì lỗi kết nối.
+    await page.route("**/api/v1/catalog/**", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: '{"success":true,"data":[]}' })
+    );
+    await page.route("**/api/v1/auth/refresh", (route) =>
+      route.fulfill({ status: 401, contentType: "application/json", body: '{"success":false}' })
+    );
   });
 
-  test("1. Học sinh truy cập trang chủ, thấy banner sứ mệnh K-12 và danh mục môn học", async ({ page }) => {
+  test("1. Trang chủ tải được, mặc định là khách", async ({ page }) => {
+    await page.goto("/");
     await expect(page).toHaveTitle(/DMKLab/i);
-    // Kiểm tra các thành phần cốt lõi của Landing Page
-    const headerTitle = page.locator("header");
-    await expect(headerTitle).toBeVisible();
-
-    // Kiểm tra nút Đăng Nhập hoặc Avatar / Thông tin học sinh đã đăng nhập
-    const authIndicator = page.locator('button[title*="Nguyễn Minh An"], img[alt*="Nguyễn Minh An"], button:has-text("Đăng nhập")').first();
-    await expect(authIndicator).toBeVisible();
+    await expect(page.locator("header")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^đăng nhập$/i }).first()).toBeVisible();
   });
 
-  test("2. Luồng Đăng Nhập Học Sinh -> Chuyển vào Dashboard", async ({ page }) => {
-    // Bấm nút Đăng nhập
-    const loginButton = page.getByRole("button", { name: /đăng nhập/i });
-    if (await loginButton.isVisible()) {
-      await loginButton.click();
-    } else {
-      await page.goto("/dashboard");
-    }
-
-    // Điền tài khoản mẫu học sinh An (student_an / password123)
-    const usernameInput = page.locator('input[placeholder*="username"], input[type="text"]');
-    const passwordInput = page.locator('input[placeholder*="mật khẩu"], input[type="password"]');
-
-    if (await usernameInput.isVisible()) {
-      await usernameInput.fill("student_an");
-      await passwordInput.fill("password123");
-      await page.getByRole("button", { name: /đăng nhập/i }).click();
-    }
-
-    // Xác nhận đã vào Dashboard
-    await expect(page).toHaveURL(/.*dashboard.*/);
-  });
-
-  test("3. Chọn bài học Toán Lớp 5 -> Vào LessonRoom với Video & Badge học trực tuyến", async ({ page }) => {
-    await page.goto("/dashboard");
-
-    // Kiểm tra tiêu đề hoặc khối lớp 5
-    const dashboardContainer = page.locator("body");
-    await expect(dashboardContainer).toBeVisible();
-
-    // Thử truy cập Tủ sách K-12 (/books)
-    await page.goto("/books");
-    await expect(page).toHaveURL(/.*books.*/);
-    const bookTitle = page.getByText(/Tủ Sách|Sách Giáo Khoa/i).first();
-    await expect(bookTitle).toBeVisible();
-  });
-
-  test("4. Làm bài Quiz trắc nghiệm -> Đạt chuẩn Tinh Thông -> Cộng điểm năng lượng", async ({ page }) => {
-    await page.goto("/dashboard");
-
-    // Đảm bảo trang tải ổn định
-    await expect(page.locator("body")).toBeVisible();
-  });
-
-  test("5. Kiểm thử tính năng Quên mật khẩu & Gửi mã OTP xác thực", async ({ page }) => {
-    await page.goto("/dashboard");
-    // Kiểm tra nếu đang ở trang login thì bấm link Quên mật khẩu
-    const forgotLink = page.getByText(/quên mật khẩu/i);
-    if (await forgotLink.isVisible()) {
-      await forgotLink.click();
-      const modalHeader = page.getByText(/Khôi Phục Mật Khẩu An Toàn K-12/i);
-      await expect(modalHeader).toBeVisible();
-    }
-  });
-
-  test("6. Đăng nhập 1-Click bằng Google Workspace for Education / Microsoft 365", async ({ page }) => {
+  test("2. Trang đăng nhập không còn tài khoản demo, đổi vai trò hay 2FA giả", async ({ page }) => {
     await page.goto("/");
-    const loginButton = page.getByRole("button", { name: /đăng nhập/i });
-    if (await loginButton.isVisible()) {
-      await loginButton.click();
-      const googleSsoBtn = page.getByText(/Google Workspace for Education/i);
-      if (await googleSsoBtn.isVisible()) {
-        await googleSsoBtn.click();
-        const modalTitle = page.getByText(/Chọn tài khoản trường K-12/i);
-        await expect(modalTitle).toBeVisible();
-      }
-    }
+    await page.getByRole("button", { name: /^đăng nhập$/i }).first().click();
+    await expect(page.getByPlaceholder(/username hoặc email/i)).toBeVisible();
+    await expect(page.getByPlaceholder(/mật khẩu/i)).toBeVisible();
+
+    const body = page.locator("body");
+    await expect(body).not.toContainText(/password123/i);
+    await expect(body).not.toContainText(/Chuyển vai trò test/i);
+    await expect(body).not.toContainText(/Clever|Facebook|Apple/);
+  });
+
+  test("3. /dashboard yêu cầu đăng nhập khi là khách", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByText(/đăng nhập/i).first()).toBeVisible();
+    await expect(page.getByText(/Chào mừng trở lại/i)).toHaveCount(0);
+  });
+
+  test("4. Quên mật khẩu mở hộp thoại nhập email (mã OTP chỉ gửi qua email)", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^đăng nhập$/i }).first().click();
+    await page.getByText(/quên mật khẩu/i).first().click();
+    await expect(page.getByPlaceholder(/email/i).last()).toBeVisible();
+  });
+
+  test("5. Token không bao giờ nằm trong localStorage", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.setItem("khan_k12_jwt_token", "stale-token-from-old-version"));
+    await page.reload();
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => /token|jwt|refresh/i.test(k)));
+    expect(keys).toEqual([]);
+  });
+
+  test("6. Trang callback Microsoft tải được khi mở trực tiếp", async ({ page }) => {
+    await page.goto("/auth/microsoft/callback");
+    await expect(page.getByText(/đóng cửa sổ này|hoàn tất đăng nhập/i)).toBeVisible();
+  });
+
+  test("7. Tủ sách K-12 vẫn mở được", async ({ page }) => {
+    await page.goto("/books");
+    await expect(page).toHaveURL(/books/);
+    await expect(page.getByText(/Tủ Sách|Sách Giáo Khoa/i).first()).toBeVisible();
   });
 });
-
