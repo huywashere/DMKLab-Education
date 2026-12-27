@@ -42,6 +42,7 @@ public class KnowledgeRetriever {
     private static final double LESSON_BOOST = 0.10;
     private static final double SUBJECT_BOOST = 0.05;
     private static final double MIN_KEYWORD_SCORE = 0.2;
+    private static final double HYBRID_MIN_KEYWORD_SCORE = 0.5;
 
     private final KnowledgeChunkRepository chunkRepository;
     private final KnowledgeDocumentRepository documentRepository;
@@ -56,44 +57,44 @@ public class KnowledgeRetriever {
         AiProperties.NamedProvider embedder = properties.embedder();
         String tag = embedder == null ? null : embedder.provider().embeddingTag();
 
-        List<Scored> scored = null;
-        String method = "SEMANTIC";
+        List<Scored> semantic = List.of();
+        List<Scored> keyword = List.of();
         if (tag != null && pgVector.enabled()) {
             // Kho lớn: để Postgres tìm trên toàn bộ vector qua chỉ mục, chỉ lấy về vài đoạn gần nhất.
             float[] q = embedQuery(embedder.provider(), query, userId);
-            if (q != null) scored = pgVectorScore(q, tag, scope, cfg);
-        }
-        if (scored == null || scored.isEmpty()) {
-            List<KnowledgeChunk> candidates = chunkRepository.findAll(scopeSpec(scope),
-                    PageRequest.of(0, Math.max(1, cfg.getMaxCandidates()), Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
-            if (candidates.isEmpty()) return List.of();
-            scored = null;
-            boolean anyEmbedded = tag != null && !pgVector.enabled()
-                    && candidates.stream().anyMatch(c -> c.getEmbedding() != null && tag.equals(c.getEmbeddingModel()));
-            float[] q = anyEmbedded ? embedQuery(embedder.provider(), query, userId) : null;
             if (q != null) {
-                scored = new ArrayList<>();
-                for (KnowledgeChunk c : candidates) {
-                    if (c.getEmbedding() == null || !tag.equals(c.getEmbeddingModel())) continue;
-                    double s = VectorCodec.cosine(q, VectorCodec.decode(c.getEmbedding()));
-                    if (s >= cfg.getMinScore()) scored.add(new Scored(c, s + boost(c, scope)));
-                }
-            } else {
-                scored = keywordScore(query, candidates, scope);
-                method = "KEYWORD";
+                semantic = pgVectorScore(q, tag, scope, cfg);
+                // Đoạn chưa vector hoá (model tạo vector hết lượt, tài liệu mới nạp) không có trong chỉ mục: tìm theo từ khóa.
+                keyword = keywordScore(query, candidates(scopeSpec(scope).and(notEmbedded(tag)), cfg), scope);
             }
         }
-        List<Scored> top = scored.stream()
-                .sorted(Comparator.comparingDouble(Scored::score).reversed())
-                .limit(Math.max(1, cfg.getTopK()))
-                .toList();
+        if (semantic.isEmpty()) {
+            List<KnowledgeChunk> candidates = candidates(scopeSpec(scope), cfg);
+            if (candidates.isEmpty()) return List.of();
+            boolean anyEmbedded = tag != null && !pgVector.enabled()
+                    && candidates.stream().anyMatch(c -> embeddedWith(c, tag));
+            float[] q = anyEmbedded ? embedQuery(embedder.provider(), query, userId) : null;
+            if (q != null) {
+                List<Scored> s = new ArrayList<>();
+                for (KnowledgeChunk c : candidates) {
+                    if (!embeddedWith(c, tag)) continue;
+                    double cos = VectorCodec.cosine(q, VectorCodec.decode(c.getEmbedding()));
+                    if (cos >= cfg.getMinScore()) s.add(new Scored(c, cos + boost(c, scope)));
+                }
+                semantic = s;
+                keyword = keywordScore(query, candidates.stream().filter(c -> !embeddedWith(c, tag)).toList(), scope);
+            } else {
+                keyword = keywordScore(query, candidates, scope);
+            }
+        }
+        Set<UUID> byKeyword = new HashSet<>();
+        List<Scored> top = merge(semantic, keyword, Math.max(1, cfg.getTopK()), byKeyword);
         if (top.isEmpty()) return List.of();
 
         Map<UUID, KnowledgeDocument> docs = documentRepository.findAllById(
                         top.stream().map(s -> s.chunk().getDocumentId()).collect(Collectors.toSet()))
                 .stream().collect(Collectors.toMap(KnowledgeDocument::getId, Function.identity()));
 
-        final String usedMethod = method;
         return top.stream().map(s -> {
             KnowledgeChunk c = s.chunk();
             KnowledgeDocument d = docs.get(c.getDocumentId());
@@ -101,8 +102,46 @@ public class KnowledgeRetriever {
                     d != null ? d.getTitle() : "Tài liệu",
                     d != null ? d.getSourceType() : KnowledgeDocument.SOURCE_UPLOAD,
                     d != null ? d.getOriginalFilename() : null,
-                    c.getLessonId(), c.getChunkIndex(), c.getContent(), s.score(), usedMethod);
+                    c.getLessonId(), c.getChunkIndex(), c.getContent(), s.score(),
+                    byKeyword.contains(c.getId()) ? "KEYWORD" : "SEMANTIC");
         }).toList();
+    }
+
+    /**
+     * Gộp kết quả theo nghĩa và theo từ khóa (hai tập đoạn khác nhau, thang điểm khác nhau) bằng cách xen kẽ thứ hạng.
+     * Khi đã có kết quả theo nghĩa, đoạn theo từ khóa phải khớp từ nửa số từ của câu hỏi trở lên mới được chen vào.
+     */
+    static List<Scored> merge(List<Scored> semantic, List<Scored> keyword, int topK, Set<UUID> byKeyword) {
+        Comparator<Scored> best = Comparator.comparingDouble(Scored::score).reversed();
+        List<Scored> sem = semantic.stream().sorted(best).toList();
+        List<Scored> kw = keyword.stream()
+                .filter(k -> sem.isEmpty() || k.score() >= HYBRID_MIN_KEYWORD_SCORE)
+                .sorted(best).toList();
+        List<Scored> out = new ArrayList<>();
+        for (int i = 0; out.size() < topK && (i < sem.size() || i < kw.size()); i++) {
+            if (i < sem.size()) out.add(sem.get(i));
+            if (i < kw.size() && out.size() < topK) {
+                out.add(kw.get(i));
+                byKeyword.add(kw.get(i).chunk().getId());
+            }
+        }
+        return out;
+    }
+
+    private List<KnowledgeChunk> candidates(Specification<KnowledgeChunk> spec, AiProperties.Retrieval cfg) {
+        // shortcut: tìm theo từ khóa trong bộ nhớ trên tối đa maxCandidates đoạn mới nhất; kho lớn hơn thì chuyển sang pg_trgm/full-text.
+        return chunkRepository.findAll(spec,
+                PageRequest.of(0, Math.max(1, cfg.getMaxCandidates()), Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+    }
+
+    private static boolean embeddedWith(KnowledgeChunk c, String tag) {
+        return c.getEmbedding() != null && tag.equals(c.getEmbeddingModel());
+    }
+
+    /** Đoạn chưa có vector của model hiện tại (cùng điều kiện mà {@link PgVectorStore#nearest} bỏ qua). */
+    static Specification<KnowledgeChunk> notEmbedded(String tag) {
+        return (root, query, cb) -> cb.or(cb.isNull(root.get("embedding")), cb.isNull(root.get("embeddingModel")),
+                cb.notEqual(root.get("embeddingModel"), tag));
     }
 
     /** Vector của câu hỏi; null nếu hết ngân sách hoặc model lỗi (khi đó tìm theo từ khóa). */

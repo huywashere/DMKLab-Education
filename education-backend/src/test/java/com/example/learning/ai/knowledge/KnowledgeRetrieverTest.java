@@ -135,13 +135,36 @@ class KnowledgeRetrieverTest {
         when(pgVector.nearest(any(), eq(OPENAI_TAG), any(), anyInt())).thenReturn(List.of(
                 new PgVectorStore.Hit(near.getId(), 0.9), new PgVectorStore.Hit(far.getId(), 0.1)));
         when(chunkRepository.findAllById(any())).thenReturn(List.of(near));
+        candidates(); // không còn đoạn nào chưa vector hoá
 
         List<KnowledgeRetriever.RetrievedChunk> res = retriever.retrieve("câu hỏi", KnowledgeRetriever.Scope.everything(), null);
 
         assertEquals(1, res.size()); // "far" dưới minScore
         assertEquals(near.getId(), res.get(0).chunkId());
         assertEquals("SEMANTIC", res.get(0).method());
-        verify(chunkRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+        // Chỉ hỏi DB một lần, cho các đoạn chưa có vector; vector thì Postgres so qua chỉ mục.
+        verify(chunkRepository, times(1)).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void chunksNotYetEmbeddedAreFoundByKeywordAlongsideSemanticHits() {
+        withOpenAiKey();
+        when(pgVector.enabled()).thenReturn(true);
+        KnowledgeChunk near = chunk("Đoạn gần nghĩa", new float[]{1f, 0f});
+        KnowledgeChunk pending = chunk("Hoá trị của nitrogen trong ammonia là III.", null);
+        KnowledgeChunk weak = chunk("Ammonia có mùi khai.", null);
+        when(openAiClient.embed(any(), any())).thenReturn(
+                new OpenAiClient.EmbeddingResult(List.of(new float[]{1f, 0f}), 3, OPENAI_TAG));
+        when(pgVector.nearest(any(), eq(OPENAI_TAG), any(), anyInt())).thenReturn(List.of(new PgVectorStore.Hit(near.getId(), 0.9)));
+        when(chunkRepository.findAllById(any())).thenReturn(List.of(near));
+        candidates(pending, weak);
+
+        List<KnowledgeRetriever.RetrievedChunk> res = retriever.retrieve("hoá trị nitrogen ammonia",
+                KnowledgeRetriever.Scope.everything(), null);
+
+        // "weak" chỉ khớp 1/3 từ: khi đã có kết quả theo nghĩa thì không đủ để chen vào.
+        assertEquals(List.of(near.getId(), pending.getId()), res.stream().map(KnowledgeRetriever.RetrievedChunk::chunkId).toList());
+        assertEquals(List.of("SEMANTIC", "KEYWORD"), res.stream().map(KnowledgeRetriever.RetrievedChunk::method).toList());
     }
 
     private void withOpenAiKey() {
