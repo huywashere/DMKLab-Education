@@ -5,17 +5,14 @@ import (
 	"log"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/huywashere/dmklab-live-gateway/internal/aggregator"
 )
 
 type OutboundMessage struct {
-	Type           string      `json:"type"` // "HEARTBEAT_ACK", "ROOM_PRESENCE", "CHAT_BROADCAST", "LEADERBOARD_UPDATE"
+	Type           string      `json:"type"` // "AUTH_OK", "HEARTBEAT_ACK", "ROOM_PRESENCE", "LEADERBOARD_UPDATE"
 	LessonID       string      `json:"lessonId,omitempty"`
 	ActiveStudents int         `json:"activeStudents,omitempty"`
-	SenderName     string      `json:"senderName,omitempty"`
-	Text           string      `json:"text,omitempty"`
 	Timestamp      string      `json:"timestamp,omitempty"`
 	Data           interface{} `json:"data,omitempty"`
 }
@@ -120,20 +117,7 @@ func (h *RoomHub) HandleClientMessage(client *Client, msg InboundMessage) {
 			h.LeaveRoom(client, msg.LessonID)
 		}
 
-	case "CHAT":
-		if msg.LessonID != "" && msg.Text != "" {
-			sender := client.UserName
-			if sender == "" {
-				sender = "Học sinh DMKLab"
-			}
-			h.BroadcastToRoom(msg.LessonID, OutboundMessage{
-				Type:       "CHAT_BROADCAST",
-				LessonID:   msg.LessonID,
-				SenderName: sender,
-				Text:       msg.Text,
-				Timestamp:  time.Now().Format("15:04"),
-			})
-		}
+	// Không có chat giữa học sinh: phòng chat mở cho trẻ em cần kiểm duyệt và che thông tin cá nhân trước.
 	}
 }
 

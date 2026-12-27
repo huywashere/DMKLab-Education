@@ -16,21 +16,18 @@ const (
 )
 
 type InboundMessage struct {
-	Type            string `json:"type"` // "HEARTBEAT", "CHAT", "JOIN_ROOM", "LEAVE_ROOM"
+	Type            string `json:"type"` // "HEARTBEAT", "JOIN_ROOM", "LEAVE_ROOM"
 	LessonID        string `json:"lessonId,omitempty"`
 	PositionSeconds int    `json:"positionSeconds,omitempty"`
 	DurationSeconds int    `json:"durationSeconds,omitempty"`
 	IsCompleted     bool   `json:"isCompleted,omitempty"`
-	Text            string `json:"text,omitempty"`
-	SenderName      string `json:"senderName,omitempty"`
 }
 
 type Client struct {
 	Hub        *RoomHub
 	Conn       *websocket.Conn
 	Send       chan []byte
-	UserID     string
-	UserName   string
+	UserID     string // từ backend (token đã xác thực), không phải do client tự khai
 	LessonRoom string
 }
 
