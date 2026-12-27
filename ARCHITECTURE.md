@@ -333,7 +333,7 @@ cd c:\DMKlab-Project\education-backend
 mvn clean compile
 mvn spring-boot:run
 # Server lắng nghe tại cổng http://localhost:8080
-# OpenAPI Swagger UI: http://localhost:8080/swagger-ui.html
+# OpenAPI Swagger UI (đặt SPRINGDOC_ENABLED=true): http://localhost:8080/swagger-ui.html
 ```
 
 #### 2. Frontend (Next.js 16.4.0)

@@ -261,7 +261,7 @@ docker compose ps
 cd education-backend
 mvn clean spring-boot:run
 ```
-Backend se khoi chay tai dia chi: `http://localhost:8080` (Tai lieu Swagger UI tai: `http://localhost:8080/swagger-ui.html`).
+Backend se khoi chay tai dia chi: `http://localhost:8080` (Tai lieu Swagger UI tai: `http://localhost:8080/swagger-ui.html`, chi bat khi dat `SPRINGDOC_ENABLED=true`).
 
 #### Frontend (Next.js 16.4.5):
 ```bash

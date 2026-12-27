@@ -129,7 +129,6 @@ echo -e "${GREEN}===============================================================
 if [ "$DOMAIN" != "localhost" ]; then
     echo -e "🌐 Website chính thức    : ${CYAN}https://${DOMAIN}${NC}"
     echo -e "🔌 API Backend Gateway  : ${CYAN}https://${DOMAIN}/api/v1${NC}"
-    echo -e "📚 Swagger UI API Docs  : ${CYAN}https://${DOMAIN}/api/swagger-ui.html${NC}"
 else
     echo -e "🌐 Website (Local)      : ${CYAN}http://localhost${NC} hoặc ${CYAN}https://localhost${NC}"
     echo -e "🔌 API Backend (Local)  : ${CYAN}http://localhost:8080/api/v1${NC}"

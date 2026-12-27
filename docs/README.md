@@ -126,7 +126,7 @@ Truy cập hệ thống:
 - **Cổng thông tin người dùng & Học tập**: `http://localhost:3000`
 - **Tủ sách K-12 & E-Reader Studio**: `http://localhost:3000/books`
 - **Bảng điều khiển Quản trị (Admin CMS)**: `http://localhost:3000/admin`
-- **Swagger UI API Backend**: `http://localhost:8080/swagger-ui.html`
+- **Swagger UI API Backend**: `http://localhost:8080/swagger-ui.html` (đặt `SPRINGDOC_ENABLED=true`)
 - **Grafana Metrics Dashboard**: `http://localhost:3001` (admin / admin)
 - **Prometheus Monitoring**: `http://localhost:9090`
 

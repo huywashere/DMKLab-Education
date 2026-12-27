@@ -64,7 +64,7 @@ Các tài khoản seed dùng mật khẩu mẫu đã bị vô hiệu hóa ở mi
 ---
 
 ## 4. Tài Liệu API Tương Tác Trực Tiếp (Swagger OpenAPI 3)
-- **Swagger UI**: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+- **Swagger UI** (đặt `SPRINGDOC_ENABLED=true`): [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
 - **OpenAPI v3 JSON**: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
 - **Frontend App**: [http://localhost:3000](http://localhost:3000)
 

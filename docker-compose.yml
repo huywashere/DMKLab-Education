@@ -72,6 +72,7 @@ services:
     container_name: education_backend
     restart: unless-stopped
     environment:
+      SPRINGDOC_ENABLED: "true" # chỉ bản dev; docker-compose.prod.yml để tắt
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: learning_db

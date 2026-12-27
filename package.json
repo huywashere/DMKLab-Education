@@ -10,5 +10,12 @@
     "lint": "pnpm --filter education-frontend lint",
     "format": "pnpm --filter education-frontend format",
     "format:check": "pnpm --filter education-frontend format:check"
-  }
-}
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "^7.1.1",
+      "minimatch@>=7.4.0 <11.0.8": "^11.0.8",
+      "semver@6": "^6.3.2",
+      "semver@7": "^7.8.6"
+    }
+  }}

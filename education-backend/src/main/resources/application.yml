@@ -86,10 +86,13 @@ spring:
       key-prefix: "cache:"
       use-key-prefix: true
 
+# Tắt mặc định: tài liệu API liệt kê mọi endpoint cho kẻ dò lỗi. Chạy máy: đặt SPRINGDOC_ENABLED=true.
 springdoc:
   api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /swagger-ui.html
     tags-sorter: alpha
     operations-sorter: alpha

@@ -174,7 +174,6 @@ Sau khi script chạy xong, bạn sẽ thấy thông báo:
 ====================================================================
 🌐 Website chính thức    : https://dmklab.edu.vn
 🔌 API Backend Gateway  : https://dmklab.edu.vn/api/v1
-📚 Swagger UI API Docs  : https://dmklab.edu.vn/api/swagger-ui.html
 🤖 Gia sư Socratic AI   : Kích hoạt (SSE Streaming 25ms/token)
 🎥 Video HLS            : Cloudinary tự chuyển mã
 ====================================================================
