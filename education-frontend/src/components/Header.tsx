@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { AiTutorMascot } from "@/features/student/home/AiTutorMascot";
 import { User, Grade, Lesson } from "@/types";
 import {
-  Search,
   ChevronDown,
   User as UserIcon,
   PlayCircle,
@@ -417,11 +416,11 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              className="hidden md:grid place-items-center w-8 h-8 rounded-md text-[#666666] dark:text-[#A1A1A1] hover:text-[#111111] dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition cursor-pointer"
+              className="hidden md:grid place-items-center w-9 h-9 rounded-full text-[#1D2540] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition cursor-pointer"
               aria-label="Tìm bài học (⌘K)"
               title="Tìm bài học (⌘K)"
             >
-              <Search className="w-4 h-4" />
+              <PiMagnifyingGlassBold className="w-[19px] h-[19px]" />
             </button>
             <button
               type="button"
