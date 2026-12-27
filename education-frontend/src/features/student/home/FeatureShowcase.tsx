@@ -2,7 +2,9 @@
 
 import React from "react";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2, Play, Sparkles, XCircle } from "@/components/icons";
+import { CheckCircle2, Play, Sparkles, XCircle } from "@/components/icons";
+import { PiArrowUpRightBold } from "react-icons/pi";
+import { CORAL_BTN, CREAM, EYEBROW, HEADING, PASTEL } from "./pastel";
 
 interface FeatureShowcaseProps {
   isVi: boolean;
@@ -12,14 +14,14 @@ interface FeatureShowcaseProps {
 
 // Hai ảnh học tập dùng file gốc (unoptimized): ảnh đã là webp nhỏ, nén lại làm giảm nét, nhất là khi cắt khung vuông.
 /** Khung minh hoạ: vẽ bằng mã để khớp đúng giao diện phòng học thật của DMKLab. */
-const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="relative rounded-[28px] p-5 sm:p-8 bg-[#F3F3F3] dark:bg-slate-900">
+const Frame: React.FC<{ children: React.ReactNode; tone?: string }> = ({ children, tone = PASTEL[1].card }) => (
+  <div className={`relative rounded-[28px] p-5 sm:p-8 ${tone}`}>
     <div className="rounded-2xl bg-white dark:bg-[#0B172E] shadow-[0_1px_2px_rgba(0,0,0,0.06)] overflow-hidden">{children}</div>
   </div>
 );
 
 const VideoMock: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-  <Frame>
+  <Frame tone={PASTEL[1].card}>
     <div className="aspect-video bg-slate-900 relative flex items-center justify-center overflow-hidden">
       <Image
         src="/img-web/background-hoc-tap-001.webp"
@@ -53,7 +55,7 @@ const VideoMock: React.FC<{ isVi: boolean }> = ({ isVi }) => (
 );
 
 const ChatMock: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-  <Frame>
+  <Frame tone={PASTEL[3].card}>
     <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
       <span className="w-7 h-7 rounded-full bg-[#111111] dark:bg-white flex items-center justify-center">
         <Sparkles className="w-4 h-4 text-white dark:text-[#111111]" />
@@ -84,7 +86,7 @@ const QuizMock: React.FC<{ isVi: boolean }> = ({ isVi }) => {
     { label: isVi ? "Tinh thông" : "Mastered", width: "100%", color: "bg-[#14BF96]" },
   ];
   return (
-    <Frame>
+    <Frame tone={PASTEL[0].card}>
       <div className="p-4 sm:p-5 space-y-3">
         <p className="text-sm font-bold text-slate-900 dark:text-white">{isVi ? "1/2 + 1/3 bằng bao nhiêu?" : "What is 1/2 + 1/3?"}</p>
         <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
@@ -112,7 +114,7 @@ const QuizMock: React.FC<{ isVi: boolean }> = ({ isVi }) => {
 };
 
 const ProgressMock: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-  <div className="relative mx-auto w-full max-w-md">
+  <div className={`relative mx-auto w-full max-w-md rounded-[32px] p-3 ${PASTEL[2].card}`}>
     <Image
       src="/img-web/background-hoc-tap-1-002.webp"
       alt={isVi ? "Học sinh học tập" : "Student learning"}
@@ -182,28 +184,68 @@ export const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isVi, onTryLes
   ];
 
   return (
-    <section className="bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white py-16 sm:py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20 sm:space-y-28">
-        {rows.map((row, i) => (
-          <div key={row.eyebrow} className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-            <div className={`space-y-4 ${i % 2 === 1 ? "lg:order-2" : ""}`}>
-              <p className="text-sm font-medium text-[#6B6B6B] dark:text-slate-400">{row.eyebrow}</p>
-              <h2 className="text-3xl sm:text-[40px] font-semibold leading-[1.15] tracking-[-0.035em] text-balance">
-                {row.title}
-              </h2>
-              <p className="text-base sm:text-[17px] text-[#6B6B6B] dark:text-slate-300 leading-relaxed">{row.desc}</p>
-              <button
-                type="button"
-                onClick={row.onClick}
-                className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#F1F1F1] hover:bg-[#E5E5E5] dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-semibold transition-colors cursor-pointer"
-              >
-                {row.cta}
-                <ArrowRight className="w-4 h-4" />
-              </button>
+    <section className={`${CREAM} text-[#1D2540] dark:text-white py-20 sm:py-28`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-2xl mx-auto">
+          <p className={EYEBROW}>{isVi ? "Mọi thứ trong một nơi" : "Everything in one place"}</p>
+          <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>{isVi ? "Học vui hơn, hiểu sâu hơn" : "More fun, deeper understanding"}</h2>
+        </div>
+
+        <div className="mt-16 sm:mt-20 space-y-20 sm:space-y-28">
+          {rows.map((row, i) => (
+            <div key={row.eyebrow} className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+              <div className={`space-y-4 ${i % 2 === 1 ? "lg:order-2" : ""}`}>
+                <div className="flex items-center gap-3">
+                  <span className={`w-10 h-10 rounded-xl grid place-items-center text-sm font-extrabold ${PASTEL[i].chip} ${PASTEL[i].ink}`}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <p className={EYEBROW}>{row.eyebrow}</p>
+                </div>
+                <h3 className={`text-3xl sm:text-[40px] leading-[1.1] ${HEADING}`}>{row.title}</h3>
+                <p className="text-base sm:text-[17px] text-[#4A5068] dark:text-slate-300 leading-relaxed">{row.desc}</p>
+                <button
+                  type="button"
+                  onClick={row.onClick}
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-full ring-1 ring-[#E9A28C] dark:ring-[#7A3A28] text-[#B8431F] dark:text-[#FF9C7F] hover:bg-[#CC4A25] hover:text-white hover:ring-[#CC4A25] text-sm font-bold transition-colors cursor-pointer"
+                >
+                  {row.cta}
+                  <PiArrowUpRightBold className="w-4 h-4" />
+                </button>
+              </div>
+              <div className={i % 2 === 1 ? "lg:order-1" : ""}>{row.visual}</div>
             </div>
-            <div className={i % 2 === 1 ? "lg:order-1" : ""}>{row.visual}</div>
+          ))}
+        </div>
+
+        {/* Lời mời cuối trang: thẻ tím oải hương với vài nét vẽ tay. */}
+        <div className={`relative mt-24 sm:mt-32 overflow-hidden rounded-[32px] px-6 py-14 sm:py-20 text-center ${PASTEL[1].card}`}>
+          <svg aria-hidden="true" viewBox="0 0 64 64" className="absolute left-6 top-6 w-12 sm:w-16 text-[#6D63D9] opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <path d="M6 30 58 8 40 56 30 36Z" />
+            <path d="M30 36 58 8" />
+            <path d="M8 50c6-2 10-6 12-12" strokeDasharray="3 4" />
+          </svg>
+          <svg aria-hidden="true" viewBox="0 0 64 64" className="absolute right-6 bottom-6 w-14 sm:w-20 text-[#CC4A25] opacity-60" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+            <path d="M32 4l7 18 19 1-15 12 5 19-16-11-16 11 5-19L6 23l19-1Z" />
+          </svg>
+          <p className={EYEBROW}>{isVi ? "Bắt đầu ngay hôm nay" : "Start today"}</p>
+          <h2 className={`mt-3 text-3xl sm:text-5xl leading-[1.08] ${HEADING}`}>{isVi ? "Sẵn sàng học bài đầu tiên chưa?" : "Ready for your first lesson?"}</h2>
+          <p className="mt-4 text-base sm:text-lg text-[#4A5068] dark:text-slate-300">
+            {isVi ? "Chọn một bài, xem video vài phút, rồi hỏi gia sư AI nếu còn bí." : "Pick a lesson, watch for a few minutes, then ask the AI tutor if you're stuck."}
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
+            <button type="button" onClick={onTryLesson} className={CORAL_BTN}>
+              {isVi ? "Vào học thử" : "Try a lesson"}
+              <PiArrowUpRightBold className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAiChat}
+              className="inline-flex items-center justify-center h-12 px-6 rounded-full bg-white dark:bg-white/10 text-[#1D2540] dark:text-white text-sm font-bold ring-1 ring-black/[0.06] hover:bg-[#F8F7FF] dark:hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              {isVi ? "Hỏi gia sư AI" : "Ask the AI tutor"}
+            </button>
           </div>
-        ))}
+        </div>
       </div>
     </section>
   );

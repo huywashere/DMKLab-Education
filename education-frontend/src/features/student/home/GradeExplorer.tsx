@@ -5,6 +5,7 @@ import { Grade, Lesson, Subject } from "@/types";
 import { api } from "@/lib/api";
 import { ChevronRight } from "@/components/icons";
 import { Loader } from "@/components/ui/Loader";
+import { EYEBROW, HEADING, PASTEL } from "./pastel";
 
 interface GradeExplorerProps {
   isVi: boolean;
@@ -120,9 +121,10 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
   return (
     <section id="chon-lop" className="scroll-mt-20 bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white py-16 sm:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="space-y-1.5">
-          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{isVi ? "Học theo lớp của em" : "Learn by grade"}</h2>
-          <p className="text-[15px] text-[#6B6B6B] dark:text-slate-400">
+        <div className="space-y-3">
+          <p className={EYEBROW}>{isVi ? "Lớp 1 đến lớp 12" : "Grades 1 to 12"}</p>
+          <h2 className={`text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>{isVi ? "Học theo lớp của em" : "Learn by grade"}</h2>
+          <p className="text-base sm:text-lg text-[#4A5068] dark:text-slate-400">
             {isVi
               ? "Chọn cấp học và lớp, rồi chọn môn để vào bài đầu tiên."
               : "Pick a level and grade, then a subject to open its first lesson."}
@@ -142,8 +144,8 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                 onClick={() => pickLevel(lv.key)}
                 className={`min-h-11 px-5 py-2.5 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#111111] dark:bg-white text-white dark:text-[#111111]"
-                    : "bg-[#F3F3F3] dark:bg-slate-800 text-[#111111] dark:text-slate-200 hover:bg-[#E8E8E8] dark:hover:bg-slate-700"
+                    ? "bg-[#1D2540] dark:bg-white text-white dark:text-[#1D2540]"
+                    : "bg-[#FBFAF3] ring-1 ring-black/[0.06] dark:bg-slate-800 dark:ring-0 text-[#1D2540] dark:text-slate-200 hover:bg-[#F1EFE4] dark:hover:bg-slate-700"
                 }`}
               >
                 {isVi ? lv.vi : lv.en}
@@ -170,7 +172,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                   title={empty ? (isVi ? "Lớp này chưa có môn học" : "No subjects yet") : undefined}
                   className={`min-w-[76px] min-h-10 px-4 py-2 rounded-full text-sm font-medium border transition-colors cursor-pointer ${
                     active
-                      ? "border-[#111111] dark:border-white text-[#111111] dark:text-white font-semibold"
+                      ? "border-[#1D2540] bg-[#E8E4FC] dark:bg-[#272347] dark:border-white text-[#1D2540] dark:text-white font-semibold"
                       : empty
                         ? "border-dashed border-[#D4D4D4] dark:border-slate-700 text-[#9A9A9A] dark:text-slate-500 hover:border-[#9A9A9A]"
                         : "border-[#E5E5E5] dark:border-slate-700 text-[#444444] dark:text-slate-300 hover:border-[#9A9A9A]"
@@ -194,34 +196,30 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
               {isVi ? `${activeGrade?.name ?? "Lớp này"} chưa có môn học nào. Em thử lớp khác nhé.` : "No subjects for this grade yet."}
             </p>
           ) : (
-            <div className="pt-4 grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-8">
-              {subjects.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => openSubject(s)}
-                  disabled={openingId !== null}
-                  className="group text-left cursor-pointer disabled:cursor-wait"
-                >
-                  <span className="h-32 sm:h-44 rounded-[20px] bg-[#F3F3F3] dark:bg-slate-900 grid place-items-center group-hover:bg-[#EBEBEB] dark:group-hover:bg-slate-800 transition-colors">
-                    {openingId === s.id ? (
-                      <Loader size={32} label={isVi ? "Đang mở bài học" : "Opening lesson"} />
-                    ) : (
-                      <span
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-[20px] grid place-items-center font-bold text-2xl sm:text-3xl"
-                        style={{ backgroundColor: `${s.color}1F`, color: s.color }}
-                      >
-                        {subjectMark(s.name)}
+            <div className="pt-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              {subjects.map((s, i) => {
+                const tone = PASTEL[i % PASTEL.length];
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => openSubject(s)}
+                    disabled={openingId !== null}
+                    className={`group text-left cursor-pointer disabled:cursor-wait rounded-[24px] p-4 sm:p-5 min-h-40 sm:min-h-52 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 ${tone.card}`}
+                  >
+                    <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white dark:bg-white/10 grid place-items-center font-extrabold text-lg sm:text-xl" style={{ color: s.color }}>
+                      {openingId === s.id ? <Loader size={24} label={isVi ? "Đang mở bài học" : "Opening lesson"} /> : subjectMark(s.name)}
+                    </span>
+                    <span>
+                      <span className={`block text-base sm:text-xl font-extrabold tracking-[-0.02em] leading-snug line-clamp-2 ${tone.ink}`}>{s.name}</span>
+                      <span className={`mt-1 flex items-center gap-1 text-xs sm:text-sm font-semibold opacity-80 ${tone.ink}`}>
+                        {isVi ? "Vào bài đầu tiên" : "Open first lesson"}
+                        <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                       </span>
-                    )}
-                  </span>
-                  <span className="mt-3 block text-sm sm:text-base font-semibold leading-snug line-clamp-2">{s.name}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-xs sm:text-sm text-[#6B6B6B] dark:text-slate-400">
-                    {isVi ? "Vào bài đầu tiên" : "Open first lesson"}
-                    <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </span>
-                </button>
-              ))}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
           {notice && <p className="mt-6 text-sm font-medium text-amber-600 dark:text-amber-400">{notice}</p>}
