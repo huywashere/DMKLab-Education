@@ -211,6 +211,17 @@ app:
         # Kiểm tra lại trên trang giá của Groq.
         input-price-per-million: ${QWEN_INPUT_PRICE_PER_MILLION:0.30}
         output-price-per-million: ${QWEN_OUTPUT_PRICE_PER_MILLION:0.60}
+      # Model riêng của DMKLab, tự host (vLLM hoặc Ollama, API chuẩn OpenAI). Chưa đặt thì ẩn khỏi danh sách chọn.
+      # Không nằm trong tầng tự động: học sinh tự chọn "Gia sư DMKLab". Lỗi hoặc quá 30 giây thì gia sư khác trả lời.
+      # Ollama: DMKLAB_AI_BASE_URL=http://localhost:11434/v1, DMKLAB_AI_API_KEY=ollama (Ollama bỏ qua khoá), DMKLAB_AI_MODEL=<tên model>.
+      dmklab:
+        api-key: ${DMKLAB_AI_API_KEY:}
+        base-url: ${DMKLAB_AI_BASE_URL:}
+        model: ${DMKLAB_AI_MODEL:}
+        vision: ${DMKLAB_AI_VISION:false}
+        # Tự host: không tính tiền theo token.
+        input-price-per-million: 0
+        output-price-per-million: 0
     # Gia sư tự cập nhật kho tri thức mỗi 10 phút: tài liệu PDF/.txt/.md trên Cloudinary, bài học mới, vector còn thiếu.
     knowledge:
       auto-sync: ${AI_KNOWLEDGE_AUTO_SYNC:true}

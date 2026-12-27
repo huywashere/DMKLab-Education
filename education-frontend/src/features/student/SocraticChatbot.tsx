@@ -70,14 +70,18 @@ const piiWarningFor = (text: string): string | null => {
 };
 
 // Học sinh thấy "Gia sư 1, 2…" thay vì tên model kỹ thuật (gemini = Gemini 2.5 Flash, gemini35 = Gemini 3.5 Flash,
-// groq = GPT-OSS 120B, qwen = Qwen 3.8, openai = GPT-4o mini).
+// groq = GPT-OSS 120B, qwen = Qwen 3.8, openai = GPT-4o mini, dmklab = model riêng tự host).
+// Thứ tự khai báo = thứ tự trong ô chọn: gia sư riêng của DMKLab đứng đầu.
 const MODEL_LABELS: Record<string, string> = {
+  dmklab: "Gia sư DMKLab",
   gemini: "Gia sư 1",
   gemini35: "Gia sư 2",
   groq: "Gia sư 3",
   qwen: "Gia sư 4",
   openai: "Gia sư 5",
 };
+const MODEL_ORDER = Object.keys(MODEL_LABELS);
+const modelRank = (id: string) => (MODEL_ORDER.includes(id) ? MODEL_ORDER.indexOf(id) : MODEL_ORDER.length);
 // Dùng khi chưa tải được danh sách từ máy chủ (token hết hạn, mạng chậm). Model nào không bật thì máy chủ tự chọn model khác.
 // shortcut: danh sách viết tay, phải sửa cùng application.yml khi thêm/bớt model.
 const FALLBACK_MODELS = [
@@ -272,7 +276,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     if (!isOpen) return;
     let alive = true;
     api.getAiModels().then((list) => {
-      if (alive) setModels(list.length > 0 ? list : FALLBACK_MODELS);
+      if (alive) setModels(list.length > 0 ? [...list].sort((a, b) => modelRank(a.id) - modelRank(b.id)) : FALLBACK_MODELS);
     });
     return () => {
       alive = false;
