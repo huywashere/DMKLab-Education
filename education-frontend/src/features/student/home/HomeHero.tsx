@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
 import "./HomeHero.css";
 import { AiTutorMascot } from "./AiTutorMascot";
 import { Lesson } from "@/types";
@@ -54,6 +55,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
   onOpenRegister,
   onOpenContact,
 }) => {
+  const reduceMotion = useReducedMotion();
   const lessons = featuredLessons.slice(0, 4);
   // Nút nổi khối: viền đậm ở đáy, bấm xuống thì nút lún xuống.
   const chunky =
@@ -152,9 +154,15 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
         {/* Giới thiệu gia sư AI với linh vật động và tiêu đề chữ có chân (giữ như bản cũ). */}
         <div className="relative pt-20 sm:pt-24 text-center">
           <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-28 w-16 h-36 rounded-t-2xl bg-gradient-to-b from-black/[0.04] to-transparent dark:from-white/[0.05]" />
-          <div className="relative mx-auto h-20 w-20 drop-shadow-[0_8px_10px_rgba(75,185,81,0.18)]">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 48, scale: 0.88 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: false, amount: 0.55 }}
+            transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+            className="relative mx-auto h-20 w-20 drop-shadow-[0_8px_10px_rgba(75,185,81,0.18)]"
+          >
             <AiTutorMascot interactive />
-          </div>
+          </motion.div>
           <h2 className="relative mt-8 px-4 font-[family-name:var(--font-serif-display)] text-[34px] sm:text-5xl font-medium leading-[1.1] tracking-[-0.02em] text-balance">
             {isVi ? "Gặp gia sư AI, người bạn học riêng của em" : "Meet your AI tutor"}
           </h2>
