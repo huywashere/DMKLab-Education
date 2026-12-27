@@ -1,0 +1,17 @@
+.dmk-hero-art img {
+  transform-origin: center center;
+  transition: transform 650ms cubic-bezier(.2, .75, .25, 1), filter 650ms ease;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dmk-hero-art:hover img {
+    transform: scale(1.018) translateY(-2px);
+    filter: brightness(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dmk-hero-art img { transition: none; }
+  .dmk-hero-art:hover img { transform: none; }
+}

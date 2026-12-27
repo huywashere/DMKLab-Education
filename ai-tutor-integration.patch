@@ -1,0 +1,281 @@
+--- a/education-frontend/src/features/student/home/HomeHero.tsx
++++ b/education-frontend/src/features/student/home/HomeHero.tsx
+@@ -1,6 +1,9 @@
+ "use client";
+ 
+ import React from "react";
++import Image from "next/image";
++import "./HomeHero.css";
++import { AiTutorMascot } from "./AiTutorMascot";
+ import { Lesson } from "@/types";
+ import { Play } from "@/components/icons";
+ 
+@@ -19,146 +22,19 @@
+   return isVi ? `${m} phút` : `${m} min`;
+ };
+ 
+-/** Một thẻ bài tập nhỏ trong dải thẻ nghiêng ở đầu trang (chỉ để minh hoạ). */
+-const ProblemCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+-  <div className="shrink-0 w-44 sm:w-56 h-56 sm:h-72 rounded-[22px] sm:rounded-[28px] bg-white dark:bg-slate-900 border border-black/[0.04] dark:border-slate-800 shadow-[0_40px_60px_-36px_rgba(40,30,10,0.28),0_2px_6px_rgba(0,0,0,0.04)] p-4 sm:p-5 flex flex-col gap-3 text-[#111111] dark:text-slate-100">
+-    <p className="text-[11px] sm:text-xs text-[#8A8A8A] dark:text-slate-400 leading-snug">{title}</p>
+-    <div className="flex-1 grid place-items-center">{children}</div>
+-  </div>
++/** Ảnh minh hoạ do người dùng cung cấp, đã nén WebP và giữ nền trong suốt. */
++const ProblemStrip: React.FC<{ isVi: boolean }> = ({ isVi }) => (
++  <figure className="dmk-hero-art relative mt-14 overflow-hidden bg-[#F5F4F1] sm:mt-20 dark:bg-[#0B1120]">
++    <Image
++      src="/img-web/clean-3d-tilt.webp"
++      alt={isVi ? "Các thẻ bài tập Toán và lập trình xếp nghiêng" : "Tilted math and coding practice cards"}
++      width={3840}
++      height={1158}
++      sizes="100vw"
++      className="block h-auto w-full"
++    />
++  </figure>
+ );
+-
+-/** Dải thẻ bài tập xếp nghiêng, vẽ bằng mã với nội dung của DMKLab (không dùng ảnh của trang khác). */
+-const ProblemStrip: React.FC<{ isVi: boolean }> = ({ isVi }) => {
+-  const option = "w-full px-3 py-1.5 rounded-lg border text-xs sm:text-sm";
+-  const cards: { title: string; body: React.ReactNode }[] = [
+-    {
+-      title: isVi ? "Tính tổng hai phân số." : "Add the two fractions.",
+-      body: (
+-        <div className="w-full space-y-2 text-xs sm:text-sm">
+-          <div className="flex h-6 rounded-md overflow-hidden border border-[#E5E5E5] dark:border-slate-700">
+-            <span className="w-1/2 bg-[#F5B83D]" />
+-            <span className="w-1/2" />
+-          </div>
+-          <div className="flex h-6 rounded-md overflow-hidden border border-[#E5E5E5] dark:border-slate-700">
+-            <span className="w-1/3 bg-[#5B8DEF]" />
+-            <span className="w-2/3" />
+-          </div>
+-          <p className="pt-1 text-center font-semibold">1/2 + 1/3 = <span className="px-2 py-0.5 rounded bg-[#E8F7EF] text-[#15803D]">5/6</span></p>
+-        </div>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Tìm góc còn thiếu của tam giác." : "Find the missing angle.",
+-      body: (
+-        <svg viewBox="0 0 160 120" className="w-full max-w-[170px]">
+-          <polygon points="10,110 150,110 60,15" fill="#FDECEC" stroke="#E25C5C" strokeWidth="2" strokeLinejoin="round" />
+-          <text x="22" y="104" fontSize="12" fill="currentColor">60°</text>
+-          <text x="118" y="104" fontSize="12" fill="currentColor">70°</text>
+-          <text x="54" y="42" fontSize="13" fontWeight="700" fill="#E25C5C">?</text>
+-        </svg>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Từ nào viết đúng chính tả?" : "Which word is spelled correctly?",
+-      body: (
+-        <div className="w-full space-y-1.5">
+-          <span className={`${option} block border-[#E5E5E5] dark:border-slate-700`}>{isVi ? "sạch sẻ" : "recieve"}</span>
+-          <span className={`${option} block border-[#15803D] bg-[#E8F7EF] text-[#15803D] font-semibold dark:bg-emerald-950/50`}>
+-            {isVi ? "sạch sẽ" : "receive"}
+-          </span>
+-          <span className={`${option} block border-[#E5E5E5] dark:border-slate-700`}>{isVi ? "xạch sẽ" : "receeve"}</span>
+-        </div>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Quãng đường xe đi được theo thời gian." : "Distance travelled over time.",
+-      body: (
+-        <svg viewBox="0 0 160 120" className="w-full max-w-[170px]" fill="none">
+-          <path d="M20 10 V100 H150" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+-          {[0, 1, 2, 3, 4].map((i) => (
+-            <circle key={i} cx={34 + i * 26} cy={92 - i * 18} r="4" fill="#5B8DEF" />
+-          ))}
+-          <path d="M34 92 L138 20" stroke="#5B8DEF" strokeWidth="2" strokeDasharray="4 4" />
+-          <text x="112" y="114" fontSize="10" fill="currentColor" fillOpacity="0.6">{isVi ? "giờ" : "hours"}</text>
+-          <text x="24" y="12" fontSize="10" fill="currentColor" fillOpacity="0.6">km</text>
+-        </svg>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Điền số còn thiếu." : "Fill in the missing number.",
+-      body: (
+-        <div className="space-y-3 text-center">
+-          <div className="grid grid-cols-4 gap-1.5 mx-auto w-fit">
+-            {Array.from({ length: 12 }).map((_, i) => (
+-              <span key={i} className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#8E6CEF]" />
+-            ))}
+-          </div>
+-          <p className="text-sm sm:text-base font-semibold">
+-            3 × <span className="inline-block w-7 border-b-2 border-[#8E6CEF] text-[#8E6CEF]">4</span> = 12
+-          </p>
+-        </div>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Tin học 10: đoạn chương trình in ra gì?" : "What does this program print?",
+-      body: (
+-        <div className="w-full rounded-xl bg-[#1E1E2E] p-3 font-mono text-[11px] sm:text-xs leading-relaxed text-[#CDD6F4]">
+-          <p>
+-            <span className="text-[#CBA6F7]">for</span> i <span className="text-[#CBA6F7]">in</span> <span className="text-[#89B4FA]">range</span>(
+-            <span className="text-[#FAB387]">3</span>):
+-          </p>
+-          <p className="pl-4">
+-            <span className="text-[#89B4FA]">print</span>(i * <span className="text-[#FAB387]">2</span>)
+-          </p>
+-          <p className="mt-2 pt-2 border-t border-white/10 text-[#A6E3A1]">0 2 4</p>
+-        </div>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Diện tích hình chữ nhật 4 × 3." : "Area of a 4 × 3 rectangle.",
+-      body: (
+-        <div className="space-y-3 text-center">
+-          <div className="grid grid-cols-4 gap-1 w-fit mx-auto">
+-            {Array.from({ length: 12 }).map((_, i) => (
+-              <span key={i} className={`w-6 h-6 sm:w-7 sm:h-7 rounded-[5px] ${i < 4 ? "bg-[#F5B83D]" : i < 8 ? "bg-[#F7CB6B]" : "bg-[#FADC9A]"}`} />
+-            ))}
+-          </div>
+-          <p className="text-sm sm:text-base font-semibold">4 × 3 = 12 ô</p>
+-        </div>
+-      ),
+-    },
+-    {
+-      title: isVi ? "Chọn từ đúng: She ___ to school." : "Pick the word: She ___ to school.",
+-      body: (
+-        <div className="w-full space-y-1.5">
+-          <span className={`${option} block border-[#E5E5E5] dark:border-slate-700`}>go</span>
+-          <span className={`${option} block border-[#15803D] bg-[#E8F7EF] text-[#15803D] font-semibold dark:bg-emerald-950/50`}>goes</span>
+-          <span className={`${option} block border-[#E5E5E5] dark:border-slate-700`}>going</span>
+-        </div>
+-      ),
+-    },
+-  ];
+-
+-  return (
+-    <figure className="dmk-strip relative overflow-hidden pt-16 pb-12 sm:pt-[104px] sm:pb-16">
+-      <figcaption className="sr-only">
+-        {isVi
+-          ? "Ví dụ các dạng bài tập trên DMKLab: phân số, hình học, chính tả, đồ thị, phép nhân, lập trình, diện tích, tiếng Anh"
+-          : "Sample DMKLab exercises"}
+-      </figcaption>
+-      {/* Mặt phẳng nghiêng 3D; bên trong là hai lượt thẻ nối tiếp để trôi vòng liền mạch (CSS .dmk-strip trong globals.css). */}
+-      <div aria-hidden="true" className="dmk-strip-plane">
+-        <div className="dmk-strip-track">
+-          {[...cards, ...cards].map((card, i) => (
+-            <ProblemCard key={i} title={card.title}>
+-              {card.body}
+-            </ProblemCard>
+-          ))}
+-        </div>
+-      </div>
+-    </figure>
+-  );
+-};
+ 
+ export const HomeHero: React.FC<HomeHeroProps> = ({
+   isVi,
+@@ -222,21 +98,12 @@
+         <ProblemStrip isVi={isVi} />
+       </div>
+ 
+-      {/* Giới thiệu gia sư AI: biểu tượng bong bóng chat trên một cột sáng mờ, tiêu đề chữ có chân. */}
++      {/* Giới thiệu gia sư AI với linh vật động và tiêu đề chữ có chân. */}
+       <div className="relative bg-gradient-to-b from-[#F2F1EE] to-white dark:from-[#0B1120] dark:to-[#0B1120] pt-16 sm:pt-20 pb-4 text-center">
+         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-24 w-16 h-36 rounded-t-2xl bg-gradient-to-b from-black/[0.04] to-transparent dark:from-white/[0.05]" />
+-        <svg aria-hidden="true" viewBox="0 0 64 64" className="relative mx-auto w-16 h-16 drop-shadow-[0_10px_14px_rgba(245,165,36,0.35)]">
+-          <defs>
+-            <linearGradient id="dmk-tutor-mark" x1="0" y1="0" x2="0" y2="1">
+-              <stop offset="0" stopColor="#F5A524" />
+-              <stop offset="1" stopColor="#FCD34D" />
+-            </linearGradient>
+-          </defs>
+-          <path d="M14 8h36a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H30l-12 10v-10h-4A10 10 0 0 1 4 38V18A10 10 0 0 1 14 8z" fill="url(#dmk-tutor-mark)" />
+-          <circle cx="22" cy="28" r="4" fill="#fff" />
+-          <circle cx="32" cy="28" r="4" fill="#fff" />
+-          <circle cx="42" cy="28" r="4" fill="#fff" />
+-        </svg>
++        <div className="relative mx-auto h-20 w-20 drop-shadow-[0_8px_10px_rgba(75,185,81,0.18)]">
++          <AiTutorMascot interactive />
++        </div>
+         <h2 className="relative mt-8 px-4 font-[family-name:var(--font-serif-display)] text-[34px] sm:text-5xl font-medium leading-[1.1] tracking-[-0.02em] text-balance">
+           {isVi ? "Gặp gia sư AI, người bạn học riêng của em" : "Meet your AI tutor"}
+         </h2>
+--- a/education-frontend/src/features/student/SocraticChatbot.tsx
++++ b/education-frontend/src/features/student/SocraticChatbot.tsx
+@@ -2,7 +2,8 @@
+ 
+ import React, { useState, useRef, useEffect } from "react";
+ import { ChatMessage, User } from "@/types";
+-import { PiGraduationCapDuotone, PiArrowUpBold, PiXBold, PiImageBold } from "react-icons/pi";
++import { PiArrowUpBold, PiXBold, PiImageBold } from "react-icons/pi";
++import { AiTutorMascot } from "./home/AiTutorMascot";
+ import { motion } from "framer-motion";
+ import { api, ApiError } from "@/lib/api";
+ import { renderFormattedContent } from "./chatFormatting";
+@@ -35,13 +36,7 @@
+   return null;
+ };
+ 
+-const MODEL_LABELS: Record<string, string> = {
+-  gemini: "Gemini 2.5 Flash",
+-  gemini35: "Gemini 3.5 Flash",
+-  groq: "GPT-OSS 120B",
+-  qwen: "Qwen 3.8",
+-  openai: "GPT-4o mini",
+-};
++const MODEL_LABELS: Record<string, string> = { gemini: "Gemini", groq: "Groq", openai: "OpenAI" };
+ // Máy chủ nhận tối đa khoảng 2 MB; ảnh được thu nhỏ trước khi gửi nên hiếm khi chạm mức này.
+ const MAX_IMAGE_CHARS = 2_900_000;
+ 
+@@ -210,14 +205,16 @@
+     return (
+       // Điện thoại đã có nút "Gia sư AI" ở thanh dưới, nên nút nổi chỉ hiện từ màn hình md trở lên.
+       <motion.button
+-        whileHover={{ scale: 1.06 }}
+-        whileTap={{ scale: 0.94 }}
++        whileTap={{ scale: 0.97 }}
+         onClick={onOpen}
+-        className="fixed bottom-5 right-5 z-40 hidden md:flex w-12 h-12 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] shadow-lg hover:shadow-xl transition-shadow items-center justify-center cursor-pointer"
++        className="dmk-ai-tutor-trigger group fixed bottom-5 right-4 z-40 hidden min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition md:flex dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
+         title="Hỏi gia sư AI"
+         aria-label="Mở gia sư AI"
+       >
+-        <PiGraduationCapDuotone className="w-6 h-6" />
++        <AiTutorMascot className="!h-10 !w-10" />
++        <span className="pointer-events-none whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow-sm opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#15253B] -translate-y-1">
++          Hỏi gia sư
++        </span>
+       </motion.button>
+     );
+   }
+@@ -233,7 +230,7 @@
+     >
+       <div className="px-4 py-3 flex items-center gap-3 border-b border-[#EBEBEB] dark:border-slate-800 shrink-0">
+         <span className="w-9 h-9 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] grid place-items-center shrink-0">
+-          <PiGraduationCapDuotone className="w-5 h-5" />
++          <AiTutorMascot className="!h-7 !w-7" />
+         </span>
+         <div className="min-w-0 flex-1">
+           <p className="text-sm font-semibold">Gia sư AI</p>
+--- a/education-frontend/src/components/Header.tsx
++++ b/education-frontend/src/components/Header.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import React, { useState, useEffect, useRef } from "react";
++import { AiTutorMascot } from "@/features/student/home/AiTutorMascot";
+ import { User, Grade, Lesson } from "@/types";
+ import {
+   Search,
+@@ -400,6 +401,7 @@
+               onClick={onOpenAiChat}
+               className="hidden sm:inline-flex items-center h-8 px-3 rounded-md border border-[#EAEAEA] dark:border-[#333333] text-sm font-medium text-[#111111] dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition cursor-pointer"
+             >
++              <AiTutorMascot className="mr-1.5 !h-5 !w-5" />
+               {lang === "en" ? "Ask AI" : "Hỏi AI"}
+             </button>
+             {currentUser && (
+@@ -824,7 +826,7 @@
+           className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#111111] dark:text-white transition cursor-pointer"
+         >
+           <div className="w-7 h-7 -mt-2 rounded-full bg-[#111111] dark:bg-white flex items-center justify-center">
+-            <PiSparkleFill className="w-4 h-4 text-white dark:text-[#111111]" />
++            <AiTutorMascot className="!h-6 !w-6" />
+           </div>
+           <span>Gia sư AI</span>
+         </button>
