@@ -1,15 +1,16 @@
 --- a/education-frontend/src/features/student/home/HomeHero.tsx
 +++ b/education-frontend/src/features/student/home/HomeHero.tsx
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,9 @@
  "use client";
  
  import React from "react";
 +import Image from "next/image";
++import "./HomeHero.css";
 +import { AiTutorMascot } from "./AiTutorMascot";
  import { Lesson } from "@/types";
  import { Play } from "@/components/icons";
  
-@@ -19,146 +21,19 @@
+@@ -19,146 +22,19 @@
    return isVi ? `${m} phút` : `${m} min`;
  };
  
@@ -21,7 +22,7 @@
 -  </div>
 +/** Ảnh minh hoạ do người dùng cung cấp, đã nén WebP và giữ nền trong suốt. */
 +const ProblemStrip: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-+  <figure className="relative mt-14 overflow-hidden bg-[#F5F4F1] sm:mt-20 dark:bg-[#0B1120]">
++  <figure className="dmk-hero-art relative mt-14 overflow-hidden bg-[#F5F4F1] sm:mt-20 dark:bg-[#0B1120]">
 +    <Image
 +      src="/img-web/clean-3d-tilt.webp"
 +      alt={isVi ? "Các thẻ bài tập Toán và lập trình xếp nghiêng" : "Tilted math and coding practice cards"}
@@ -168,7 +169,7 @@
  
  export const HomeHero: React.FC<HomeHeroProps> = ({
    isVi,
-@@ -222,21 +97,12 @@
+@@ -222,21 +98,12 @@
          <ProblemStrip isVi={isVi} />
        </div>
  
