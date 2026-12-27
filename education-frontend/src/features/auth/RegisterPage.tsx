@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { User } from "@/types";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
+import { AuthArt } from "./AuthArt";
 import { Loader } from "@/components/ui/Loader";
 import {
   Eye,
@@ -134,7 +135,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-120px)] bg-[#F7F8FA] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100vh-120px)] bg-[#FBFAF3] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-6xl grid lg:grid-cols-[minmax(0,1fr)_36rem] gap-6 lg:gap-10 items-start">
+        <AuthArt
+          src="/img-web/illustrations/register-mathematics.svg"
+          width={690}
+          height={800}
+          tone="bg-[#E8E4FC]"
+          title="Một tài khoản, cả 12 lớp học."
+          note="Chọn lớp của em, DMKLab sẽ xếp bài theo đúng chương trình sách giáo khoa."
+        />
+        <div className="w-full max-w-xl mx-auto">
       {/* Top navigation */}
       <div className="w-full max-w-xl mb-4">
         <button
@@ -462,6 +473,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           >
             Đăng nhập
           </button>
+        </div>
+      </div>
         </div>
       </div>
     </div>

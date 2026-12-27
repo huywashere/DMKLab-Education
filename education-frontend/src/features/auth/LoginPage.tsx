@@ -5,6 +5,7 @@ import { User } from "@/types";
 import { api, MfaRequiredError } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { MicrosoftSignInButton } from "@/components/MicrosoftSignInButton";
+import { AuthArt } from "./AuthArt";
 import { Loader } from "@/components/ui/Loader";
 import {
   Eye,
@@ -222,6 +223,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   return (
     <div className="min-h-[calc(100vh-120px)] bg-[#FBFAF3] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-5xl grid lg:grid-cols-[minmax(0,1fr)_28rem] gap-6 lg:gap-10 items-center">
+        <AuthArt
+          src="/img-web/illustrations/login-education.svg"
+          width={744}
+          height={539}
+          tone="bg-[#FCE4DB]"
+          title="Mỗi ngày một bài nhỏ, cuối kỳ thấy khác."
+          note="Video ngắn, trắc nghiệm có giải thích và gia sư AI luôn chờ em ở đây."
+        />
+        <div className="w-full max-w-md mx-auto">
       {/* Back button */}
       <div className="w-full max-w-md mb-4 flex items-center justify-between">
         <button
@@ -490,6 +501,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           >
             Tạo tài khoản
           </button>
+        </div>
+      </div>
         </div>
       </div>
 
