@@ -518,15 +518,15 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     </option>
                   ))}
                 </select>
-                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
+                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
                   {currentBook.grade}
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" title="Trang sách đã được lưu vào bộ nhớ cache ngoại tuyến PWA">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" title="Trang sách đã được lưu vào bộ nhớ cache ngoại tuyến PWA">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Offline Ready
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 {currentBook.publisher}
               </p>
             </div>
@@ -688,7 +688,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 <Layers className="w-4 h-4 text-blue-600" />
                 <span>Mục Lục Chương Hồi</span>
               </h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
                 {currentBook.chapters.length} chương
               </span>
             </div>
@@ -710,12 +710,12 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                       : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
                   }`}
                 >
-                  <span className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
                     {ch.chapterNumber}
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs truncate">{ch.title}</p>
-                    <p className="text-[10px] text-slate-400 truncate mt-0.5">{ch.subtitle}</p>
+                    <p className="text-xs text-slate-400 truncate mt-0.5">{ch.subtitle}</p>
                   </div>
                 </button>
               ))}
@@ -732,7 +732,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Font Size Adjuster */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex justify-between">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex justify-between">
                   <span>Cỡ chữ hiển thị:</span>
                   <span className="text-blue-600 font-mono">{fontSize}px</span>
                 </label>
@@ -764,7 +764,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Font Family Selector */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   Kiểu phông chữ:
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -806,7 +806,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Paper Background Theme */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
                   Màu giấy đọc sách:
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -869,7 +869,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                       className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 space-y-1"
                     >
                       <p>{note.note}</p>
-                      <p className="text-[10px] text-amber-700 dark:text-amber-400 font-mono">
+                      <p className="text-xs text-amber-700 dark:text-amber-400 font-mono">
                         Lưu lúc: {note.timestamp}
                       </p>
                     </div>
@@ -953,7 +953,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     {/* Section Callout if present */}
                     {section.calloutType && (
                       <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-900/20 font-sans">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-600 text-white">
+                        <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-blue-600 text-white">
                           {section.calloutType}
                         </span>
                       </div>
@@ -1026,7 +1026,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                         <div className="p-2 rounded bg-white dark:bg-[#070D18] font-mono text-sm text-center text-blue-600 dark:text-blue-300 border border-slate-200 dark:border-slate-800">
                           {form.latex}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{form.meaning}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{form.meaning}</p>
                       </div>
                     ))}
                   </div>
@@ -1104,7 +1104,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 {slides[presentationSlideIdx] && (
                   <>
                     <div className="space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded bg-blue-600/30 text-blue-300 border border-blue-500/40">
+                      <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-blue-600/30 text-blue-300 border border-blue-500/40">
                         {slides[presentationSlideIdx].type}
                       </span>
                       <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight">
@@ -1180,7 +1180,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Bottom Navigation & Hotkey Tip */}
               <div className="flex items-center justify-between border-t border-slate-800 pt-4">
-                <p className="text-[11px] text-slate-500 hidden sm:block">
+                <p className="text-xs text-slate-500 hidden sm:block">
                   Phím tắt: Dùng phím <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">←</kbd> và <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">→</kbd> để chuyển slide, <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">F</kbd> toàn màn hình.
                 </p>
 
@@ -1320,7 +1320,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 <h3 className="text-xs font-black text-slate-900 dark:text-white">
                   AI Trợ Giảng Đọc Sách
                 </h3>
-                <p className="text-[10px] text-purple-700 dark:text-purple-300">
+                <p className="text-xs text-purple-700 dark:text-purple-300">
                   Phương pháp gợi mở Socratic K-12
                 </p>
               </div>
@@ -1380,7 +1380,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
                 <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 text-xs text-purple-900 dark:text-purple-200 space-y-2">
                   <p className="font-bold">Mẹo sư phạm từ Gia sư AI:</p>
-                  <p className="text-[11px] leading-relaxed">
+                  <p className="text-xs leading-relaxed">
                     Khi đọc sách giáo khoa, hãy cố gắng tự phát biểu lại định nghĩa theo ngôn từ của chính mình trước khi xem ví dụ mẫu. Điều này kích thích não bộ tạo liên kết thần kinh mạnh hơn 300%!
                   </p>
                 </div>
@@ -1457,7 +1457,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     Tải Lên File Sách & Trình Bày Lại
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Hỗ trợ tệp .txt, .md hoặc dán văn bản trực tiếp
                   </p>
                 </div>
@@ -1489,7 +1489,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     "Kéo thả tệp sách vào đây hoặc nhấp để chọn tệp"
                   )}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-xs text-slate-400 mt-1">
                   Hệ thống sẽ tự động bóc tách thành các slide và sơ đồ tư duy
                 </p>
               </div>
@@ -1497,7 +1497,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               {/* Title & Metadata */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2 space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Tiêu đề sách / tài liệu:
                   </label>
                   <input
@@ -1511,7 +1511,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Khối lớp:
                   </label>
                   <select
@@ -1530,7 +1530,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Paste Text Fallback */}
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Nội dung sách (hoặc dán văn bản trích đoạn):
                 </label>
                 <textarea

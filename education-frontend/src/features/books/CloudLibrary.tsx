@@ -159,15 +159,15 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
                   <FileText className="absolute inset-0 m-auto h-10 w-10 text-slate-400" aria-hidden="true" />
                 )}
                 {b.readByTutor && (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-[#0B7A5F] shadow-sm">
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-xs font-semibold text-[#0B7A5F] shadow-sm">
                     <Sparkles className="h-3 w-3" aria-hidden="true" /> Gia sư AI đã đọc
                   </span>
                 )}
               </span>
               <span className="flex flex-1 flex-col gap-1.5 p-3">
-                <span className={`self-start rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${toneOf(b.category)}`}>{b.category}</span>
+                <span className={`self-start rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${toneOf(b.category)}`}>{b.category}</span>
                 <span className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{b.title}</span>
-                <span className="mt-auto pt-1 text-[11px] text-slate-500">
+                <span className="mt-auto pt-1 text-xs text-slate-500">
                   {[b.subject, b.grade ? `Lớp ${b.grade}` : null, `${b.parts.length} phần`, mb(b.bytes)].filter(Boolean).join(" · ")}
                 </span>
               </span>

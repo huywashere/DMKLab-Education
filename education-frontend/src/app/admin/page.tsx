@@ -354,7 +354,7 @@ export default function StandaloneAdminPortalPage() {
 
       {/* Main Admin Workspace Area */}
       <div
-        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${
+        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ${
           isSidebarOpen ? "lg:ml-64" : "lg:ml-[72px]"
         }`}
       >
