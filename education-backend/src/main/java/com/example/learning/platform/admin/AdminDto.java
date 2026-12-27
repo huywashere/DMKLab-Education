@@ -91,6 +91,8 @@ public class AdminDto {
         private int expiresInSeconds;
         private String hlsStreamingUrl;
         private String provider;
+        // Lombok sinh getter isLiveConfigured() nên Jackson tự đặt tên "liveConfigured"; frontend đọc "isLiveConfigured".
+        @com.fasterxml.jackson.annotation.JsonProperty("isLiveConfigured")
         private boolean isLiveConfigured;
         private String message;
     }
