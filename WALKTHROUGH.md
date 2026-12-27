@@ -89,7 +89,7 @@ Các tài khoản seed dùng mật khẩu mẫu đã bị vô hiệu hóa ở mi
    - Kho bài viết chuyên sâu: Học Toán tư duy, Gia sư AI trong lớp học K-12, Kỹ thuật Pomodoro, Cẩm nang phụ huynh.
    - Bộ lọc danh mục, thanh tìm kiếm thời gian thực, bộ đếm lượt thích và modal đọc bài viết chi tiết.
 3. **Liên hệ & Tư vấn học tập (`/contact` & SPA view)**:
-   - Các kênh hỗ trợ trực tiếp: Hotline 1900 6868, Email `contact@dmklab.edu.vn`, Văn phòng R&D Duy Tân, Cầu Giấy.
+   - Các kênh hỗ trợ trực tiếp: điện thoại/Zalo, email và địa chỉ văn phòng ghi trên trang Liên hệ.
    - Form gửi yêu cầu tư vấn lộ trình học Socratic với phản hồi tức thì.
    - Hệ thống câu hỏi thường gặp (FAQ accordion) giải đáp chính sách và công nghệ.
 

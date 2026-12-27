@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Liên Hệ DMKLab Education | Hỗ Trợ 24/7 & Tư Vấn Lộ Trình",
   description:
-    "Liên hệ đội ngũ DMKLab Education: Hotline 1900 6868, email contact@dmklab.edu.vn hoặc gửi thắc mắc để được tư vấn lộ trình học Socratic K–12 miễn phí.",
+    "Liên hệ đội ngũ DMKLab Education qua điện thoại, Zalo hoặc email, hoặc gửi thắc mắc để được tư vấn lộ trình học Socratic K–12 miễn phí.",
   keywords: [
     "Liên hệ DMKLab",
     "hotline DMKLab",

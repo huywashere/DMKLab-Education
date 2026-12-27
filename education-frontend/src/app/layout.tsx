@@ -114,16 +114,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         },
         description:
           "Nền tảng giáo dục trực tuyến K–12 chuẩn hóa chương trình GDPT Việt Nam, cung cấp lộ trình học tập cá nhân hóa và trợ lý AI Socratic Tutor.",
-        telephone: "19006868",
         email: "contact@dmklab.edu.vn",
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: "Tầng 8, Tòa nhà DMK Innovation, Phố Duy Tân",
-          addressLocality: "Cầu Giấy",
-          addressRegion: "Hà Nội",
-          postalCode: "100000",
-          addressCountry: "VN",
-        },
         sameAs: ["https://facebook.com/dmklab.education", "https://youtube.com/@dmklab.education"],
       },
       {

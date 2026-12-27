@@ -142,7 +142,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7 rounded-[32px] bg-[#E8E4FC] dark:bg-[#272347] p-7 sm:p-10 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
               Mục tiêu tuần: {weeklyGoal} bài
             </p>
             <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-[-0.015em] text-[#1D2540] dark:text-white leading-[1.15] text-balance">

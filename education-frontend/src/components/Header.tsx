@@ -803,7 +803,7 @@ export const Header: React.FC<HeaderProps> = ({
                   const offset = searchResults.indexOf(group.hits[0]);
                   return (
                     <li key={group.label} role="presentation">
-                      <p className="px-2 pt-2 pb-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                      <p className="px-2 pt-2 pb-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                         {group.label}
                       </p>
                       <ul role="group" aria-label={group.label} className="space-y-1">

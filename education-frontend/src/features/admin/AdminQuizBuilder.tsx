@@ -357,7 +357,7 @@ function QuestionForm({ form, isNew, busy, onChange, onCancel, onSave }: {
 
       {/* Xem trước: cùng kiểu thẻ câu hỏi trong tab Trắc nghiệm của học sinh */}
       <div aria-label="Xem trước" className="rounded-3xl bg-[#FBFAF3] p-4 ring-1 ring-[#1D2540]/10 dark:bg-white/[0.03] dark:ring-white/10">
-        <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">Xem trước</p>
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">Xem trước</p>
         <p className="font-bold leading-snug text-[#1D2540] dark:text-white">{form.question.trim() || "Nội dung câu hỏi..."}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {(filled.length ? filled : (["A", "B"] as Letter[])).map((l) => {

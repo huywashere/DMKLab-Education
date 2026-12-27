@@ -3,7 +3,8 @@
 
 import React, { useState, useEffect } from "react";
 import { User } from "@/types";
-import { api } from "@/lib/api";
+import { api, MfaRequiredError } from "@/lib/api";
+import { GoogleSignInButton, GOOGLE_CLIENT_ID } from "@/components/GoogleSignInButton";
 import { getErrorMessage } from "@/lib/utils";
 import { AuthArt } from "./AuthArt";
 import { Loader } from "@/components/ui/Loader";
@@ -52,6 +53,24 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState<number>(0);
   const [submitAttempts, setSubmitAttempts] = useState<number>(0);
+
+  // Google: tạo tài khoản mới với vai trò đang chọn, hoặc đăng nhập nếu email đã có tài khoản.
+  const handleGoogleCredential = async (token: string) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const { user } = await api.loginWithOAuth({ provider: "GOOGLE", token, role: selectedRole });
+      onSuccess(user);
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof MfaRequiredError
+          ? "Tài khoản này đã bật xác minh 2 bước. Hãy đăng nhập ở trang Đăng nhập."
+          : getErrorMessage(err, "Đăng ký bằng Google không thành công. Vui lòng thử lại.")
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Rate-limiting countdown timer
   useEffect(() => {
@@ -159,7 +178,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
       <div className="w-full max-w-xl bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-7 sm:p-10">
         <div className="mb-8">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Tạo tài khoản</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">Tạo tài khoản</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540]">
             Bắt đầu học cùng DMKLab
           </h1>
@@ -228,6 +247,26 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
             <span>{errorMessage}</span>
           </div>
+        )}
+
+        {/* Chưa có Client ID thì ẩn hẳn, không để học sinh thấy thông báo cấu hình dành cho quản trị viên. */}
+        {GOOGLE_CLIENT_ID && (
+          <>
+            <GoogleSignInButton
+              text="signup_with"
+              disabled={isLoading}
+              onCredential={handleGoogleCredential}
+              onError={setErrorMessage}
+            />
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[#E8E5DA]" />
+              </div>
+              <div className="relative flex justify-center text-xs font-semibold">
+                <span className="bg-white px-3 text-[#6B6B7B]">hoặc điền thông tin</span>
+              </div>
+            </div>
+          </>
         )}
 
         {/* Registration Form */}

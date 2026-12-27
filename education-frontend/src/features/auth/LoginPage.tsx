@@ -246,7 +246,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         {/* Brand Logo & Title */}
         <div className="mb-8">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Đăng nhập</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">Đăng nhập</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540]">
             Chào em, học tiếp nhé!
           </h1>

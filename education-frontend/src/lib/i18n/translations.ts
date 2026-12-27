@@ -488,10 +488,6 @@ export const TRANSLATIONS: Record<string, Record<Language, string>> = {
     vi: "Bài viết & Cẩm nang",
     en: "Articles & Guides",
   },
-  footer_hotline_label: {
-    vi: "Tổng đài: 1900 6868",
-    en: "Hotline: 1900 6868",
-  },
   footer_copyright: {
     vi: "© 2026 DMKLab - Công Ty TNHH MTV Đức Mai Khôi & Nền Tảng Giáo Dục Trực Tuyến DMKLab Education. Tất cả quyền được bảo lưu.",
     en: "© 2026 DMKLab - Duc Mai Khoi Co., Ltd & DMKLab Education Platform. All rights reserved.",

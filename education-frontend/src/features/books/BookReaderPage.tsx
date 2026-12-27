@@ -572,7 +572,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           {/* Chapter Table of Contents */}
           <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5">
             <div className="flex items-center justify-between mb-3 pb-3 border-b border-[#1D2540]/10 dark:border-white/10">
-              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                 <span>Mục lục</span>
               </h3>
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#F3F1E7] dark:bg-white/10 text-[#1D2540]/70 dark:text-white/70">
@@ -612,7 +612,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           {/* Reader Preferences (Only active in Reader mode) */}
           {readerMode === "reader" && (
             <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5 space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                 <span>Tuỳ chỉnh trang đọc</span>
               </h3>
 
@@ -742,7 +742,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           {/* Sticky Notes History */}
           {stickyNotes.filter((n) => n.chapterId === currentChapter.id).length > 0 && (
             <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F] flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7] flex items-center gap-1.5">
                 <Bookmark className="w-4 h-4" />
                 <span>Ghi chú trong chương</span>
               </h3>
@@ -778,7 +778,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               {/* Chapter Header */}
               <div className="border-b pb-6 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-sans text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                  <span className="font-sans text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                     Chương {currentChapter.chapterNumber} • {currentBook.subject}
                   </span>
                   <div className="flex items-center gap-2">
@@ -895,7 +895,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               {/* Formulas Quick Section */}
               {currentChapter.formulas.length > 0 && (
                 <div className="border-t pt-8 space-y-4 font-sans">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                     <span>Công thức cần thuộc</span>
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1100,7 +1100,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
             <div className="bg-white dark:bg-[#0B1528] rounded-[28px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-6 sm:p-8 space-y-8">
               {/* Header */}
               <div className="border-b border-[#1D2540]/10 dark:border-slate-800 pb-4">
-                <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">
                   Sơ đồ & công thức
                 </span>
                 <h2 className="text-2xl font-bold text-[#1D2540] dark:text-white mt-1">

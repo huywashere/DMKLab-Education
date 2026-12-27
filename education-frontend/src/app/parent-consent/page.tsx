@@ -44,7 +44,7 @@ export default function ParentConsentPage() {
   return (
     <main className="min-h-screen bg-[#FBFAF3] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg bg-white rounded-[28px] ring-1 ring-[#1D2540]/10 p-8 text-sm leading-relaxed text-[#1D2540]/85 space-y-4">
-        <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">DMKLab · Phụ huynh</p>
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5146C9] dark:text-[#B4ACF7]">DMKLab · Phụ huynh</p>
         <h1 className="text-2xl font-bold tracking-[-0.015em] text-[#1D2540]">Xác nhận của phụ huynh</h1>
 
         {state.kind === "loading" && (

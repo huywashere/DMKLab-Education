@@ -126,7 +126,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       label: "Gọi hoặc nhắn Zalo",
       value: "0909 907 861",
       href: "tel:0909907861",
-      note: "Tổng đài 1900 6868, 8:00 – 21:30",
+      note: "8:00 – 21:30",
     },
     {
       icon: PiEnvelopeOpenFill,
@@ -413,8 +413,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
           <h2 className={`${HEADING} mt-4 text-3xl sm:text-4xl`}>Câu hỏi hay gặp</h2>
           <p className="mt-4 text-[#525569] leading-relaxed">
             Không thấy câu bạn cần?{" "}
-            <a href="tel:19006868" className="font-bold text-[#B8431F] underline underline-offset-4">
-              Gọi 1900 6868
+            <a href="tel:0909907861" className="font-bold text-[#B8431F] underline underline-offset-4">
+              Gọi 0909 907 861
             </a>
             .
           </p>
