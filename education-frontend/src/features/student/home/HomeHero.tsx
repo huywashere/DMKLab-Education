@@ -149,6 +149,17 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           </ul>
         </div>
 
+        {/* Giới thiệu gia sư AI với linh vật động và tiêu đề chữ có chân (giữ như bản cũ). */}
+        <div className="relative pt-20 sm:pt-24 text-center">
+          <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-28 w-16 h-36 rounded-t-2xl bg-gradient-to-b from-black/[0.04] to-transparent dark:from-white/[0.05]" />
+          <div className="relative mx-auto h-20 w-20 drop-shadow-[0_8px_10px_rgba(75,185,81,0.18)]">
+            <AiTutorMascot interactive />
+          </div>
+          <h2 className="relative mt-8 px-4 font-[family-name:var(--font-serif-display)] text-[34px] sm:text-5xl font-medium leading-[1.1] tracking-[-0.02em] text-balance">
+            {isVi ? "Gặp gia sư AI, người bạn học riêng của em" : "Meet your AI tutor"}
+          </h2>
+        </div>
+
         {/* Học trong 3 bước: tiêu đề trái, mô tả phải; ba thẻ màu có hình. */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-28">
           <div className="grid lg:grid-cols-2 gap-6 lg:gap-16 items-end">
