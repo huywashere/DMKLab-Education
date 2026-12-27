@@ -481,7 +481,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 </option>
               ))}
             </select>
-            <p className="text-sm text-[#1D2540]/60 dark:text-white/60 truncate">
+            <p className="text-sm text-[#1D2540]/70 dark:text-white/60 truncate">
               {currentBook.grade} · {currentBook.publisher}
             </p>
           </div>
@@ -620,7 +620,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[#1D2540]/80 dark:text-white/80 flex justify-between">
                   <span>Cỡ chữ hiển thị:</span>
-                  <span className="text-[#B8431F] font-mono">{fontSize}px</span>
+                  <span className="text-[#B8431F] dark:text-[#FF9C7F] font-mono">{fontSize}px</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <button
@@ -772,7 +772,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           ───────────────────────────────────────────────────────────────────────── */}
           {readerMode === "reader" && (
             <div
-              className={`rounded-[28px] border p-6 sm:p-10 space-y-8 transition-colors duration-200 ${getPaperClasses()} ${getFontFamilyClass()}`}
+              className={`rounded-[28px] border p-6 sm:p-10 space-y-8 transition-colors duration-200 ${getPaperClasses()} ${getFontFamilyClass()} ${paperTheme === "dark" ? "dark" : "light-scope"}`}
               style={{ fontSize: `${fontSize}px`, lineHeight }}
             >
               {/* Chapter Header */}
@@ -910,7 +910,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                         <div className="p-2 rounded-xl bg-white dark:bg-[#0B1528] font-mono text-sm text-center text-[#1D2540] dark:text-white">
                           {form.latex}
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{form.meaning}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{form.meaning}</p>
                       </div>
                     ))}
                   </div>
@@ -1382,7 +1382,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 <Upload className="w-8 h-8 text-[#CC4A25] mx-auto mb-2" />
                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {uploadedFileName ? (
-                    <span className="text-[#B8431F] font-mono">Đã chọn: {uploadedFileName}</span>
+                    <span className="text-[#B8431F] dark:text-[#FF9C7F] font-mono">Đã chọn: {uploadedFileName}</span>
                   ) : (
                     "Kéo thả tệp sách vào đây hoặc nhấp để chọn tệp"
                   )}

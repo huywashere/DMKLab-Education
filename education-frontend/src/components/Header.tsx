@@ -41,7 +41,6 @@ import {
   PiFlaskDuotone,
   PiKeyboardDuotone,
   PiMagnifyingGlassBold,
-  PiMagnifyingGlassDuotone,
   PiMathOperationsDuotone,
   PiPlayCircleDuotone,
   PiSignOutDuotone,
@@ -66,7 +65,8 @@ const matchesAll = (words: string[], text: string) => {
 const SITE_PAGES: { vi: string; en: string; keywords: string; href?: string; Icon: IconType }[] = [
   { vi: "Trang chủ", en: "Home", keywords: "home bat dau hoc", href: "/", Icon: PiHouseDuotone },
   { vi: "Bài viết", en: "Articles", keywords: "blog meo hoc cam nang phu huynh tin tuc", href: "/articles", Icon: PiNewspaperDuotone },
-  { vi: "Tủ sách", en: "Books", keywords: "sach giao khoa sgk thu vien tai lieu pdf", href: "/books", Icon: PiBooksDuotone },
+  { vi: "Video bài giảng", en: "Videos", keywords: "video bai giang xem bai hoc clip", href: "/video", Icon: PiPlayCircleDuotone },
+  { vi: "Tài liệu", en: "Documents", keywords: "tai lieu sach giao khoa sgk thu vien tu sach pdf word", href: "/books", Icon: PiBooksDuotone },
   { vi: "Bảng điều khiển", en: "Dashboard", keywords: "tien do hoc tap chuoi ngay diem", href: "/dashboard", Icon: PiChartLineUpDuotone },
   { vi: "Giới thiệu", en: "About", keywords: "ve chung toi doi ngu su menh dmklab", href: "/about", Icon: PiInfoDuotone },
   { vi: "Liên hệ", en: "Contact", keywords: "ho tro email dien thoai gop y truong hoc hop tac", href: "/contact", Icon: PiEnvelopeSimpleDuotone },
@@ -89,6 +89,7 @@ interface HeaderProps {
     | "about"
     | "articles"
     | "books"
+    | "videos"
     | "contact";
   onChangeView: (
     view:
@@ -188,15 +189,14 @@ export const Header: React.FC<HeaderProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Auto-focus input when Command Palette opens
+  // Đóng hộp tìm thì xoá từ khoá (đổi state ngay khi render, không qua effect).
+  const [paletteWasOpen, setPaletteWasOpen] = useState(commandPaletteOpen);
+  if (paletteWasOpen !== commandPaletteOpen) {
+    setPaletteWasOpen(commandPaletteOpen);
+    if (!commandPaletteOpen) setSearchTerm("");
+  }
   useEffect(() => {
-    if (commandPaletteOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-    } else {
-      setSearchTerm("");
-    }
+    if (commandPaletteOpen) setTimeout(() => searchInputRef.current?.focus(), 50);
   }, [commandPaletteOpen]);
 
 
@@ -373,7 +373,8 @@ export const Header: React.FC<HeaderProps> = ({
     columns: [
       [
         { icon: FileText, label: isEn ? "Articles" : "Bài viết", desc: isEn ? "How to learn better" : "Cách học và ôn thi", onClick: () => onChangeView("articles") },
-        { icon: BookOpenText, label: isEn ? "K–12 textbooks" : "Tủ sách K–12", desc: isEn ? "Books by grade" : "Sách theo từng lớp", onClick: () => onChangeView("books") },
+        { icon: PlayCircle, label: isEn ? "Video lessons" : "Video bài giảng", desc: isEn ? "Watch by grade" : "Xem theo lớp, theo môn", onClick: () => window.location.assign("/video") },
+        { icon: BookOpenText, label: isEn ? "Documents" : "Tài liệu", desc: isEn ? "Textbooks and files" : "Sách giáo khoa, tài liệu PDF/Word", onClick: () => onChangeView("books") },
       ],
       [
         { icon: Building2, label: isEn ? "About us" : "Giới thiệu", desc: isEn ? "Who builds DMKLab" : "Về DMKLab", onClick: () => onChangeView("about") },
@@ -503,15 +504,17 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
               {(
                 [
-                  ["books", lang === "en" ? "Textbooks" : "Tủ sách"],
-                  ["articles", lang === "en" ? "Articles" : "Bài viết"],
+                  ["videos", lang === "en" ? "Videos" : "Video", () => window.location.assign("/video")],
+                  ["books", lang === "en" ? "Documents" : "Tài liệu", () => onChangeView("books")],
+                  ["articles", lang === "en" ? "Articles" : "Bài viết", () => onChangeView("articles")],
                 ] as const
-              ).map(([view, label]) => (
+              ).map(([view, label, go]) => (
                 <button
                   key={view}
                   type="button"
+                  aria-current={activeView === view ? "page" : undefined}
                   onMouseEnter={() => setActiveDropdown(null)}
-                  onClick={() => onChangeView(view)}
+                  onClick={go}
                   className={`px-2.5 py-1.5 rounded-md transition-colors cursor-pointer ${
                     activeView === view ? "text-[#111111] dark:text-white" : "text-[#3D3D3D] dark:text-[#C8C8C8] hover:text-[#111111] dark:hover:text-white"
                   }`}
@@ -526,7 +529,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
-              className="hidden md:grid place-items-center w-9 h-9 rounded-full text-[#1D2540] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition cursor-pointer"
+              className="grid place-items-center w-10 h-10 md:w-9 md:h-9 rounded-full text-[#1D2540] dark:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.1] transition cursor-pointer"
               aria-label="Tìm bài học (⌘K)"
               title="Tìm bài học (⌘K)"
             >
@@ -757,7 +760,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {(
                   [
                     [isEn ? "Ask AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-5 !w-5" />, () => onOpenAiChat(), "bg-[#DDF0E9] dark:bg-[#17312A]"],
-                    [isEn ? "Textbooks" : "Tủ sách", <PiBooksDuotone key="b" className="w-5 h-5 text-[#8A3A22]" />, () => onChangeView("books"), "bg-[#FCE4DB] dark:bg-[#3A2420]"],
+                    [isEn ? "Documents" : "Tài liệu", <PiBooksDuotone key="b" className="w-5 h-5 text-[#8A3A22]" />, () => onChangeView("books"), "bg-[#FCE4DB] dark:bg-[#3A2420]"],
                     [isEn ? "Dashboard" : "Bảng điều khiển", <PiChartLineUpDuotone key="d" className="w-5 h-5 text-[#3A2F8F]" />, () => onChangeView("dashboard"), "bg-[#E8E4FC] dark:bg-[#272347]"],
                   ] as const
                 ).map(([label, icon, run, tone]) => (
@@ -981,7 +984,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <button
           onClick={() => onChangeView("student")}
-          className={`flex flex-col items-center gap-0.5 text-[10px] font-semibold transition cursor-pointer ${
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold transition cursor-pointer ${
             activeView === "student" ? "text-[#111111] dark:text-white font-bold" : "text-[#6B6B6B] dark:text-slate-400"
           }`}
         >
@@ -990,16 +993,19 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
-          onClick={() => setCommandPaletteOpen(true)}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition cursor-pointer"
+          onClick={() => window.location.assign("/video")}
+          aria-current={activeView === "videos" ? "page" : undefined}
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold transition cursor-pointer ${
+            activeView === "videos" ? "text-[#111111] dark:text-white font-bold" : "text-slate-500 dark:text-slate-400"
+          }`}
         >
-          <PiMagnifyingGlassDuotone className="w-4 h-4" />
-          <span>Tìm kiếm</span>
+          <PlayCircle className="w-4 h-4" />
+          <span>Video</span>
         </button>
 
         <button
           onClick={onOpenAiChat}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#111111] dark:text-white transition cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-bold text-[#111111] dark:text-white transition cursor-pointer"
         >
           <div className="w-7 h-7 -mt-2 rounded-full bg-[#111111] dark:bg-white flex items-center justify-center">
             <AiTutorMascot className="!h-6 !w-6" />
@@ -1008,16 +1014,14 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
-          onClick={openBookmarksModal}
-          className="relative flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition cursor-pointer"
+          onClick={() => onChangeView("books")}
+          aria-current={activeView === "books" ? "page" : undefined}
+          className={`flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold transition cursor-pointer ${
+            activeView === "books" ? "text-[#111111] dark:text-white font-bold" : "text-slate-500 dark:text-slate-400"
+          }`}
         >
-          <Bookmark className="w-4 h-4" />
-          {bookmarks.length > 0 && (
-            <span className="absolute -top-1 right-2 min-w-3 h-3 px-0.5 rounded-full bg-amber-500 text-white text-[8px] font-bold flex items-center justify-center">
-              {bookmarks.length}
-            </span>
-          )}
-          <span>Đã lưu</span>
+          <BookOpenText className="w-4 h-4" />
+          <span>Tài liệu</span>
         </button>
 
         <button
@@ -1028,7 +1032,7 @@ export const Header: React.FC<HeaderProps> = ({
               onOpenLogin();
             }
           }}
-          className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 transition cursor-pointer"
+          className="flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold text-slate-500 dark:text-slate-400 transition cursor-pointer"
         >
           <UserIcon className="w-4 h-4" />
           <span>{currentUser ? "Cá nhân" : "Đăng nhập"}</span>

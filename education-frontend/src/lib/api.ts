@@ -550,6 +550,17 @@ export interface ContactFormData {
   honeypot?: string;
 }
 
+const toSubject = (s: BackendSubject, gradeId: string): Subject => ({
+  id: s.id,
+  gradeId,
+  name: s.name,
+  code: s.code,
+  color: s.color || "#5146C9",
+  icon: s.icon || "book",
+  totalLessons: 0,
+  completedLessons: 0,
+});
+
 const apiCache = {
   grades: null as Grade[] | null,
   subjects: new Map<string, Subject[]>(),
@@ -1089,33 +1100,36 @@ export const api = {
     return MOCK_GRADES;
   },
 
+  /** Lỗi mạng hoặc HTTP thì ném lỗi (không trả môn giả) để màn hình báo mất kết nối, khác với lớp thật sự chưa có môn. */
   async getSubjects(gradeId: string): Promise<Subject[]> {
     if (apiCache.subjects.has(gradeId)) {
       return apiCache.subjects.get(gradeId)!;
     }
+    const res = await fetch(`${API_BASE}/grades/${gradeId}/subjects`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    const mapped: Subject[] = json.success && Array.isArray(json.data) ? json.data.map((s: BackendSubject) => toSubject(s, gradeId)) : [];
+    if (mapped.length > 0) apiCache.subjects.set(gradeId, mapped);
+    return mapped;
+  },
+
+  /** Môn của mọi lớp trong 1 request, chia sẵn vào cache của getSubjects. Trả false khi không tải được. */
+  async prefetchAllSubjects(gradeIds: string[]): Promise<boolean> {
+    if (gradeIds.every((id) => apiCache.subjects.has(id))) return true;
     try {
-      const res = await fetch(`${API_BASE}/grades/${gradeId}/subjects`);
-      if (!res.ok) throw new Error("API failed");
+      const res = await fetch(`${API_BASE}/subjects`);
+      if (!res.ok) return false;
       const json = await res.json();
-      if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-        const mapped = json.data.map((s: BackendSubject) => ({
-          id: s.id,
-          gradeId: gradeId,
-          name: s.name,
-          code: s.code,
-          color: s.color || "#5146C9",
-          icon: s.icon || "book",
-          totalLessons: 0,
-          completedLessons: 0,
-        }));
-        apiCache.subjects.set(gradeId, mapped);
-        return mapped;
+      if (!json.success || !Array.isArray(json.data)) return false;
+      const byGrade = new Map<string, Subject[]>(gradeIds.map((id) => [id, []]));
+      for (const s of json.data as (BackendSubject & { gradeId: string })[]) {
+        byGrade.get(s.gradeId)?.push(toSubject(s, s.gradeId));
       }
+      byGrade.forEach((list, id) => apiCache.subjects.set(id, list));
+      return true;
     } catch {
-      // Fallback
+      return false;
     }
-    // Không hiện môn học giả khi API lỗi: để màn hình báo lỗi / trống.
-    return [];
   },
 
   async getLessons(subjectId: string): Promise<Lesson[]> {

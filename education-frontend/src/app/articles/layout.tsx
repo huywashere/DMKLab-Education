@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Bài Viết & Cẩm Nang K–12 | DMKLab Education",
+  title: "Bài Viết & Cẩm Nang K–12",
   description:
     "Kho bài viết chuyên sâu về phương pháp học Toán tư duy Socratic, ứng dụng AI trong trường học K–12, phương pháp Pomodoro và cẩm nang đồng hành cùng con.",
   keywords: [

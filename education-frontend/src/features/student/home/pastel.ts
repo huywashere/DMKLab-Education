@@ -6,8 +6,8 @@ export const PASTEL = [
   { card: "bg-[#DDF0E9] dark:bg-[#17312A]", ink: "text-[#1F5B48] dark:text-[#BFE7D8]", chip: "bg-[#BFE3D5] dark:bg-[#21443A]" }, // xanh bạc hà
 ] as const;
 
-/** Nhãn nhỏ viết hoa màu san hô phía trên tiêu đề (đủ tương phản 4.5:1 trên nền kem). */
-export const EYEBROW = "text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]";
+/** Nhãn nhỏ viết hoa màu san hô phía trên tiêu đề (đủ 4.5:1 trên nền kem lẫn thẻ pastel). */
+export const EYEBROW = "text-xs font-bold uppercase tracking-[0.12em] text-[#A33A1A] dark:text-[#FF9C7F]";
 /** Tiêu đề khối: chữ đậm, màu xanh than. */
 export const HEADING = "font-bold tracking-[-0.015em] text-[#1D2540] dark:text-white text-balance";
 /** Nút chính san hô (chữ trắng đạt 4.5:1). */

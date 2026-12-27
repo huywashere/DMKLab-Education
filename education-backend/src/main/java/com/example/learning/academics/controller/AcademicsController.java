@@ -31,6 +31,15 @@ public class AcademicsController {
                 .body(ApiResponse.success(academicsService.getAllGrades()));
     }
 
+    /** Môn của mọi lớp trong 1 lần gọi (1 truy vấn JOIN), thay cho 12 lần gọi /grades/{id}/subjects ở trang chủ. */
+    @GetMapping("/subjects")
+    @Operation(summary = "Lấy môn học của tất cả khối lớp")
+    public ResponseEntity<ApiResponse<List<AcademicsService.SubjectSummary>>> getAllSubjects() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(30, TimeUnit.MINUTES).cachePublic())
+                .body(ApiResponse.success(academicsService.getAllSubjects()));
+    }
+
     @GetMapping("/grades/{gradeId}/subjects")
     @Operation(summary = "Lấy danh sách môn học theo khối lớp (Được cache 12h)")
     public ResponseEntity<ApiResponse<List<Subject>>> getSubjectsByGrade(@PathVariable UUID gradeId) {

@@ -90,13 +90,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setFailedAttempts(0);
       setIsSsoModalOpen(false);
       onSuccess(user);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof MfaRequiredError) {
         setIsSsoModalOpen(false);
         setMfaToken(err.mfaToken);
         return;
       }
-      setSsoError(err.message || "Đăng nhập SSO thất bại. Vui lòng kiểm tra lại kết nối.");
+      setSsoError((err instanceof Error && err.message) || "Đăng nhập SSO thất bại. Vui lòng kiểm tra lại kết nối.");
     } finally {
       setSsoLoading(false);
     }
@@ -122,8 +122,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setForgotSuccess(res);
       // Mã OTP chỉ được gửi tới email, không bao giờ nằm trong phản hồi của máy chủ.
       setForgotStep(2);
-    } catch (err: any) {
-      setForgotError(err.message || "Không thể gửi mã OTP.");
+    } catch (err: unknown) {
+      setForgotError((err instanceof Error && err.message) || "Không thể gửi mã OTP.");
     } finally {
       setForgotLoading(false);
     }
@@ -144,18 +144,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setForgotStep(1);
         setForgotSuccess(null);
       }, 2000);
-    } catch (err: any) {
-      setForgotError(err.message || "Đặt lại mật khẩu thất bại.");
+    } catch (err: unknown) {
+      setForgotError((err instanceof Error && err.message) || "Đặt lại mật khẩu thất bại.");
     } finally {
       setForgotLoading(false);
     }
   };
   // Countdown timer cho Lockout
   React.useEffect(() => {
-    if (!lockedUntil) {
-      setLockoutRemainingSec(0);
-      return;
-    }
+    if (!lockedUntil) return; // mọi chỗ hiện số giây còn lại đều chỉ hiện khi đang khoá
 
     const interval = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((lockedUntil - Date.now()) / 1000));
@@ -192,7 +189,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       setFailedAttempts(0);
       onSuccess(user);
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof MfaRequiredError) {
         // Mật khẩu đúng: không tính là lần sai, chuyển sang bước nhập mã.
         setFailedAttempts(0);
@@ -213,7 +210,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       } else {
         const remain = 5 - nextFail;
         setErrorMessage(
-          `${err.message || "Tài khoản hoặc mật khẩu không chính xác."} (Còn ${remain} lần thử trước khi phải chờ 15 phút)`
+          `${(err instanceof Error && err.message) || "Tài khoản hoặc mật khẩu không chính xác."} (Còn ${remain} lần thử trước khi phải chờ 15 phút)`
         );
       }
     } finally {

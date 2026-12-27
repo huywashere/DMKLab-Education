@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* .light-scope: vùng luôn sáng (giấy trắng/sepia của trình đọc sách) dù cả trang đang ở chế độ tối. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light-scope, .light-scope *)));
 
 /* Giao diện pastel (cùng tông trang chủ): mọi trang dùng slate-* và blue-* đổi theo một chỗ.
    slate = kem ấm → xanh than; blue = tím oải hương → tím chàm. */

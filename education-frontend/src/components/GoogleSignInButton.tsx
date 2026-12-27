@@ -84,8 +84,10 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   // Giữ callback mới nhất mà không phải khởi tạo lại Google mỗi lần render.
   const onCredentialRef = useRef(onCredential);
   const onErrorRef = useRef(onError);
-  onCredentialRef.current = onCredential;
-  onErrorRef.current = onError;
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+    onErrorRef.current = onError;
+  });
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
 
   useEffect(() => {

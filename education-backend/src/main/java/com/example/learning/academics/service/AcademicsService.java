@@ -36,6 +36,14 @@ public class AcademicsService {
         return subjectRepository.findByGradeIdOrderByDisplayOrderAsc(gradeId);
     }
 
+    public record SubjectSummary(UUID id, UUID gradeId, String name, String code, String color, String icon, int displayOrder) {}
+
+    public List<SubjectSummary> getAllSubjects() {
+        return subjectRepository.findAllWithGrade().stream()
+                .map(s -> new SubjectSummary(s.getId(), s.getGrade().getId(), s.getName(), s.getCode(), s.getColor(), s.getIcon(), s.getDisplayOrder()))
+                .toList();
+    }
+
     @CacheEvict(value = {CacheConfig.CACHE_GRADES, CacheConfig.CACHE_SUBJECTS}, allEntries = true)
     public void evictAcademicsCache() {
         log.info("[CACHE_EVICT] Đã xóa cache danh mục khối lớp và môn học");

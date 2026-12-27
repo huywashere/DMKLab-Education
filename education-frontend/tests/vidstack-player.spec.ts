@@ -193,22 +193,28 @@ test.describe("Trang chủ: học theo lớp (danh mục giả lập)", () => {
     { id: "g-6", name: "Lớp 6", code: "GRADE_6", level: "SECONDARY", displayOrder: 6 },
   ];
 
+  const SUBJECTS = [
+    { id: "s-math-5", gradeId: "g-5", name: "Toán 5", code: "MATH_5", color: "#1865F2" },
+    { id: "s-empty-5", gradeId: "g-5", name: "Âm nhạc 5", code: "MUSIC_5", color: "#7C3AED" },
+  ];
+  // Mọi request hỏi môn theo từng lớp: trang chủ phải lấy môn của mọi lớp trong 1 lần gọi /subjects.
+  let perGradeCalls = 0;
+
   test.beforeEach(async ({ page }) => {
+    perGradeCalls = 0;
     await mockCatalog(page);
     await page.route(/\/api\/v1\/grades$/, (route) => route.fulfill(ok(GRADES)));
-    await page.route("**/api/v1/grades/g-5/subjects", (route) =>
-      route.fulfill(ok([
-        { id: "s-math-5", name: "Toán 5", code: "MATH_5", color: "#1865F2" },
-        { id: "s-empty-5", name: "Âm nhạc 5", code: "MUSIC_5", color: "#7C3AED" },
-      ]))
-    );
-    await page.route("**/api/v1/grades/g-6/subjects", (route) => route.fulfill(ok([])));
+    await page.route(/\/api\/v1\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
+    await page.route(/\/api\/v1\/grades\/[^/]+\/subjects$/, (route) => {
+      perGradeCalls++;
+      return route.abort();
+    });
     await page.route("**/api/v1/subjects/s-math-5/lessons", (route) => route.fulfill(ok(LESSONS)));
     await page.route("**/api/v1/subjects/s-empty-5/lessons", (route) => route.fulfill(ok([])));
-    await page.goto("/");
   });
 
   test("1. Bấm môn mở bài đầu tiên; môn chưa có bài thì báo rõ; lớp chưa có môn thì báo rõ", async ({ page }) => {
+    await page.goto("/");
     const explorer = page.locator("#chon-lop");
     await explorer.scrollIntoViewIfNeeded();
 
@@ -219,7 +225,24 @@ test.describe("Trang chủ: học theo lớp (danh mục giả lập)", () => {
     await expect(explorer.getByText(/Lớp 6 chưa có môn học nào/)).toBeVisible();
 
     await explorer.getByRole("tab", { name: /Tiểu học/ }).click();
+    expect(perGradeCalls).toBe(0);
     await explorer.getByRole("button", { name: /Toán 5/ }).click();
     await expect(page.locator("h1")).toContainText(LESSONS[0].title);
+  });
+
+  test("2. Mất kết nối thì báo rõ (không nói lớp chưa có môn) và Thử lại tải được", async ({ page }) => {
+    await page.route(/\/api\/v1\/subjects$/, (route) => route.abort());
+    await page.goto("/");
+    const explorer = page.locator("#chon-lop");
+    await explorer.scrollIntoViewIfNeeded();
+    await expect(explorer.getByRole("alert")).toContainText("Không kết nối được máy chủ");
+    await expect(explorer.getByText(/chưa có môn học nào/)).toHaveCount(0);
+
+    await page.unroute(/\/api\/v1\/subjects$/);
+    await page.unroute(/\/api\/v1\/grades\/[^/]+\/subjects$/);
+    await page.route(/\/api\/v1\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
+    await page.route("**/api/v1/grades/g-5/subjects", (route) => route.fulfill(ok(SUBJECTS)));
+    await explorer.getByRole("button", { name: "Thử lại" }).click();
+    await expect(explorer.getByRole("button", { name: /Toán 5/ })).toBeVisible();
   });
 });

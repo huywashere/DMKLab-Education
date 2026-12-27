@@ -90,7 +90,7 @@ const QuizMock: React.FC<{ isVi: boolean }> = ({ isVi }) => {
       <div className="p-4 sm:p-5 space-y-3">
         <p className="text-sm font-bold text-slate-900 dark:text-white">{isVi ? "1/2 + 1/3 bằng bao nhiêu?" : "What is 1/2 + 1/3?"}</p>
         <div className="grid grid-cols-2 gap-2 text-sm font-semibold">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 text-rose-600">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-900 text-rose-700 dark:text-rose-300">
             <XCircle className="w-4 h-4" /> 2/5
           </div>
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300">

@@ -17,28 +17,33 @@ export const KnowledgeBasePanel: React.FC = () => {
   const [subjectId, setSubjectId] = useState("");
   const [gradeLevel, setGradeLevel] = useState("");
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState<null | "load" | "upload" | "sync" | "reindex" | string>(null);
+  const [busy, setBusy] = useState<null | "load" | "upload" | "sync" | "reindex" | string>("load"); // tải lần đầu khi mở
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Chỉ đặt state sau khi có kết quả, nên gọi được ngay trong effect lúc mở bảng.
+  const fetchAll = useCallback(
+    () =>
+      Promise.all([api.getKnowledgeDocuments(), api.getKnowledgeTopics()])
+        .then(([docs, tps]) => {
+          setDocuments(docs);
+          setTopics(tps);
+        })
+        .catch((err: unknown) => setError(getErrorMessage(err, "Không tải được kho tri thức")))
+        .finally(() => setBusy(null)),
+    []
+  );
+
   const load = useCallback(async () => {
     setBusy("load");
     setError(null);
-    try {
-      const [docs, tps] = await Promise.all([api.getKnowledgeDocuments(), api.getKnowledgeTopics()]);
-      setDocuments(docs);
-      setTopics(tps);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, "Không tải được kho tri thức"));
-    } finally {
-      setBusy(null);
-    }
-  }, []);
+    await fetchAll();
+  }, [fetchAll]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchAll();
+  }, [fetchAll]);
 
   const handleUpload = async (file: File) => {
     setError(null);

@@ -35,7 +35,8 @@ const subjectMark = (name: string) => {
 export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrade, onOpenLesson }) => {
   const [grades, setGrades] = useState<Grade[]>([]);
   const [gradeId, setGradeId] = useState<string>(selectedGrade.id);
-  const [result, setResult] = useState<{ gradeId: string; subjects: Subject[] } | null>(null);
+  const [result, setResult] = useState<{ gradeId: string; subjects: Subject[]; failed?: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Id các lớp đã có môn học; null khi chưa biết (lúc đó không làm mờ lớp nào).
@@ -51,11 +52,14 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
     api.getGrades().then(async (list) => {
       if (!alive) return;
       const sorted = [...list].sort((a, b) => a.displayOrder - b.displayOrder);
+      // Môn của mọi lớp trong 1 request, tải trước khi hiện lớp để khối môn học dùng ngay cache này.
+      const prefetched = await api.prefetchAllSubjects(sorted.map((g) => g.id));
+      if (!alive) return;
       setGrades(sorted);
       // Lớp đang chọn có thể là bản ghi mặc định (id giả): đổi sang bản ghi thật cùng mã.
       setGradeId((prev) => sorted.find((g) => g.id === prev)?.id ?? sorted.find((g) => g.code === selectedGrade.code)?.id ?? sorted[0]?.id ?? prev);
-
-      // Hỏi môn của mọi lớp (12 yêu cầu nhỏ, có cache) để không mở sẵn một lớp trống.
+      // Mất kết nối thì không biết lớp nào trống: không làm mờ lớp nào.
+      if (!prefetched) return;
       const counts = await Promise.all(sorted.map((g) => api.getSubjects(g.id).then((s) => s.length, () => 0)));
       if (!alive) return;
       const filled = new Set(sorted.filter((_, i) => counts[i] > 0).map((g) => g.id));
@@ -74,7 +78,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
     return () => {
       alive = false;
     };
-  }, [selectedGrade.code]);
+  }, [selectedGrade.code, attempt]);
 
   const chooseGrade = (id: string) => {
     setGradeId(id);
@@ -83,19 +87,21 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
   };
 
   useEffect(() => {
+    if (grades.length === 0) return; // chờ danh sách lớp (và môn tải trước) xong
     let alive = true;
     api
       .getSubjects(gradeId)
       .then((subjects) => alive && setResult({ gradeId, subjects }))
-      .catch(() => alive && setResult({ gradeId, subjects: [] }));
+      .catch(() => alive && setResult({ gradeId, subjects: [], failed: true }));
     return () => {
       alive = false;
     };
-  }, [gradeId]);
+  }, [gradeId, grades]);
 
   const activeGrade = grades.find((g) => g.id === gradeId);
   const level = activeGrade?.level ?? selectedGrade.level;
   const loading = result?.gradeId !== gradeId;
+  const failed = !loading && result?.failed;
   const subjects = loading ? [] : (result?.subjects ?? []);
 
   const pickLevel = (key: Grade["level"]) => {
@@ -174,7 +180,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                     active
                       ? "border-[#1D2540] bg-[#E8E4FC] dark:bg-[#272347] dark:border-white text-[#1D2540] dark:text-white font-semibold"
                       : empty
-                        ? "border-dashed border-[#D4D4D4] dark:border-slate-700 text-[#9A9A9A] dark:text-slate-500 hover:border-[#9A9A9A]"
+                        ? "border-dashed border-[#D4D4D4] dark:border-slate-700 text-[#6B6B6B] dark:text-slate-400 hover:border-[#9A9A9A]"
                         : "border-[#E5E5E5] dark:border-slate-700 text-[#444444] dark:text-slate-300 hover:border-[#9A9A9A]"
                   }`}
                 >
@@ -190,6 +196,17 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
           {loading ? (
             <div className="flex py-10 text-[#9A9A9A]">
               <Loader size={32} label={isVi ? "Đang tải môn học" : "Loading subjects"} />
+            </div>
+          ) : failed ? (
+            <div role="alert" className="py-10 flex flex-wrap items-center gap-3 text-sm text-[#4A5068] dark:text-slate-300">
+              {isVi ? "Không kết nối được máy chủ nên chưa tải được môn học." : "Could not reach the server to load subjects."}
+              <button
+                type="button"
+                onClick={() => { setResult(null); setAttempt((n) => n + 1); }}
+                className="min-h-10 px-4 rounded-full bg-[#1D2540] dark:bg-white text-white dark:text-[#1D2540] font-semibold cursor-pointer"
+              >
+                {isVi ? "Thử lại" : "Try again"}
+              </button>
             </div>
           ) : subjects.length === 0 ? (
             <p className="text-sm text-[#6B6B6B] dark:text-slate-400 py-10">
@@ -207,7 +224,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                     disabled={openingId !== null}
                     className={`group text-left cursor-pointer disabled:cursor-wait rounded-[24px] p-4 sm:p-5 min-h-40 sm:min-h-52 flex flex-col justify-between hover:-translate-y-1 transition-transform duration-300 ${tone.card}`}
                   >
-                    <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white dark:bg-white/10 grid place-items-center font-extrabold text-lg sm:text-xl" style={{ color: s.color }}>
+                    <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white grid place-items-center font-extrabold text-lg sm:text-xl" style={{ color: s.color }}>
                       {openingId === s.id ? <Loader size={24} label={isVi ? "Đang mở bài học" : "Opening lesson"} /> : subjectMark(s.name)}
                     </span>
                     <span>

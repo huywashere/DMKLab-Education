@@ -5,10 +5,10 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import "./HomeHero.css";
 import { AiTutorMascot } from "./AiTutorMascot";
+import { LessonCard } from "./LessonCard";
 import { Lesson } from "@/types";
 import { Play } from "@/components/icons";
 import {
-  PiArrowUpRightBold,
   PiChatsCircleDuotone,
   PiCheckCircleFill,
   PiListChecksDuotone,
@@ -16,7 +16,7 @@ import {
   PiVideoDuotone,
   PiXCircleFill,
 } from "react-icons/pi";
-import { CORAL_OUTLINE, CREAM, EYEBROW, HEADING, PASTEL } from "./pastel";
+import { CREAM, EYEBROW, HEADING, PASTEL } from "./pastel";
 
 interface HomeHeroProps {
   isVi: boolean;
@@ -26,12 +26,6 @@ interface HomeHeroProps {
   onOpenRegister?: () => void;
   onOpenContact?: () => void;
 }
-
-const formatDuration = (secs: number, isVi: boolean) => {
-  if (!secs) return null;
-  const m = Math.max(1, Math.round(secs / 60));
-  return isVi ? `${m} phút` : `${m} min`;
-};
 
 /** Ảnh minh hoạ do người dùng cung cấp, đã nén WebP và giữ nền trong suốt. */
 const ProblemStrip: React.FC<{ isVi: boolean }> = ({ isVi }) => (
@@ -250,50 +244,9 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             <p className={EYEBROW}>{isVi ? "Vừa xuất bản" : "Just published"}</p>
             <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.15] ${HEADING}`}>{isVi ? "Bài học mới" : "New lessons"}</h2>
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {lessons.map((lesson, i) => {
-                const tone = PASTEL[i % PASTEL.length];
-                const duration = formatDuration(lesson.durationSeconds, isVi);
-                return (
-                  <button
-                    key={lesson.id}
-                    type="button"
-                    onClick={() => onOpenLesson(lesson)}
-                    className="group text-left cursor-pointer rounded-[24px] bg-white dark:bg-[#121B30] ring-1 ring-black/[0.06] dark:ring-white/10 p-2.5 hover:-translate-y-1 hover:shadow-[0_18px_40px_-24px_rgba(29,37,64,0.45)] transition-[transform,box-shadow] duration-300"
-                  >
-                    <span className={`relative block h-40 rounded-[18px] overflow-hidden ${tone.card}`}>
-                      {lesson.thumbnailUrl ? (
-                        <Image src={lesson.thumbnailUrl} alt="" fill unoptimized className="object-cover" />
-                      ) : (
-                        <span className={`absolute inset-0 grid place-items-center ${tone.ink}`}>
-                          <span className="w-14 h-14 rounded-2xl bg-white/80 dark:bg-white/10 grid place-items-center">
-                            <Play className="w-6 h-6 ml-0.5 fill-current" />
-                          </span>
-                        </span>
-                      )}
-                      {duration && (
-                        <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-white/95 dark:bg-slate-900/90 text-xs font-semibold text-[#1D2540] dark:text-white">
-                          {duration}
-                        </span>
-                      )}
-                    </span>
-                    <span className="block px-2 pt-3 pb-2">
-                      {lesson.subjectName && (
-                        <span className={`inline-block max-w-full truncate px-2.5 py-0.5 rounded-full text-xs font-semibold ${tone.chip} ${tone.ink}`}>
-                          {lesson.subjectName}
-                        </span>
-                      )}
-                      <span className="mt-2 block text-base font-bold leading-snug line-clamp-2 text-[#1D2540] dark:text-white">{lesson.title}</span>
-                      <span className="mt-3 flex items-center justify-between gap-2">
-                        <span className="text-xs text-[#6B7088] dark:text-slate-400 truncate">{lesson.gradeName ?? (isVi ? "Bài học" : "Lesson")}</span>
-                        <span className={CORAL_OUTLINE}>
-                          {isVi ? "Vào học" : "Start"}
-                          <PiArrowUpRightBold className="w-3.5 h-3.5" />
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+              {lessons.map((lesson, i) => (
+                <LessonCard key={lesson.id} lesson={lesson} index={i} isVi={isVi} onOpen={onOpenLesson} />
+              ))}
             </div>
           </div>
         )}

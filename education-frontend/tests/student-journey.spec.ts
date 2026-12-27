@@ -127,9 +127,18 @@ test.describe("Hành trình khách & đăng nhập", () => {
     await expect(page.getByText(/link xác nhận không đầy đủ/i)).toBeVisible();
   });
 
-  test("7. Tủ sách K-12 vẫn mở được", async ({ page }) => {
-    await page.goto("/books");
-    await expect(page).toHaveURL(/books/);
-    await expect(page.getByText(/Tủ Sách|Sách Giáo Khoa/i).first()).toBeVisible();
+  test("7. Navbar có tab Video và Tài liệu, mở đúng trang", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+
+    await nav.getByRole("button", { name: "Video", exact: true }).click();
+    await expect(page).toHaveURL(/\/video$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Học qua video" })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Video", exact: true })).toHaveAttribute("aria-current", "page");
+
+    await nav.getByRole("button", { name: "Tài liệu", exact: true }).click();
+    await expect(page).toHaveURL(/\/books$/);
+    await expect(page.getByRole("heading", { name: "Thư viện tài liệu" })).toBeVisible();
   });
 });

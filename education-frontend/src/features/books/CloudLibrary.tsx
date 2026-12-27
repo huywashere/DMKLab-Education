@@ -20,7 +20,7 @@ const toneOf = (category: string) =>
 function FilterRow({ label, options, value, onChange }: { label: string; options: [string, number][]; value: string; onChange: (v: string) => void }) {
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</span>
       {options.map(([name, count]) => (
         <button
           key={name}
@@ -133,7 +133,7 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
 
       {error && <p role="alert" className="mt-6 text-sm font-medium text-rose-600">{error}</p>}
       {books && filtered.length === 0 && !error && (
-        <p className="mt-6 text-sm text-slate-500">{books.length ? "Không có sách nào khớp bộ lọc." : "Chưa có tài liệu nào."}</p>
+        <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">{books.length ? "Không có sách nào khớp bộ lọc." : "Chưa có tài liệu nào."}</p>
       )}
 
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -166,7 +166,7 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
               <span className="flex flex-1 flex-col gap-1.5 p-3">
                 <span className={`self-start rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${toneOf(b.category)}`}>{b.category}</span>
                 <span className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{b.title}</span>
-                <span className="mt-auto pt-1 text-xs text-slate-500">
+                <span className="mt-auto pt-1 text-xs text-slate-500 dark:text-slate-400">
                   {[b.subject, b.grade ? `Lớp ${b.grade}` : null, `${b.parts.length} phần`, mb(b.bytes)].filter(Boolean).join(" · ")}
                 </span>
               </span>
@@ -193,7 +193,7 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
             <div className="flex flex-wrap items-center gap-2">
               <div className="mr-auto min-w-0">
                 <p className="truncate font-semibold text-slate-900 dark:text-white">{reading.title}</p>
-                <p className="text-xs text-slate-500">{[reading.category, reading.subject, reading.grade ? `Lớp ${reading.grade}` : null].filter(Boolean).join(" · ")}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{[reading.category, reading.subject, reading.grade ? `Lớp ${reading.grade}` : null].filter(Boolean).join(" · ")}</p>
               </div>
               {onAskTutor && (
                 <button
