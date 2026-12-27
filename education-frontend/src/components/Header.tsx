@@ -22,17 +22,26 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
-  Sliders,
   Home,
   Menu,
   X,
-  ArrowRight,
 } from "@/components/icons";
 import {
+  PiArrowRightBold,
+  PiBookmarkSimpleDuotone,
+  PiBookOpenTextDuotone,
+  PiBooksDuotone,
+  PiChartLineUpDuotone,
+  PiFlaskDuotone,
+  PiKeyboardDuotone,
+  PiMagnifyingGlassBold,
   PiMagnifyingGlassDuotone,
-  PiSignOutBold,
-  PiSquaresFourFill,
+  PiMathOperationsDuotone,
+  PiPlayCircleDuotone,
+  PiSignOutDuotone,
+  PiSquaresFourDuotone,
   PiTranslateDuotone,
+  PiUserCircleDuotone,
 } from "react-icons/pi";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -452,115 +461,100 @@ export const Header: React.FC<HeaderProps> = ({
                   <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${showUserDropdown ? "rotate-180" : ""}`} />
                 </button>
 
-                {/* Consolidated Developer-First User Menu */}
+                {/* Menu tài khoản: nền kem, mỗi mục một ô icon pastel như phần thân trang chủ. */}
                 {showUserDropdown && (
                   <div
-                    className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#0B172E] text-slate-800 dark:text-slate-100 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-150"
+                    role="menu"
+                    className="absolute right-0 mt-3 w-72 bg-[#FBFAF3] dark:bg-[#121730] text-[#1D2540] dark:text-slate-100 rounded-[24px] shadow-[0_24px_60px_-20px_rgba(29,37,64,0.35)] ring-1 ring-[#E8E5DA] dark:ring-white/10 p-2 z-50 animate-in fade-in zoom-in-95 duration-150"
                     onMouseLeave={() => setShowUserDropdown(false)}
                   >
-                    {/* User Header */}
-                    <div className="p-3 border-b border-slate-100 dark:border-slate-800">
-                      <p className="font-bold text-slate-900 dark:text-white truncate">
-                        {currentUser.fullName}
-                      </p>
-                      <p className="text-[11px] text-slate-400 truncate">@{currentUser.username}</p>
-                      <span className="inline-block mt-1 px-2 py-0.5 text-[9px] font-mono font-bold rounded bg-slate-100 dark:bg-slate-800 text-[#5146C9] dark:text-blue-400">
-                        {currentUser.role}
+                    <div className="flex items-center gap-3 rounded-[18px] bg-white dark:bg-white/5 p-3">
+                      <img
+                        src={currentUser.avatarUrl}
+                        alt=""
+                        className="w-11 h-11 rounded-full object-cover bg-[#E8E4FC]"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-[15px] leading-tight truncate">{currentUser.fullName}</p>
+                        <p className="text-xs text-[#6B6E83] dark:text-slate-400 truncate">@{currentUser.username}</p>
+                      </div>
+                      <span className="ml-auto shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#E8E4FC] text-[#3A2F8F] dark:bg-[#352E63] dark:text-[#D6D0FA]">
+                        {currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN"
+                          ? "Quản trị"
+                          : currentUser.role === "TEACHER"
+                            ? "Giáo viên"
+                            : currentUser.role === "PARENT"
+                              ? "Phụ huynh"
+                              : "Học sinh"}
                       </span>
                     </div>
 
-                    {/* Quick Tools & Shortcuts */}
-                    <div className="py-1 space-y-0.5">
-                      <button
-                        onClick={() => {
-                          if (currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN") {
-                            window.location.href = "/admin";
-                          } else {
-                            onChangeView("dashboard");
-                          }
-                          setShowUserDropdown(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
-                      >
-                        <span className="flex items-center gap-2">
-                          <PiSquaresFourFill className="w-4 h-4 text-[#5146C9]" />
-                          <span>{currentUser.role === "ADMIN" ? "Cổng Quản Trị" : "Bảng Điều Khiển"}</span>
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          onOpenProfile();
-                          setShowUserDropdown(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
-                      >
-                        <UserIcon className="w-4 h-4 text-emerald-500" />
-                        <span>Hồ sơ & Huy hiệu</span>
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          openBookmarksModal();
-                          setShowUserDropdown(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
-                      >
-                        <span className="flex items-center gap-2">
-                          <Bookmark className="w-4 h-4 text-amber-500" />
-                          <span>Bài học đã lưu</span>
-                        </span>
-                        {bookmarks.length > 0 && (
-                          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                            {bookmarks.length}
+                    <div className="mt-2 space-y-0.5">
+                      {(
+                        [
+                          {
+                            key: "home",
+                            label: currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN" ? "Trang quản trị" : "Bảng điều khiển",
+                            icon: PiSquaresFourDuotone,
+                            tone: "bg-[#E8E4FC] text-[#3A2F8F]",
+                            run: () => {
+                              if (currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN") window.location.href = "/admin";
+                              else onChangeView("dashboard");
+                            },
+                          },
+                          { key: "profile", label: "Hồ sơ và huy hiệu", icon: PiUserCircleDuotone, tone: "bg-[#DDF0E9] text-[#1F5B48]", run: onOpenProfile },
+                          {
+                            key: "saved",
+                            label: "Bài đã lưu",
+                            icon: PiBookmarkSimpleDuotone,
+                            tone: "bg-[#FCE4DB] text-[#8A3A22]",
+                            run: openBookmarksModal,
+                            badge: bookmarks.length > 0 ? String(bookmarks.length) : undefined,
+                          },
+                          { key: "keys", label: "Phím tắt và trợ năng", icon: PiKeyboardDuotone, tone: "bg-[#EEF7B8] text-[#3D4A0B]", run: openShortcuts },
+                          {
+                            key: "lang",
+                            label: "Ngôn ngữ",
+                            icon: PiTranslateDuotone,
+                            tone: "bg-[#E8E4FC] text-[#3A2F8F]",
+                            run: () => setLang(lang === "vi" ? "en" : "vi"),
+                            badge: lang === "vi" ? "Tiếng Việt" : "English",
+                          },
+                        ] as { key: string; label: string; icon: React.ComponentType<{ className?: string }>; tone: string; run: () => void; badge?: string }[]
+                      ).map(({ key, label, icon: Icon, tone, run, badge }) => (
+                        <button
+                          key={key}
+                          role="menuitem"
+                          onClick={() => {
+                            run();
+                            setShowUserDropdown(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-2 py-2 rounded-[14px] text-left text-sm font-semibold hover:bg-white dark:hover:bg-white/5 cursor-pointer transition-colors"
+                        >
+                          <span className={`w-8 h-8 rounded-[10px] grid place-items-center shrink-0 ${tone}`}>
+                            <Icon className="w-[18px] h-[18px]" />
                           </span>
-                        )}
-                      </button>
+                          <span className="flex-1">{label}</span>
+                          {badge && (
+                            <span className="text-xs font-semibold text-[#6B6E83] dark:text-slate-400">{badge}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
 
+                    <div className="mt-2 pt-2 border-t border-[#E8E5DA] dark:border-white/10">
                       <button
-                        onClick={() => {
-                          openShortcuts();
-                          setShowUserDropdown(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
-                      >
-                        <Sliders className="w-4 h-4 text-slate-500" />
-                        <span>Phím tắt & Trợ năng (?)</span>
-                      </button>
-
-                      <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
-
-                      {/* Language Switch */}
-                      <button
-                        onClick={() => {
-                          setLang(lang === "vi" ? "en" : "vi");
-                          setShowUserDropdown(false);
-                        }}
-                        className="w-full text-left px-3 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
-                      >
-                        <span className="flex items-center gap-2">
-                          <PiTranslateDuotone className="w-4 h-4 text-blue-500" />
-                          <span>Ngôn ngữ</span>
-                        </span>
-                        <span className="font-bold text-[10px] text-slate-500 uppercase">
-                          {lang === "vi" ? "Tiếng Việt" : "English"}
-                        </span>
-                      </button>
-
-                      <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
-
-
-                      {/* Logout */}
-                      <button
+                        role="menuitem"
                         onClick={() => {
                           onLogout();
                           setShowUserDropdown(false);
                         }}
-                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center gap-2 font-semibold cursor-pointer transition"
+                        className="w-full flex items-center gap-3 px-2 py-2 rounded-[14px] text-left text-sm font-bold text-[#B8431F] dark:text-[#FF9C7F] hover:bg-[#FCE4DB] dark:hover:bg-[#3A2420] cursor-pointer transition-colors"
                       >
-                        <PiSignOutBold className="w-3.5 h-3.5" />
-                        <span>Đăng xuất</span>
+                        <span className="w-8 h-8 grid place-items-center shrink-0">
+                          <PiSignOutDuotone className="w-[18px] h-[18px]" />
+                        </span>
+                        Đăng xuất
                       </button>
                     </div>
                   </div>
@@ -589,94 +583,92 @@ export const Header: React.FC<HeaderProps> = ({
 
       </header>
 
-      {/* ─────────────────────────────────────────────────────────────
-          COMMAND PALETTE DIALOG (Linear / Raycast Hotkey Modal)
-          Triggered with ⌘K or click on search bar
-      ───────────────────────────────────────────────────────────── */}
+      {/* Hộp tìm kiếm (Ctrl K): nền kem, ô nhập trắng bo tròn, lối tắt và kết quả dùng ô màu pastel như trang chủ. */}
       {commandPaletteOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#1E1A3F]/45 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100"
+          className="fixed inset-0 z-50 bg-[#1D2540]/40 backdrop-blur-[2px] flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100"
           onClick={() => setCommandPaletteOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label={isEn ? "Search" : "Tìm kiếm"}
-            className="w-full max-w-2xl bg-white dark:bg-[#0F1A30] text-[#111111] dark:text-white rounded-3xl shadow-[0_30px_80px_-20px_rgba(40,30,110,0.45)] ring-1 ring-black/5 dark:ring-white/10 overflow-hidden animate-in zoom-in-95 duration-150"
+            className="w-full max-w-2xl bg-[#FBFAF3] dark:bg-[#121730] text-[#1D2540] dark:text-white rounded-[28px] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] ring-1 ring-[#E8E5DA] dark:ring-white/10 overflow-hidden animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Ô nhập: to, không viền; dải tím nhạt cho hợp nền trời ở trang chủ. */}
-            <div className="flex items-center gap-3 px-5 sm:px-6 h-16 bg-[#F4F3FF] dark:bg-[#151F3A]">
-              <Search className="w-5 h-5 text-[#6D63D9] shrink-0" />
-              <input
-                id="global_command_search"
-                ref={searchInputRef}
-                type="text"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="global_command_results"
-                aria-activedescendant={searchResults.length > 0 ? `search-opt-${activeResult}` : undefined}
-                aria-label={isEn ? "Search lessons, topics and subjects" : "Tìm bài học, chủ đề, môn học"}
-                autoComplete="off"
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setActiveIndex(0);
-                }}
-                onKeyDown={onSearchKeyDown}
-                placeholder={isEn ? "Search lessons, topics, subjects…" : "Em muốn học gì hôm nay?"}
-                // Viền focus chung (globals.css, không nằm trong layer) thắng class Tailwind; ô này là ô duy nhất và luôn được focus khi mở hộp.
-                style={{ outline: "none" }}
-                className="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-medium placeholder:text-[#8F89C9] dark:placeholder:text-slate-500"
-              />
-              {searchTerm && (
+            <div className="p-3 sm:p-4">
+              <div className="flex items-center gap-3 h-14 pl-4 pr-2 rounded-[20px] bg-white dark:bg-white/5 ring-1 ring-[#E8E5DA] dark:ring-white/10 focus-within:ring-2 focus-within:ring-[#1D2540] dark:focus-within:ring-white/60">
+                <PiMagnifyingGlassBold className="w-5 h-5 text-[#1D2540] dark:text-white shrink-0" />
+                <input
+                  id="global_command_search"
+                  ref={searchInputRef}
+                  type="text"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="global_command_results"
+                  aria-activedescendant={searchResults.length > 0 ? `search-opt-${activeResult}` : undefined}
+                  aria-label={isEn ? "Search lessons, topics and subjects" : "Tìm bài học, chủ đề, môn học"}
+                  autoComplete="off"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setActiveIndex(0);
+                  }}
+                  onKeyDown={onSearchKeyDown}
+                  placeholder={isEn ? "Search lessons, topics, subjects…" : "Em muốn học gì hôm nay?"}
+                  // Viền focus chung (globals.css, không nằm trong layer) thắng class Tailwind; khung ngoài đã có viền focus-within.
+                  style={{ outline: "none" }}
+                  className="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-semibold placeholder:font-medium placeholder:text-[#9A99A6]"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm("");
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label={isEn ? "Clear" : "Xoá chữ"}
+                    className="w-9 h-9 grid place-items-center rounded-full text-[#525569] hover:bg-[#F4F2EA] dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchTerm("");
-                    searchInputRef.current?.focus();
-                  }}
-                  aria-label={isEn ? "Clear" : "Xoá chữ"}
-                  className="w-8 h-8 grid place-items-center rounded-full text-[#6D63D9] hover:bg-white dark:hover:bg-white/10 cursor-pointer"
+                  onClick={() => setCommandPaletteOpen(false)}
+                  className="hidden sm:inline-flex items-center h-8 px-3 rounded-full text-xs font-bold text-[#525569] dark:text-slate-300 bg-[#F4F2EA] dark:bg-white/10 hover:bg-[#E8E5DA] cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  Esc
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setCommandPaletteOpen(false)}
-                className="hidden sm:inline-flex items-center h-7 px-2 rounded-lg text-[11px] font-semibold text-[#6D63D9] bg-white dark:bg-white/10 ring-1 ring-[#DCD9FB] dark:ring-white/10 cursor-pointer"
-              >
-                Esc
-              </button>
+              </div>
+
+              {/* Lối tắt: thẻ pastel, icon trong ô trắng. */}
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {(
+                  [
+                    [isEn ? "Ask AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-5 !w-5" />, () => onOpenAiChat(), "bg-[#DDF0E9] dark:bg-[#17312A]"],
+                    [isEn ? "Textbooks" : "Tủ sách", <PiBooksDuotone key="b" className="w-5 h-5 text-[#8A3A22]" />, () => onChangeView("books"), "bg-[#FCE4DB] dark:bg-[#3A2420]"],
+                    [isEn ? "Dashboard" : "Bảng điều khiển", <PiChartLineUpDuotone key="d" className="w-5 h-5 text-[#3A2F8F]" />, () => onChangeView("dashboard"), "bg-[#E8E4FC] dark:bg-[#272347]"],
+                  ] as const
+                ).map(([label, icon, run, tone]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => {
+                      setCommandPaletteOpen(false);
+                      run();
+                    }}
+                    className={`${tone} flex items-center gap-2.5 h-14 px-3 rounded-[18px] text-left text-sm font-bold hover:-translate-y-0.5 transition-transform cursor-pointer`}
+                  >
+                    <span className="w-8 h-8 rounded-[10px] bg-white/80 grid place-items-center shrink-0">{icon}</span>
+                    <span className="leading-tight">{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Lối tắt dạng thẻ: luôn thấy, khỏi cuộn xuống tìm. */}
-            <div className="flex flex-wrap gap-2 px-5 sm:px-6 pt-4">
-              {(
-                [
-                  [isEn ? "Ask the AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-4 !w-4" />, () => onOpenAiChat()],
-                  [isEn ? "Textbooks" : "Tủ sách", <BookOpenText key="b" className="w-4 h-4 text-[#0C7C59]" />, () => onChangeView("books")],
-                  [isEn ? "Dashboard" : "Bảng điều khiển", <PiSquaresFourFill key="d" className="w-4 h-4 text-[#5146C9]" />, () => onChangeView("dashboard")],
-                ] as const
-              ).map(([label, icon, run]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => {
-                    setCommandPaletteOpen(false);
-                    run();
-                  }}
-                  className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-semibold bg-white dark:bg-white/5 ring-1 ring-[#E6E4F5] dark:ring-white/10 hover:ring-[#B9B3F5] hover:bg-[#F8F7FF] dark:hover:bg-white/10 transition cursor-pointer"
-                >
-                  {icon}
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="px-3 sm:px-4 pt-4 pb-3 max-h-[min(60vh,26rem)] overflow-y-auto">
-              <p className="px-2 sm:px-3 mb-1.5 text-xs font-semibold text-[#6B6B6B] dark:text-slate-400" aria-live="polite">
+            <div className="px-3 sm:px-4 pb-3 max-h-[min(60vh,26rem)] overflow-y-auto">
+              <p className="px-2 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]" aria-live="polite">
                 {trimmedTerm.length >= 2
                   ? isSearching
                     ? isEn ? "Searching…" : "Đang tìm…"
@@ -685,9 +677,9 @@ export const Header: React.FC<HeaderProps> = ({
               </p>
 
               {!isSearching && !searchError && trimmedTerm.length >= 2 && searchResults.length === 0 && (
-                <div className="px-3 py-8 text-center">
-                  <p className="text-sm font-semibold">{isEn ? "No lessons found" : "Chưa có bài học nào khớp"}</p>
-                  <p className="mt-1 text-sm text-[#6B6B6B] dark:text-slate-400">
+                <div className="mx-1 mb-1 rounded-[20px] bg-white dark:bg-white/5 px-4 py-8 text-center">
+                  <p className="font-bold">{isEn ? "No lessons found" : "Chưa có bài học nào khớp"}</p>
+                  <p className="mt-1 text-sm text-[#525569] dark:text-slate-400">
                     {isEn ? "Try another word, or ask the AI tutor." : "Thử từ khác, hoặc hỏi gia sư AI nhé."}
                   </p>
                 </div>
@@ -696,14 +688,14 @@ export const Header: React.FC<HeaderProps> = ({
               <ul id="global_command_results" role="listbox" className="space-y-1">
                 {searchResults.map((lesson, i) => {
                   const subject = (lesson.subjectName ?? "").toLowerCase();
-                  // Màu ô biểu tượng theo nhóm môn, cùng tông pastel với nền trời trang chủ.
-                  const tone = /toán|math/.test(subject)
-                    ? "bg-[#EEEDFE] text-[#4B42B8]"
+                  // Icon và màu theo nhóm môn.
+                  const [Icon, tone] = /toán|math/.test(subject)
+                    ? [PiMathOperationsDuotone, "bg-[#E8E4FC] text-[#3A2F8F]"]
                     : /hoá|hóa|lý|sinh|khoa học|công nghệ|tin/.test(subject)
-                      ? "bg-[#E3F1FB] text-[#185FA5]"
-                      : /văn|anh|sử|địa/.test(subject)
-                        ? "bg-[#FBEAF0] text-[#993556]"
-                        : "bg-[#F1F1EF] text-[#555555]";
+                      ? [PiFlaskDuotone, "bg-[#DDF0E9] text-[#1F5B48]"]
+                      : /văn|anh|sử|địa|việt/.test(subject)
+                        ? [PiBookOpenTextDuotone, "bg-[#FCE4DB] text-[#8A3A22]"]
+                        : [PiPlayCircleDuotone, "bg-[#EEF7B8] text-[#3D4A0B]"];
                   const active = i === activeResult;
                   return (
                     <li
@@ -713,38 +705,42 @@ export const Header: React.FC<HeaderProps> = ({
                       aria-selected={active}
                       onMouseEnter={() => setActiveIndex(i)}
                       onClick={() => pickResult(lesson)}
-                      className={`flex items-center gap-3 px-2 sm:px-3 py-2.5 rounded-2xl cursor-pointer transition-colors ${
-                        active ? "bg-[#F4F3FF] dark:bg-white/[0.07]" : ""
+                      className={`flex items-center gap-3 px-2 py-2 rounded-[18px] cursor-pointer transition-colors ${
+                        active ? "bg-white dark:bg-white/[0.07] ring-1 ring-[#E8E5DA] dark:ring-white/10" : ""
                       }`}
                     >
-                      <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${tone}`}>
-                        <PlayCircle className="w-5 h-5" />
+                      <span className={`w-11 h-11 rounded-[14px] grid place-items-center shrink-0 ${tone}`}>
+                        <Icon className="w-5 h-5" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold truncate">{lesson.title}</span>
-                        <span className="block text-xs text-[#6B6B6B] dark:text-slate-400 truncate">
+                        <span className="block text-[15px] font-bold truncate">{lesson.title}</span>
+                        <span className="block text-xs text-[#6B6E83] dark:text-slate-400 truncate">
                           {[lesson.subjectName, lesson.gradeName].filter(Boolean).join(" · ") || lesson.description || "Bài học"}
                         </span>
                       </span>
-                      <ArrowRight className={`w-4 h-4 shrink-0 text-[#6D63D9] transition-opacity ${active ? "opacity-100" : "opacity-0"}`} />
+                      <span
+                        className={`w-8 h-8 rounded-full grid place-items-center shrink-0 bg-[#CC4A25] text-white transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
+                      >
+                        <PiArrowRightBold className="w-3.5 h-3.5" />
+                      </span>
                     </li>
                   );
                 })}
               </ul>
             </div>
 
-            <div className="hidden sm:flex items-center gap-4 px-6 py-3 border-t border-[#F0EFF7] dark:border-white/10 text-xs text-[#6B6B6B] dark:text-slate-400">
+            <div className="hidden sm:flex items-center gap-4 px-6 py-3 bg-[#F4F2EA] dark:bg-white/[0.03] text-xs font-medium text-[#525569] dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">↑↓</kbd>
-                {isEn ? "move" : "di chuyển"}
+                <kbd className="font-sans font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#1D2540] dark:text-slate-200">↑↓</kbd>
+                {isEn ? "move" : "chọn"}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">↵</kbd>
+                <kbd className="font-sans font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#1D2540] dark:text-slate-200">Enter</kbd>
                 {isEn ? "open" : "mở bài"}
               </span>
               <span className="inline-flex items-center gap-1.5 ml-auto">
-                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">Ctrl K</kbd>
-                {isEn ? "open search anywhere" : "mở tìm kiếm ở mọi trang"}
+                <kbd className="font-sans font-bold px-1.5 py-0.5 rounded-md bg-white dark:bg-white/10 text-[#1D2540] dark:text-slate-200">Ctrl K</kbd>
+                {isEn ? "search anywhere" : "tìm ở mọi trang"}
               </span>
             </div>
           </div>

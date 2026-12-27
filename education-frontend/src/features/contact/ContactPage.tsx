@@ -1,21 +1,9 @@
 "use client";
 
-import Image from "next/image";
-
 import React, { useState, useEffect } from "react";
 import { Loader } from "@/components/ui/Loader";
-import {
-  Phone,
-  Clock,
-  Send,
-  HelpCircle,
-  CheckCircle2,
-  Building2,
-  Sparkles,
-  ChevronDown,
-  ShieldCheck,
-  ShieldAlert,
-} from "@/components/icons";
+import { Clock, Send, CheckCircle2, ChevronDown } from "@/components/icons";
+import { CORAL_BTN, CREAM, EYEBROW, HEADING, PASTEL } from "@/features/student/home/pastel";
 import {
   PiClockDuotone,
   PiEnvelopeOpenFill,
@@ -118,482 +106,352 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     },
   ];
 
+
+  const resetForm = () => {
+    setIsSubmitted(false);
+    setFormData({
+      fullName: "",
+      email: "",
+      phone: "",
+      role: "student",
+      grade: "Lớp 10",
+      subject: "Lộ trình học tập cá nhân hóa",
+      message: "",
+    });
+  };
+
+  const CHANNELS = [
+    {
+      icon: PiPhoneCallFill,
+      label: "Gọi hoặc nhắn Zalo",
+      value: "0909 907 861",
+      href: "tel:0909907861",
+      note: "Tổng đài 1900 6868, 8:00 – 21:30",
+    },
+    {
+      icon: PiEnvelopeOpenFill,
+      label: "Gửi email",
+      value: "info@dmklab.vn",
+      href: "mailto:info@dmklab.vn",
+      note: "Trả lời trong 2 giờ làm việc",
+    },
+    {
+      icon: PiMapPinFill,
+      label: "Văn phòng",
+      value: "702/67/9 Lê Đức Thọ, P. An Hội Đông, TP.HCM",
+      note: "Công ty Đức Mai Khôi",
+    },
+    {
+      icon: PiClockDuotone,
+      label: "Giờ làm việc",
+      value: "Thứ Hai – Thứ Bảy, 8:00 – 18:00",
+      note: "Bài học trên web mở cả ngày",
+    },
+  ];
+
+  const LABEL = "block text-sm font-semibold text-[#1D2540] mb-2";
+  const FIELD =
+    "w-full h-12 px-4 rounded-2xl bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:outline-none focus:ring-2 focus:ring-[#5146C9] focus:bg-white transition";
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#1D2540]">
-      {/* Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#2B2668] via-[#352E86] to-[#4239A8] text-white py-20 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#5146C9_1px,transparent_1px)] [background-size:24px_24px]" />
-        <div className="relative max-w-5xl mx-auto text-center space-y-4">
-          <div className="flex justify-center mb-1">
-            <div className="px-4 py-2 bg-white rounded-2xl shadow-md inline-flex items-center justify-center border border-slate-200">
-              <Image
-                src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-                alt="DMKLab"
-                className="h-9 w-auto object-contain"
-                width={793}
-                height={315}
-              />
-            </div>
-          </div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#132A55] border border-blue-400/40 text-xs font-bold text-blue-200 shadow-xs">
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            Đồng Hành Cùng Học Sinh & Phụ Huynh Việt Nam
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">
-            Liên Hệ Với <span className="text-[#38BDF8]">DMKLab Education</span>
-          </h1>
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Chúng tôi luôn sẵn sàng lắng nghe mọi câu hỏi, ý kiến đóng góp hoặc yêu cầu tư vấn lộ
-            trình học tập từ học sinh, phụ huynh và quý thầy cô.
-          </p>
-        </div>
+    <div className={`min-h-screen ${CREAM} text-[#1D2540]`}>
+      {/* Đầu trang: chữ to, nền kem, không trang trí. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 pb-10 sm:pb-14">
+        <p className={EYEBROW}>Liên hệ</p>
+        <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05] max-w-3xl`}>
+          Cần giúp gì? Nhắn cho DMKLab nhé.
+        </h1>
+        <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">
+          Học sinh, phụ huynh hay thầy cô đều có thể hỏi. Một người thật sẽ đọc và trả lời bạn.
+        </p>
       </section>
 
-      {/* Main Content: Info Cards & Form */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 mb-20 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Direct Contact Info (5 cols) */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
-              <h2 className="text-xl font-bold text-[#1D2540] flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#5146C9]" />
-                Kênh Hỗ Trợ Trực Tiếp
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Đội ngũ chuyên viên sư phạm và kỹ thuật của DMKLab luôn trực tuyến để giải đáp thắc
-                mắc và hỗ trợ tài khoản nhanh chóng.
-              </p>
-
-              <div className="space-y-5 pt-2">
-                {/* Hotline */}
-                <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-[#5146C9] flex items-center justify-center shrink-0">
-                    <PiPhoneCallFill className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Tổng Đài & Hotline Hỗ Trợ
-                    </div>
-                    <a
-                      href="tel:0909907861"
-                      className="text-base font-bold text-[#1D2540] hover:text-[#5146C9] transition-colors"
-                    >
-                      0909907861{" "}
-                      <span className="text-xs font-normal text-emerald-600">(Hotline/Zalo)</span>
-                    </a>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Tổng đài CSKH: 1900 6868 (8:00 – 21:30)
-                    </div>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <PiEnvelopeOpenFill className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Hòm Thư Điện Tử
-                    </div>
-                    <a
-                      href="mailto:info@dmklab.vn"
-                      className="text-base font-bold text-[#1D2540] hover:text-[#5146C9] transition-colors"
-                    >
-                      info@dmklab.vn
-                    </a>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      Tiếp nhận thông tin 24/7 (Phản hồi trong 2h)
-                    </div>
-                  </div>
-                </div>
-
-                {/* Office */}
-                <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
-                    <PiMapPinFill className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Trụ Sở Công Ty Đức Mai Khôi
-                    </div>
-                    <div className="text-sm font-semibold text-[#1D2540] mt-0.5 leading-snug">
-                      702/67/9 Lê Đức Thọ, Phường An Hội Đông, Thành phố Hồ Chí Minh, Việt Nam
-                    </div>
-                  </div>
-                </div>
-
-                {/* Working hours */}
-                <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                    <PiClockDuotone className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                      Thời Gian Làm Việc Văn Phòng
-                    </div>
-                    <div className="text-sm font-semibold text-[#1D2540] mt-0.5">
-                      Thứ Hai – Thứ Bảy: 8:00 – 18:00 (Nền tảng online hoạt động 24/7)
-                    </div>
-                  </div>
-                </div>
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20 grid gap-6 lg:grid-cols-12 items-start">
+        {/* Cách liên hệ trực tiếp: bốn thẻ pastel. */}
+        <div className="lg:col-span-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          {CHANNELS.map((c, i) => {
+            const tone = PASTEL[i % PASTEL.length];
+            const Icon = c.icon;
+            const body = (
+              <>
+                <span className="grid place-items-center w-11 h-11 rounded-2xl bg-white/80 shrink-0">
+                  <Icon className={`w-5 h-5 ${tone.ink}`} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className={`block text-xs font-bold uppercase tracking-[0.08em] ${tone.ink}`}>
+                    {c.label}
+                  </span>
+                  <span className="block mt-1 text-base font-bold text-[#1D2540] leading-snug">
+                    {c.value}
+                  </span>
+                  <span className="block mt-0.5 text-sm text-[#525569]">{c.note}</span>
+                </span>
+              </>
+            );
+            return c.href ? (
+              <a
+                key={c.label}
+                href={c.href}
+                className={`${tone.card} rounded-[24px] p-5 flex gap-4 hover:-translate-y-0.5 transition-transform`}
+              >
+                {body}
+              </a>
+            ) : (
+              <div key={c.label} className={`${tone.card} rounded-[24px] p-5 flex gap-4`}>
+                {body}
               </div>
-
-              {/* Social / Direct links */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                <span className="text-xs text-slate-500">Tìm hiểu thêm:</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={onOpenAbout}
-                    className="text-xs font-semibold text-[#5146C9] hover:underline"
-                  >
-                    Về DMKLab →
-                  </button>
-                  <button
-                    onClick={onOpenArticles}
-                    className="text-xs font-semibold text-[#5146C9] hover:underline"
-                  >
-                    Bài viết giáo dục →
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Quality Commitment Card */}
-            <div className="bg-gradient-to-br from-blue-500 to-[#5146C9] text-white rounded-2xl p-6 shadow-sm">
-              <div className="flex items-center gap-2 mb-2 font-bold text-white text-base">
-                <CheckCircle2 className="w-5 h-5 text-emerald-300" />
-                Cam Kết Bảo Mật Thông Tin
-              </div>
-              <p className="text-xs text-blue-50 leading-relaxed">
-                Mọi thông tin liên hệ của học sinh và phụ huynh gửi về DMKLab chỉ được dùng để phản hồi
-                yêu cầu của bạn. Chúng tôi tuyệt đối không chia sẻ thông tin cho
-                bên thứ ba vì bất kỳ mục đích thương mại nào.
-              </p>
-            </div>
-          </div>
-
-          {/* Right Column: Interactive Contact Form (7 cols) */}
-          <div className="lg:col-span-7">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 shadow-sm">
-              {isSubmitted ? (
-                <div className="py-12 text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
-                    <CheckCircle2 className="w-9 h-9" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-[#1D2540]">Gửi Tin Nhắn Thành Công!</h3>
-                  <p className="text-slate-600 max-w-md mx-auto text-sm leading-relaxed">
-                    Cảm ơn bạn <strong className="text-[#1D2540]">{formData.fullName}</strong> đã
-                    liên hệ với DMKLab Education. Ban cố vấn giáo dục sẽ phản hồi qua email hoặc số
-                    điện thoại trong vòng 2 giờ làm việc.
-                  </p>
-                  <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      onClick={() => {
-                        setIsSubmitted(false);
-                        setFormData({
-                          fullName: "",
-                          email: "",
-                          phone: "",
-                          role: "student",
-                          grade: "Lớp 10",
-                          subject: "Lộ trình học tập cá nhân hóa",
-                          message: "",
-                        });
-                      }}
-                      className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-                    >
-                      Gửi tin nhắn khác
-                    </button>
-                    <button
-                      onClick={onBackToHome}
-                      className="px-5 py-2.5 rounded-xl bg-[#5146C9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
-                    >
-                      Trở về trang chủ
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div>
-                    <h2 className="text-2xl font-bold text-[#1D2540]">
-                      Gửi Thắc Mắc Cho Chúng Tôi
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1">
-                      Điền thông tin bên dưới để được chuyên viên DMKLab tư vấn lộ trình học phù hợp
-                      nhất.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Full Name */}
-                    <div>
-                      <label htmlFor="contact_fullname" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Họ và Tên <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="contact_fullname"
-                        name="fullName"
-                        autoComplete="name"
-                        type="text"
-                        required
-                        value={formData.fullName}
-                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                        placeholder="Ví dụ: Nguyễn Văn An"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
-                      />
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label htmlFor="contact_email" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Địa Chỉ Email <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="contact_email"
-                        name="email"
-                        autoComplete="email"
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="an.nguyen@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
-                      />
-                    </div>
-
-                    {/* Phone */}
-                    <div>
-                      <label htmlFor="contact_phone" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Số Điện Thoại / Zalo
-                      </label>
-                      <input
-                        id="contact_phone"
-                        name="phone"
-                        autoComplete="tel"
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="0987 654 321"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
-                      />
-                    </div>
-
-                    {/* Role */}
-                    <div>
-                      <label htmlFor="contact_role" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Bạn Là Ai?
-                      </label>
-                      <select
-                        id="contact_role"
-                        name="role"
-                        value={formData.role}
-                        onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
-                      >
-                        <option value="student">Học sinh K–12</option>
-                        <option value="parent">Phụ huynh học sinh</option>
-                        <option value="teacher">Giáo viên / Nhà trường</option>
-                        <option value="partner">Đối tác giáo dục / Khác</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Grade & Subject of inquiry */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="contact_grade" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Khối Lớp Quan Tâm
-                      </label>
-                      <select
-                        id="contact_grade"
-                        name="grade"
-                        value={formData.grade}
-                        onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
-                      >
-                        <option value="Tiểu học (Lớp 1-5)">Tiểu học (Lớp 1–5)</option>
-                        <option value="THCS (Lớp 6-9)">THCS (Lớp 6–9)</option>
-                        <option value="Lớp 10">Lớp 10 (Chương trình mới)</option>
-                        <option value="Lớp 11">Lớp 11</option>
-                        <option value="Lớp 12">Lớp 12 (Luyện thi tốt nghiệp)</option>
-                        <option value="Đại cương / Khác">Đại cương / Khác</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="contact_subject" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Nội Dung Cần Hỗ Trợ
-                      </label>
-                      <select
-                        id="contact_subject"
-                        name="subject"
-                        value={formData.subject}
-                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
-                      >
-                        <option value="Lộ trình học tập cá nhân hóa">
-                          Tư vấn lộ trình học Socratic
-                        </option>
-                        <option value="Hỗ trợ kỹ thuật / tài khoản">
-                          Hỗ trợ kỹ thuật & đăng nhập
-                        </option>
-                        <option value="Hướng dẫn sử dụng DMK AI Tutor">
-                          Hướng dẫn dùng DMK AI Tutor
-                        </option>
-                        <option value="Triển khai cho trường học">
-                          Đăng ký tài khoản Giáo viên / Trường học
-                        </option>
-                        <option value="Góp ý phát triển">Góp ý nội dung chuyên môn</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Message body */}
-                  <div>
-                    <label htmlFor="contact_message" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Nội Dung Tin Nhắn <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      id="contact_message"
-                      name="message"
-                      required
-                      rows={4}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Mô tả cụ thể mục tiêu học tập hoặc vấn đề bạn cần DMKLab hỗ trợ..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors resize-none"
-                    />
-                  </div>
-
-                  {/* Anti-spam Honeypot Bot Trap */}
-                  <div className="hidden" aria-hidden="true" style={{ display: "none" }}>
-                    <label htmlFor="hp_contact_check">Bot Field</label>
-                    <input
-                      id="hp_contact_check"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={honeypot}
-                      onChange={(e) => setHoneypot(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Rate Limit Warning Banner */}
-                  {(rateLimitError || cooldownSec > 0) && (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                      <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
-                      <div className="flex-1">
-                        {rateLimitError || (
-                          <span>
-                            Hệ thống bảo vệ chống spam đang hoạt động: Vui lòng đợi{" "}
-                            <strong>{cooldownSec} giây</strong> trước khi gửi yêu cầu tiếp theo.
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || cooldownSec > 0}
-                    className="w-full py-3.5 px-6 rounded-xl bg-[#5146C9] text-white text-base font-bold hover:bg-blue-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader size={20} />
-                        <span>Đang gửi thông tin...</span>
-                      </>
-                    ) : cooldownSec > 0 ? (
-                      <>
-                        <Clock className="w-5 h-5 text-amber-300" />
-                        <span>Vui lòng chờ ({cooldownSec}s)...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send className="w-5 h-5" />
-                        <span>Gửi Yêu Cầu Hỗ Trợ Ngay</span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* Anti-Spam Security Trust Badge */}
-                  <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500 font-medium pt-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>
-                      Hệ thống bảo vệ Rate Limiting chống spam (Tối đa 3 tin nhắn / 10 phút)
-                    </span>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
+            );
+          })}
         </div>
-      </section>
 
-      {/* FAQ Accordion Section */}
-      <section className="bg-white border-t border-slate-200/80 py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center space-y-2 mb-10">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5146C9] uppercase tracking-wider">
-              <HelpCircle className="w-4 h-4" />
-              Giải Đáp Thắc Mắc Thường Gặp
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D2540]">
-              Câu Hỏi Phổ Biến Về DMKLab
-            </h2>
-            <p className="text-sm text-slate-500">
-              Những thông tin quan trọng giúp bạn an tâm bắt đầu hành trình chinh phục kiến thức.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {FAQS.map((faq, index) => {
-              const isOpen = faqOpenIndex === index;
-              return (
-                <div
-                  key={index}
-                  className="border border-slate-200 rounded-xl overflow-hidden transition-colors"
+        {/* Form gửi câu hỏi. */}
+        <div className="lg:col-span-7 bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-6 sm:p-10">
+          {isSubmitted ? (
+            <div className="py-10 text-center">
+              <span className="mx-auto grid place-items-center w-16 h-16 rounded-full bg-[#DDF0E9] text-[#1F5B48]">
+                <CheckCircle2 className="w-8 h-8" />
+              </span>
+              <h2 className={`${HEADING} mt-6 text-3xl`}>Đã gửi, cảm ơn {formData.fullName || "bạn"}!</h2>
+              <p className="mt-3 max-w-md mx-auto text-[#525569] leading-relaxed">
+                DMKLab sẽ trả lời qua email hoặc số điện thoại bạn để lại, trong vòng 2 giờ làm việc.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="h-12 px-6 rounded-full ring-1 ring-[#E8E5DA] text-sm font-bold text-[#1D2540] hover:bg-[#FBFAF3] transition-colors cursor-pointer"
                 >
-                  <button
-                    type="button"
-                    onClick={() => setFaqOpenIndex(isOpen ? null : index)}
-                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition-colors"
-                  >
-                    <span className="text-sm sm:text-base font-bold text-[#1D2540]">{faq.q}</span>
-                    <ChevronDown
-                      className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-[#5146C9]" : ""
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 py-4 text-sm text-slate-600 bg-white border-t border-slate-100 leading-relaxed">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  Gửi câu hỏi khác
+                </button>
+                <button type="button" onClick={onBackToHome} className={CORAL_BTN}>
+                  Về trang chủ
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <h2 className={`${HEADING} text-2xl sm:text-3xl`}>Gửi câu hỏi</h2>
+                <p className="mt-2 text-[#525569]">Điền vài dòng, chúng mình sẽ liên hệ lại.</p>
+              </div>
 
-          {/* Quick Support Banner */}
-          <div className="mt-12 text-center p-6 rounded-2xl bg-blue-50 border border-blue-100">
-            <h3 className="text-base font-bold text-[#1D2540] mb-1">
-              Bạn chưa tìm thấy câu trả lời phù hợp?
-            </h3>
-            <p className="text-xs text-slate-600 mb-4">
-              Gọi điện trực tiếp cho chuyên gia DMKLab qua đường dây nóng miễn cước.
-            </p>
-            <a
-              href="tel:19006868"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#5146C9] text-white text-xs font-bold hover:bg-blue-700 transition-colors"
-            >
-              <Phone className="w-4 h-4" />
-              Gọi 1900 6868 Ngay
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact_fullname" className={LABEL}>
+                    Họ và tên <span className="text-[#CC4A25]">*</span>
+                  </label>
+                  <input
+                    id="contact_fullname"
+                    name="fullName"
+                    autoComplete="name"
+                    type="text"
+                    required
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    placeholder="Nguyễn Văn An"
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact_email" className={LABEL}>
+                    Email <span className="text-[#CC4A25]">*</span>
+                  </label>
+                  <input
+                    id="contact_email"
+                    name="email"
+                    autoComplete="email"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="an.nguyen@example.com"
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact_phone" className={LABEL}>
+                    Số điện thoại / Zalo
+                  </label>
+                  <input
+                    id="contact_phone"
+                    name="phone"
+                    autoComplete="tel"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="0987 654 321"
+                    className={FIELD}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact_role" className={LABEL}>
+                    Bạn là
+                  </label>
+                  <select
+                    id="contact_role"
+                    name="role"
+                    value={formData.role}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    className={`${FIELD} cursor-pointer`}
+                  >
+                    <option value="student">Học sinh</option>
+                    <option value="parent">Phụ huynh</option>
+                    <option value="teacher">Giáo viên / nhà trường</option>
+                    <option value="partner">Đối tác / khác</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="contact_grade" className={LABEL}>
+                    Lớp
+                  </label>
+                  <select
+                    id="contact_grade"
+                    name="grade"
+                    value={formData.grade}
+                    onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
+                    className={`${FIELD} cursor-pointer`}
+                  >
+                    <option value="Tiểu học (Lớp 1-5)">Tiểu học (lớp 1–5)</option>
+                    <option value="THCS (Lớp 6-9)">THCS (lớp 6–9)</option>
+                    <option value="Lớp 10">Lớp 10</option>
+                    <option value="Lớp 11">Lớp 11</option>
+                    <option value="Lớp 12">Lớp 12</option>
+                    <option value="Đại cương / Khác">Khác</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="contact_subject" className={LABEL}>
+                    Bạn cần hỗ trợ về
+                  </label>
+                  <select
+                    id="contact_subject"
+                    name="subject"
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    className={`${FIELD} cursor-pointer`}
+                  >
+                    <option value="Lộ trình học tập cá nhân hóa">Nên học gì, học thế nào</option>
+                    <option value="Hỗ trợ kỹ thuật / tài khoản">Tài khoản, đăng nhập</option>
+                    <option value="Hướng dẫn sử dụng DMK AI Tutor">Cách dùng gia sư AI</option>
+                    <option value="Triển khai cho trường học">Dùng cho trường học</option>
+                    <option value="Góp ý phát triển">Góp ý nội dung</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="contact_message" className={LABEL}>
+                  Lời nhắn <span className="text-[#CC4A25]">*</span>
+                </label>
+                <textarea
+                  id="contact_message"
+                  name="message"
+                  required
+                  rows={5}
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  placeholder="Ví dụ: con em học lớp 7, đang hổng phần phân số…"
+                  className={`${FIELD} h-auto py-3 resize-none`}
+                />
+              </div>
+
+              {/* Bẫy bot: người thật không thấy ô này. */}
+              <div className="hidden" aria-hidden="true" style={{ display: "none" }}>
+                <label htmlFor="hp_contact_check">Bot Field</label>
+                <input
+                  id="hp_contact_check"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
+
+              {(rateLimitError || cooldownSec > 0) && (
+                <p role="alert" className="rounded-2xl bg-[#FCE4DB] px-4 py-3 text-sm text-[#8A3A22]">
+                  {rateLimitError || `Bạn vừa gửi rồi. Đợi ${cooldownSec} giây rồi gửi tiếp nhé.`}
+                </p>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
+                <p className="text-sm text-[#6B6E83]">
+                  Thông tin chỉ dùng để trả lời bạn, không chia sẻ cho ai khác.
+                </p>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || cooldownSec > 0}
+                  className={`${CORAL_BTN} shrink-0 disabled:opacity-60 disabled:cursor-not-allowed`}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader size={18} />
+                      Đang gửi…
+                    </>
+                  ) : cooldownSec > 0 ? (
+                    <>
+                      <Clock className="w-4 h-4" />
+                      Chờ {cooldownSec}s
+                    </>
+                  ) : (
+                    <>
+                      Gửi câu hỏi
+                      <Send className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+
+      {/* Câu hỏi thường gặp: tiêu đề trái, danh sách phải. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-20 grid gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <p className={EYEBROW}>Hỏi nhanh</p>
+          <h2 className={`${HEADING} mt-4 text-3xl sm:text-4xl`}>Câu hỏi hay gặp</h2>
+          <p className="mt-4 text-[#525569] leading-relaxed">
+            Không thấy câu bạn cần?{" "}
+            <a href="tel:19006868" className="font-bold text-[#B8431F] underline underline-offset-4">
+              Gọi 1900 6868
             </a>
+            .
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {onOpenAbout && (
+              <button type="button" onClick={onOpenAbout} className="h-10 px-4 rounded-full ring-1 ring-[#E8E5DA] bg-white text-sm font-semibold hover:bg-[#F4F2EA] transition-colors cursor-pointer">
+                Về DMKLab
+              </button>
+            )}
+            {onOpenArticles && (
+              <button type="button" onClick={onOpenArticles} className="h-10 px-4 rounded-full ring-1 ring-[#E8E5DA] bg-white text-sm font-semibold hover:bg-[#F4F2EA] transition-colors cursor-pointer">
+                Bài viết
+              </button>
+            )}
           </div>
+        </div>
+
+        <div className="lg:col-span-8 space-y-3">
+          {FAQS.map((faq, index) => {
+            const isOpen = faqOpenIndex === index;
+            return (
+              <div key={faq.q} className={`rounded-[24px] transition-colors ${isOpen ? PASTEL[1].card : "bg-white ring-1 ring-[#E8E5DA]"}`}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setFaqOpenIndex(isOpen ? null : index)}
+                  className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 cursor-pointer"
+                >
+                  <span className="text-base sm:text-lg font-bold text-[#1D2540]">{faq.q}</span>
+                  <ChevronDown
+                    className={`w-5 h-5 shrink-0 text-[#1D2540] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {isOpen && <p className="px-6 pb-6 -mt-1 text-[#3B3F55] leading-relaxed">{faq.a}</p>}
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>
