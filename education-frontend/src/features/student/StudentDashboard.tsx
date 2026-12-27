@@ -142,7 +142,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
               Mục tiêu tuần: {weeklyGoal} bài
             </p>
-            <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[#1D2540] dark:text-white leading-[1.05] text-balance">
+            <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-[-0.015em] text-[#1D2540] dark:text-white leading-[1.15] text-balance">
               Chào {currentUser.fullName}, học tiếp nhé!
             </h1>
             <p className="mt-4 max-w-lg text-[15px] sm:text-base text-[#3B3F55] dark:text-slate-300 leading-relaxed">
@@ -185,27 +185,27 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           {(
             [
               {
-                label: "Chuỗi ngày học",
+                label: "Chuỗi ngày",
                 icon: Flame,
                 value: String(currentUser.streakDays),
                 unit: "ngày",
-                note: "Học mỗi ngày để giữ chuỗi",
+                note: "Giữ chuỗi mỗi ngày",
               },
               {
-                label: "Điểm năng lượng",
+                label: "Điểm",
                 icon: Award,
                 value: currentUser.energyPoints.toLocaleString("vi-VN"),
                 note: data ? `${data.completedAllTime} bài đã xong` : "\u00a0",
               },
               {
-                label: "Bài tuần này",
+                label: "Tuần này",
                 icon: Target,
                 value: isLoading ? "–" : String(completedThisWeek),
                 unit: `/ ${weeklyGoal}`,
                 bar: weeklyPercent,
               },
               {
-                label: "Hoàn thành lớp",
+                label: "Cả lớp",
                 icon: TrendingUp,
                 value: isLoading ? "–" : `${Math.round(data?.masteryPercent ?? 0)}%`,
                 note: data ? `${data.completedLessons}/${data.totalLessons} bài · ${gradeLabel}` : gradeLabel,
@@ -220,14 +220,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             ][i];
             return (
               <div key={label} className={`${tone} rounded-[24px] p-5 flex flex-col justify-between min-h-40`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold">{label}</span>
+                <div className="flex items-center gap-2.5">
                   <span className="w-9 h-9 rounded-[10px] bg-white/80 dark:bg-white/10 grid place-items-center shrink-0">
                     <Icon className="w-[18px] h-[18px]" />
                   </span>
+                  <span className="text-sm font-bold whitespace-nowrap">{label}</span>
                 </div>
                 <div>
-                  <p className="mt-4 flex items-baseline gap-1 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540] dark:text-white tabular-nums">
+                  <p className="mt-4 flex items-baseline gap-1 text-3xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540] dark:text-white tabular-nums">
                     {value}
                     {unit && <span className="text-sm font-semibold text-[#525569] dark:text-slate-400">{unit}</span>}
                   </p>
@@ -236,7 +236,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       <div className="h-full rounded-full bg-[#1F5B48] dark:bg-[#BFE7D8]" style={{ width: `${bar}%` }} />
                     </div>
                   ) : (
-                    <p className="mt-1 text-xs text-[#525569] dark:text-slate-400 truncate">{note}</p>
+                    <p className="mt-1 text-xs leading-snug text-[#525569] dark:text-slate-400 line-clamp-2">{note}</p>
                   )}
                 </div>
               </div>

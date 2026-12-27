@@ -165,7 +165,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           <div className="grid lg:grid-cols-2 gap-6 lg:gap-16 items-end">
             <div>
               <p className={EYEBROW}>{isVi ? "Cách học ở DMKLab" : "How DMKLab works"}</p>
-              <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>
+              <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.15] ${HEADING}`}>
                 {isVi ? "Học hiểu trong 3 bước nhỏ" : "Understand in 3 small steps"}
               </h2>
             </div>
@@ -226,7 +226,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             ].map((s, i) => (
               <div key={s.n} className={`rounded-[28px] p-5 sm:p-6 flex flex-col ${PASTEL[i].card}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className={`text-xl sm:text-2xl font-extrabold tracking-[-0.02em] ${PASTEL[i].ink}`}>{s.t}</h3>
+                  <h3 className={`text-xl sm:text-2xl font-extrabold tracking-[-0.01em] ${PASTEL[i].ink}`}>{s.t}</h3>
                   <span className={`shrink-0 w-10 h-10 rounded-xl grid place-items-center text-sm font-extrabold ${PASTEL[i].chip} ${PASTEL[i].ink}`}>{s.n}</span>
                 </div>
                 <p className={`mt-2 text-sm leading-relaxed opacity-85 ${PASTEL[i].ink}`}>{s.d}</p>
@@ -240,7 +240,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
         {lessons.length > 0 && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-28">
             <p className={EYEBROW}>{isVi ? "Vừa xuất bản" : "Just published"}</p>
-            <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>{isVi ? "Bài học mới" : "New lessons"}</h2>
+            <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.15] ${HEADING}`}>{isVi ? "Bài học mới" : "New lessons"}</h2>
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {lessons.map((lesson, i) => {
                 const tone = PASTEL[i % PASTEL.length];

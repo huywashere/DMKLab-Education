@@ -123,7 +123,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="space-y-3">
           <p className={EYEBROW}>{isVi ? "Lớp 1 đến lớp 12" : "Grades 1 to 12"}</p>
-          <h2 className={`text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>{isVi ? "Học theo lớp của em" : "Learn by grade"}</h2>
+          <h2 className={`text-4xl sm:text-5xl leading-[1.15] ${HEADING}`}>{isVi ? "Học theo lớp của em" : "Learn by grade"}</h2>
           <p className="text-base sm:text-lg text-[#4A5068] dark:text-slate-400">
             {isVi
               ? "Chọn cấp học và lớp, rồi chọn môn để vào bài đầu tiên."
@@ -211,7 +211,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                       {openingId === s.id ? <Loader size={24} label={isVi ? "Đang mở bài học" : "Opening lesson"} /> : subjectMark(s.name)}
                     </span>
                     <span>
-                      <span className={`block text-base sm:text-xl font-extrabold tracking-[-0.02em] leading-snug line-clamp-2 ${tone.ink}`}>{s.name}</span>
+                      <span className={`block text-base sm:text-xl font-extrabold tracking-[-0.01em] leading-snug line-clamp-2 ${tone.ink}`}>{s.name}</span>
                       <span className={`mt-1 flex items-center gap-1 text-xs sm:text-sm font-semibold opacity-80 ${tone.ink}`}>
                         {isVi ? "Vào bài đầu tiên" : "Open first lesson"}
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

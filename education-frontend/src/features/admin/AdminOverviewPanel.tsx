@@ -36,7 +36,7 @@ export function AdminOverviewPanel({ overview, users, loading, onExport, onOpenU
         <div className="grid items-center gap-6 rounded-[28px] bg-[#E8E4FC] dark:bg-[#272347] p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">Tổng quan</p>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#1D2540] dark:text-white">Hôm nay DMKLab thế nào?</h2>
+            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-[-0.015em] text-[#1D2540] dark:text-white">Hôm nay DMKLab thế nào?</h2>
             <p className="mt-2 max-w-md text-[15px] text-[#3B3F55] dark:text-slate-300">Người dùng, bài học và tình trạng máy chủ, gom vào một trang.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={onOpenCurriculum} className="h-11 px-5 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white text-sm font-bold cursor-pointer">Quản lý bài học</button>
@@ -56,7 +56,7 @@ export function AdminOverviewPanel({ overview, users, loading, onExport, onOpenU
         ].map(({ label, value, detail, icon: Icon, action }, i) => (
           <button key={label} type="button" onClick={action} className={`${PASTEL[i % PASTEL.length].card} rounded-[24px] p-6 min-h-44 text-left transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D2540]`}>
             <div className="flex items-center justify-between gap-3"><span className={`text-sm font-bold ${PASTEL[i % PASTEL.length].ink}`}>{label}</span><span className="grid h-9 w-9 place-items-center rounded-[10px] bg-white/80"><Icon className={`h-4 w-4 ${PASTEL[i % PASTEL.length].ink}`} aria-hidden="true" /></span></div>
-            <div className="mt-6 text-4xl font-extrabold tabular-nums tracking-[-0.03em] text-[#1D2540] dark:text-white">{typeof value === "number" ? value.toLocaleString("vi-VN") : "—"}</div>
+            <div className="mt-6 text-4xl font-extrabold tabular-nums tracking-[-0.015em] text-[#1D2540] dark:text-white">{typeof value === "number" ? value.toLocaleString("vi-VN") : "—"}</div>
             <p className={`mt-1 text-xs ${muted}`}>{detail}</p>
           </button>
         ))}

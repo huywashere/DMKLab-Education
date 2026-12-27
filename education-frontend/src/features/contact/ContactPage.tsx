@@ -158,7 +158,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       {/* Đầu trang: chữ to, nền kem, không trang trí. */}
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 pb-10 sm:pb-14">
         <p className={EYEBROW}>Liên hệ</p>
-        <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05] max-w-3xl`}>
+        <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.15] max-w-3xl`}>
           Cần giúp gì? Nhắn cho DMKLab nhé.
         </h1>
         <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">

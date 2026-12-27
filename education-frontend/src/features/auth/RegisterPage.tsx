@@ -160,7 +160,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       <div className="w-full max-w-xl bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-7 sm:p-10">
         <div className="mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Tạo tài khoản</p>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540]">
+          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540]">
             Bắt đầu học cùng DMKLab
           </h1>
           <p className="mt-2 text-[15px] text-[#525569]">Miễn phí, mất chưa tới một phút.</p>

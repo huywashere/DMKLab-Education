@@ -171,7 +171,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
         <div>
           <p className={EYEBROW}>Bài viết</p>
-          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05]`}>Đọc thêm cho học dễ hơn</h1>
+          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.15]`}>Đọc thêm cho học dễ hơn</h1>
           <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">
             Mẹo học, cách dùng gia sư AI và kinh nghiệm cho phụ huynh, viết ngắn gọn.
           </p>
@@ -325,7 +325,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
             {/* Modal Content */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
               <div className="space-y-3">
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540] leading-tight">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540] leading-tight">
                   {selectedArticle.title}
                 </h2>
 

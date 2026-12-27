@@ -250,7 +250,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         {/* Brand Logo & Title */}
         <div className="mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Đăng nhập</p>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540]">
+          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.015em] text-[#1D2540]">
             Chào em, học tiếp nhé!
           </h1>
           <p className="mt-2 text-[15px] text-[#525569]">Bài học dở dang vẫn đang chờ em.</p>
@@ -511,7 +511,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
           <div className="bg-[#FBFAF3] rounded-[28px] max-w-md w-full p-6 sm:p-8 ring-1 ring-[#E8E5DA] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.02em] flex items-center gap-2">
+              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.01em] flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#5146C9]" />
                 <span>Khôi Phục Mật Khẩu An Toàn K-12</span>
               </h3>
@@ -638,7 +638,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
           <div className="bg-[#FBFAF3] rounded-[28px] max-w-md w-full p-6 sm:p-8 ring-1 ring-[#E8E5DA] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.02em] flex items-center gap-2">
+              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.01em] flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#5146C9]" />
                 <span>Đăng nhập bằng Google</span>
               </h3>

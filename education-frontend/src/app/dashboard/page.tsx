@@ -65,30 +65,28 @@ export default function DedicatedDashboardPage() {
       />
 
       {/* Breadcrumb & Navigation Sub-bar */}
-      <div className="bg-white border-b border-slate-200">
+      <div className="bg-[#FBFAF3] border-b border-[#E8E5DA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5146C9] transition"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#525569] hover:text-[#1D2540] transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Về Trang Chủ Khóa Học</span>
+              <span>Về trang chủ</span>
             </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-xs font-bold text-[#1D2540]">
-              Bảng Điều Khiển DMKLab Education
-            </span>
+            <span className="text-[#D5D1C3]">/</span>
+            <span className="text-sm font-bold text-[#1D2540]">Bảng điều khiển</span>
           </div>
 
           {isAdmin && (
             <button
               onClick={() => router.push("/admin")}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition cursor-pointer text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40"
-              title="Mở Cổng Quản Trị Hệ Thống (/admin)"
+              className="flex items-center gap-1.5 h-9 px-4 text-sm font-semibold rounded-full transition cursor-pointer bg-white ring-1 ring-[#E8E5DA] text-[#1D2540] hover:bg-[#F4F2EA] dark:bg-white/5 dark:text-white dark:ring-white/10"
+              title="Mở trang quản trị"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-              <span>Cổng Quản Trị (/admin) ↗</span>
+              <ShieldCheck className="w-4 h-4 text-[#5146C9] dark:text-[#B4AAF2]" />
+              <span>Trang quản trị</span>
             </button>
           )}
         </div>

@@ -81,7 +81,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBackToHome, onOpenRegist
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
         <div>
           <p className={EYEBROW}>Về DMKLab</p>
-          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05]`}>
+          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.15]`}>
             Học để hiểu, không chỉ để thi.
           </h1>
           <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">
@@ -185,7 +185,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBackToHome, onOpenRegist
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
-                <h3 className="mt-8 text-2xl font-extrabold tracking-[-0.02em]">{p.title}</h3>
+                <h3 className="mt-8 text-2xl font-extrabold tracking-[-0.01em]">{p.title}</h3>
                 <p className="mt-3 text-[15px] text-[#3B3F55] leading-relaxed">{p.desc}</p>
               </div>
             );

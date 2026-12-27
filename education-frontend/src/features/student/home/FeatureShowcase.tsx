@@ -188,7 +188,7 @@ export const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isVi, onTryLes
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto">
           <p className={EYEBROW}>{isVi ? "Mọi thứ trong một nơi" : "Everything in one place"}</p>
-          <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.05] ${HEADING}`}>{isVi ? "Học vui hơn, hiểu sâu hơn" : "More fun, deeper understanding"}</h2>
+          <h2 className={`mt-3 text-4xl sm:text-5xl leading-[1.15] ${HEADING}`}>{isVi ? "Học vui hơn, hiểu sâu hơn" : "More fun, deeper understanding"}</h2>
         </div>
 
         <div className="mt-16 sm:mt-20 space-y-20 sm:space-y-28">
@@ -201,7 +201,7 @@ export const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isVi, onTryLes
                   </span>
                   <p className={EYEBROW}>{row.eyebrow}</p>
                 </div>
-                <h3 className={`text-3xl sm:text-[40px] leading-[1.1] ${HEADING}`}>{row.title}</h3>
+                <h3 className={`text-3xl sm:text-[40px] leading-[1.15] ${HEADING}`}>{row.title}</h3>
                 <p className="text-base sm:text-[17px] text-[#4A5068] dark:text-slate-300 leading-relaxed">{row.desc}</p>
                 <button
                   type="button"
@@ -228,7 +228,7 @@ export const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isVi, onTryLes
             <path d="M32 4l7 18 19 1-15 12 5 19-16-11-16 11 5-19L6 23l19-1Z" />
           </svg>
           <p className={EYEBROW}>{isVi ? "Bắt đầu ngay hôm nay" : "Start today"}</p>
-          <h2 className={`mt-3 text-3xl sm:text-5xl leading-[1.08] ${HEADING}`}>{isVi ? "Sẵn sàng học bài đầu tiên chưa?" : "Ready for your first lesson?"}</h2>
+          <h2 className={`mt-3 text-3xl sm:text-5xl leading-[1.15] ${HEADING}`}>{isVi ? "Sẵn sàng học bài đầu tiên chưa?" : "Ready for your first lesson?"}</h2>
           <p className="mt-4 text-base sm:text-lg text-[#4A5068] dark:text-slate-300">
             {isVi ? "Chọn một bài, xem video vài phút, rồi hỏi gia sư AI nếu còn bí." : "Pick a lesson, watch for a few minutes, then ask the AI tutor if you're stuck."}
           </p>
