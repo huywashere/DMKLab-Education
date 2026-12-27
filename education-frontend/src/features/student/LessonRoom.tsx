@@ -417,14 +417,6 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             initialTime={activeLesson.positionSeconds || 0}
             chapters={CHAPTERS}
             defaultSubtitles={subtitlesDefault}
-            isTheaterMode={isTheaterMode}
-            onToggleTheater={() => setIsTheaterMode((prev) => !prev)}
-            onAskAi={(time, chapter) => {
-              const where = `${formatTime(time)}${chapter ? ` (${chapter})` : ""}`;
-              onOpenAiChat(
-                `Em chưa hiểu đoạn ở phút ${where} trong bài "${activeLesson.title}". Thầy/cô gợi ý giúp em với ạ.`
-              );
-            }}
             onTimeUpdate={(curTime, dur) => {
               setCurrentTime(curTime);
               positionRef.current = curTime;

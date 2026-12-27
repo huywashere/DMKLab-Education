@@ -6,7 +6,6 @@ import React, {
   useState,
   useImperativeHandle,
   forwardRef,
-  useCallback,
 } from "react";
 import { Loader } from "@/components/ui/Loader";
 import "@vidstack/react/player/styles/default/theme.css";
@@ -25,17 +24,11 @@ import {
   defaultLayoutIcons,
 } from "@vidstack/react/player/layouts/default";
 import {
-  Sparkles,
-  Maximize2,
-  Minimize2,
-} from "@/components/icons";
-import {
   type VidstackPlayerHandle,
   type VidstackPlayerProps,
   type VidstackChapter,
   VIETNAMESE_TRANSLATIONS,
   generateChaptersVtt,
-  formatDisplayTime,
 } from "@/lib/video-helpers";
 
 export * from "@/lib/video-helpers";
@@ -56,9 +49,6 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
       onEnded,
       onReady,
       className = "",
-      isTheaterMode = false,
-      onToggleTheater,
-      onAskAi,
       ambientGlow = true,
     },
     ref
@@ -75,14 +65,12 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
       isNaN(initialTime) || !isFinite(initialTime) ? 0 : initialTime
     );
 
-    // Interactive HUD overlay & skip animation state
+    // Skip animation state
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentSec, setCurrentSec] = useState(safeInitialTime);
     const [durationSec, setDurationSec] = useState(0);
-    const [isHudVisible, setIsHudVisible] = useState(true);
     const [skipBadge, setSkipBadge] = useState<"-10s" | "+10s" | null>(null);
 
-    const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
     const skipTimerRef = useRef<NodeJS.Timeout | null>(null);
     const hasResumedRef = useRef(false);
     const hasFiredReadyRef = useRef(false);
@@ -108,7 +96,6 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
     useEffect(() => {
       setIsClient(true);
       return () => {
-        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
         if (skipTimerRef.current) clearTimeout(skipTimerRef.current);
       };
     }, []);
@@ -169,19 +156,6 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
       }
     }, [src, safeInitialTime]);
 
-    // Auto-hide HUD overlay during playback when mouse is idle
-    const handleUserActivity = useCallback(() => {
-      setIsHudVisible(true);
-      if (idleTimerRef.current) {
-        clearTimeout(idleTimerRef.current);
-      }
-      if (isPlaying) {
-        idleTimerRef.current = setTimeout(() => {
-          setIsHudVisible(false);
-        }, 3200);
-      }
-    }, [isPlaying]);
-
     // Hiển thị hiệu ứng tua nhanh/lùi (+10s hoặc -10s)
     const triggerSkip = (type: "-10s" | "+10s") => {
       setSkipBadge(type);
@@ -193,7 +167,7 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
 
     // Double click to skip 10s left or right
     const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-      // Bỏ qua nếu người dùng nhấp đúp vào nút bấm hoặc điều khiển tương tác (như Hỏi AI, Rạp chiếu, Sliders)
+      // Bỏ qua nếu người dùng nhấp đúp vào nút bấm hoặc thanh điều khiển của player
       if (
         (e.target as HTMLElement)?.closest(
           "button, [role='button'], a, input, [role='slider'], [data-media-slider], .vds-controls"
@@ -365,21 +339,13 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
 
     const handlePause = () => {
       setIsPlaying(false);
-      setIsHudVisible(true);
       if (onPause) onPause();
     };
 
     const handleEnded = () => {
       setIsPlaying(false);
-      setIsHudVisible(true);
       if (onEnded) onEnded();
     };
-
-    // Active Chapter Lookup based on current playback second
-    const activeChapter = safeChapters
-      .slice()
-      .filter((c) => c && typeof c.time === "number" && c.time <= currentSec)
-      .sort((a, b) => b.time - a.time)[0];
 
     // Chuẩn hóa MediaSrc object có type tường minh để Vidstack provider loader nhận diện chuẩn HLS (.m3u8) và MP4/WebM
     const normalizedMediaSrc = typeof src === "string" && src
@@ -408,80 +374,9 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
         {/* 2. Main Player Frame */}
         <div
           ref={containerRef}
-          onMouseMove={handleUserActivity}
-          onMouseEnter={handleUserActivity}
           onDoubleClick={handleDoubleClick}
           className="relative dmklab-vidstack-container bg-slate-950 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-800/80 transition-shadow duration-300"
         >
-          {/* Top Cinematic Overlay HUD */}
-          <div
-            className={`absolute top-0 inset-x-0 p-3.5 sm:p-5 z-20 flex items-center justify-between gap-3 pointer-events-none transition-all duration-300 ${
-              isHudVisible || !isPlaying
-                ? "opacity-100 translate-y-0"
-                : "opacity-0 -translate-y-3"
-            }`}
-          >
-            {/* Left: Active Chapter & Title Pill Badge */}
-            <div className="flex items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 text-white shadow-xl pointer-events-auto">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
-              </span>
-              <span className="text-xs font-black tracking-tight line-clamp-1 max-w-[190px] sm:max-w-xs md:max-w-md">
-                {activeChapter ? activeChapter.title : title}
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono font-bold hidden sm:inline border-l border-white/20 pl-2">
-                {formatDisplayTime(currentSec)} /{" "}
-                {formatDisplayTime(durationSec || 600)}
-              </span>
-            </div>
-
-            {/* Right: Quick Action Controls */}
-            <div className="flex items-center gap-2 pointer-events-auto">
-              {onAskAi && (
-                <button
-                  type="button"
-                  onClick={() => onAskAi(currentSec, activeChapter?.title)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white text-xs font-black shadow-lg shadow-blue-900/40 border border-white/20 transition-all cursor-pointer"
-                  title="Hỏi AI giải thích nội dung tại giây này"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-                  <span className="hidden sm:inline">Hỏi AI về đoạn này</span>
-                  <span className="sm:hidden">Hỏi AI</span>
-                </button>
-              )}
-
-              {onToggleTheater && (
-                <button
-                  type="button"
-                  onClick={onToggleTheater}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md text-xs font-bold border transition-all active:scale-95 cursor-pointer shadow-lg ${
-                    isTheaterMode
-                      ? "bg-amber-400 text-slate-950 border-amber-300 font-black shadow-amber-500/20"
-                      : "bg-slate-950/85 hover:bg-slate-900 text-white border-white/15"
-                  }`}
-                  title={
-                    isTheaterMode
-                      ? "Thu nhỏ chế độ rạp chiếu"
-                      : "Mở rộng Chế độ Rạp chiếu (Cinema Mode)"
-                  }
-                >
-                  {isTheaterMode ? (
-                    <>
-                      <Minimize2 className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">Thu nhỏ</span>
-                    </>
-                  ) : (
-                    <>
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">Rạp chiếu</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-
           {/* Quick Double-Tap Skip Indicator Visual Ripple */}
           {skipBadge && (
             <div className="absolute inset-0 z-30 pointer-events-none flex items-center justify-around">

@@ -35,10 +35,6 @@ export interface VidstackPlayerProps {
   onEnded?: () => void;
   onReady?: (player: MediaPlayerInstance | null | unknown) => void;
   className?: string;
-  // Modern Interactive & Cinema Features
-  isTheaterMode?: boolean;
-  onToggleTheater?: () => void;
-  onAskAi?: (currentTime: number, chapterTitle?: string) => void;
   ambientGlow?: boolean;
 }
 
