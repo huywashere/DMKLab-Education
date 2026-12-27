@@ -45,12 +45,12 @@ const SUBJECTS: [IconType, string, string][] = [
 
 /** Dải môn học trôi ngang giữa phần chọn lớp và phần tính năng; dừng khi rê chuột, tắt khi máy bật giảm chuyển động. */
 export const SubjectMarquee: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-  <div aria-hidden="true" className="bg-white dark:bg-[#0B1120] pb-14 sm:pb-20">
+  <div aria-hidden="true" className="bg-white dark:bg-[#0B1120] -mt-8 sm:-mt-14 pb-12 sm:pb-16">
     <Marquee
       duration="60s"
       gap="0.75rem"
       repeat={2}
-      className="[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+      className="[gap:var(--gap)] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
     >
       {SUBJECTS.map(([Icon, vi, en], i) => {
         const tone = PASTEL[i % PASTEL.length];
