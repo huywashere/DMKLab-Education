@@ -31,7 +31,6 @@ import {
 import {
   PiMagnifyingGlassDuotone,
   PiSignOutBold,
-  PiSparkleFill,
   PiSquaresFourFill,
   PiTranslateDuotone,
 } from "react-icons/pi";
@@ -128,6 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
   // Command Palette & Search State (Linear / Raycast developer pattern)
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const { bookmarks, openModal: openBookmarksModal } = useBookmarks();
@@ -196,6 +196,23 @@ export const Header: React.FC<HeaderProps> = ({
   const searchError = isSearching ? null : remoteSearch.error;
   const searchResults: Lesson[] =
     trimmedTerm.length < 2 ? featuredLessons.slice(0, 4) : isSearching ? [] : remoteSearch.lessons;
+  const activeResult = Math.min(activeIndex, searchResults.length - 1);
+  const pickResult = (lesson: Lesson) => {
+    onSelectLesson?.(lesson);
+    setCommandPaletteOpen(false);
+    setSearchTerm("");
+  };
+  const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (searchResults.length === 0) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex((activeResult + step + searchResults.length) % searchResults.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      pickResult(searchResults[activeResult]);
+    }
+  };
   const isEn = lang === "en";
   // Chọn cấp học: đặt lớp đầu cấp rồi cuộn tới khu "Học theo lớp" trên trang chủ.
   const pickGrade = (g: number) => {
@@ -576,113 +593,158 @@ export const Header: React.FC<HeaderProps> = ({
           Triggered with ⌘K or click on search bar
       ───────────────────────────────────────────────────────────── */}
       {commandPaletteOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100">
+        <div
+          className="fixed inset-0 z-50 bg-[#1E1A3F]/45 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100"
+          onClick={() => setCommandPaletteOpen(false)}
+        >
           <div
-            className="w-full max-w-xl bg-white dark:bg-[#0B172E] text-slate-900 dark:text-white rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 duration-150"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isEn ? "Search" : "Tìm kiếm"}
+            className="w-full max-w-2xl bg-white dark:bg-[#0F1A30] text-[#111111] dark:text-white rounded-3xl shadow-[0_30px_80px_-20px_rgba(40,30,110,0.45)] ring-1 ring-black/5 dark:ring-white/10 overflow-hidden animate-in zoom-in-95 duration-150"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Search Input Bar */}
-            <div className="flex items-center px-4 border-b border-slate-200 dark:border-slate-800">
-              <PiMagnifyingGlassDuotone className="w-5 h-5 text-slate-400 shrink-0" />
+            {/* Ô nhập: to, không viền; dải tím nhạt cho hợp nền trời ở trang chủ. */}
+            <div className="flex items-center gap-3 px-5 sm:px-6 h-16 bg-[#F4F3FF] dark:bg-[#151F3A]">
+              <Search className="w-5 h-5 text-[#6D63D9] shrink-0" />
               <input
                 id="global_command_search"
-                aria-label="Tìm bài học, chủ đề, môn học hoặc phím tắt"
                 ref={searchInputRef}
                 type="text"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="global_command_results"
+                aria-activedescendant={searchResults.length > 0 ? `search-opt-${activeResult}` : undefined}
+                aria-label={isEn ? "Search lessons, topics and subjects" : "Tìm bài học, chủ đề, môn học"}
+                autoComplete="off"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Tìm bài học, chủ đề, môn học hoặc phím tắt..."
-                className="w-full px-3 py-3.5 bg-transparent text-sm focus:outline-none placeholder-slate-400"
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setActiveIndex(0);
+                }}
+                onKeyDown={onSearchKeyDown}
+                placeholder={isEn ? "Search lessons, topics, subjects…" : "Em muốn học gì hôm nay?"}
+                // Viền focus chung (globals.css, không nằm trong layer) thắng class Tailwind; ô này là ô duy nhất và luôn được focus khi mở hộp.
+                style={{ outline: "none" }}
+                className="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-medium placeholder:text-[#8F89C9] dark:placeholder:text-slate-500"
               />
               {searchTerm && (
                 <button
-                  onClick={() => setSearchTerm("")}
-                  className="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-white px-1 cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label={isEn ? "Clear" : "Xoá chữ"}
+                  className="w-8 h-8 grid place-items-center rounded-full text-[#6D63D9] hover:bg-white dark:hover:bg-white/10 cursor-pointer"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               )}
-              <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-400 border border-slate-200 dark:border-slate-700 ml-2">
-                ESC
-              </kbd>
+              <button
+                type="button"
+                onClick={() => setCommandPaletteOpen(false)}
+                className="hidden sm:inline-flex items-center h-7 px-2 rounded-lg text-[11px] font-semibold text-[#6D63D9] bg-white dark:bg-white/10 ring-1 ring-[#DCD9FB] dark:ring-white/10 cursor-pointer"
+              >
+                Esc
+              </button>
             </div>
 
-            {/* Quick Filter Categories */}
-            <div className="p-3 max-h-80 overflow-y-auto space-y-2">
-              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2">
-                {searchTerm.trim().length >= 2
+            {/* Lối tắt dạng thẻ: luôn thấy, khỏi cuộn xuống tìm. */}
+            <div className="flex flex-wrap gap-2 px-5 sm:px-6 pt-4">
+              {(
+                [
+                  [isEn ? "Ask the AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-4 !w-4" />, () => onOpenAiChat()],
+                  [isEn ? "Textbooks" : "Tủ sách", <BookOpenText key="b" className="w-4 h-4 text-[#0C7C59]" />, () => onChangeView("books")],
+                  [isEn ? "Dashboard" : "Bảng điều khiển", <PiSquaresFourFill key="d" className="w-4 h-4 text-[#1865F2]" />, () => onChangeView("dashboard")],
+                ] as const
+              ).map(([label, icon, run]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setCommandPaletteOpen(false);
+                    run();
+                  }}
+                  className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-semibold bg-white dark:bg-white/5 ring-1 ring-[#E6E4F5] dark:ring-white/10 hover:ring-[#B9B3F5] hover:bg-[#F8F7FF] dark:hover:bg-white/10 transition cursor-pointer"
+                >
+                  {icon}
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="px-3 sm:px-4 pt-4 pb-3 max-h-[min(60vh,26rem)] overflow-y-auto">
+              <p className="px-2 sm:px-3 mb-1.5 text-xs font-semibold text-[#6B6B6B] dark:text-slate-400" aria-live="polite">
+                {trimmedTerm.length >= 2
                   ? isSearching
-                    ? "Đang tìm…"
-                    : searchError ?? `Kết quả tìm kiếm (${searchResults.length})`
-                  : "Bài học mới"}
-              </div>
+                    ? isEn ? "Searching…" : "Đang tìm…"
+                    : searchError ?? (isEn ? `${searchResults.length} results` : `${searchResults.length} kết quả cho “${trimmedTerm}”`)
+                  : isEn ? "New lessons" : "Bài học mới"}
+              </p>
 
-              <div className="space-y-1">
-                {searchResults.map((lesson) => (
-                  <button
-                    key={lesson.id}
-                    onClick={() => {
-                      if (onSelectLesson) onSelectLesson(lesson);
-                      setCommandPaletteOpen(false);
-                      setSearchTerm("");
-                    }}
-                    className="w-full text-left p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#1865F2] dark:text-blue-400 flex items-center justify-center shrink-0 group-hover:bg-[#1865F2] group-hover:text-white transition">
-                        <PlayCircle className="w-4 h-4" />
-                      </div>
-                      <div className="truncate">
-                        <p className="font-bold text-xs text-slate-900 dark:text-white group-hover:text-[#1865F2] dark:group-hover:text-blue-400 truncate">
-                          {lesson.title}
-                        </p>
-                        <p className="text-[10px] text-slate-400 truncate">
+              {!isSearching && !searchError && trimmedTerm.length >= 2 && searchResults.length === 0 && (
+                <div className="px-3 py-8 text-center">
+                  <p className="text-sm font-semibold">{isEn ? "No lessons found" : "Chưa có bài học nào khớp"}</p>
+                  <p className="mt-1 text-sm text-[#6B6B6B] dark:text-slate-400">
+                    {isEn ? "Try another word, or ask the AI tutor." : "Thử từ khác, hoặc hỏi gia sư AI nhé."}
+                  </p>
+                </div>
+              )}
+
+              <ul id="global_command_results" role="listbox" className="space-y-1">
+                {searchResults.map((lesson, i) => {
+                  const subject = (lesson.subjectName ?? "").toLowerCase();
+                  // Màu ô biểu tượng theo nhóm môn, cùng tông pastel với nền trời trang chủ.
+                  const tone = /toán|math/.test(subject)
+                    ? "bg-[#EEEDFE] text-[#4B42B8]"
+                    : /hoá|hóa|lý|sinh|khoa học|công nghệ|tin/.test(subject)
+                      ? "bg-[#E3F1FB] text-[#185FA5]"
+                      : /văn|anh|sử|địa/.test(subject)
+                        ? "bg-[#FBEAF0] text-[#993556]"
+                        : "bg-[#F1F1EF] text-[#555555]";
+                  const active = i === activeResult;
+                  return (
+                    <li
+                      key={lesson.id}
+                      id={`search-opt-${i}`}
+                      role="option"
+                      aria-selected={active}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      onClick={() => pickResult(lesson)}
+                      className={`flex items-center gap-3 px-2 sm:px-3 py-2.5 rounded-2xl cursor-pointer transition-colors ${
+                        active ? "bg-[#F4F3FF] dark:bg-white/[0.07]" : ""
+                      }`}
+                    >
+                      <span className={`w-10 h-10 rounded-xl grid place-items-center shrink-0 ${tone}`}>
+                        <PlayCircle className="w-5 h-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold truncate">{lesson.title}</span>
+                        <span className="block text-xs text-[#6B6B6B] dark:text-slate-400 truncate">
                           {[lesson.subjectName, lesson.gradeName].filter(Boolean).join(" · ") || lesson.description || "Bài học"}
-                        </p>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
-                  </button>
-                ))}
-              </div>
-
-              {/* Quick Actions in Command Palette */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1">
-                  Thao tác nhanh
-                </div>
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    onClick={() => {
-                      setCommandPaletteOpen(false);
-                      onOpenAiChat();
-                    }}
-                    className="p-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
-                  >
-                    <PiSparkleFill className="w-3.5 h-3.5 text-[#1865F2]" />
-                    <span>Mở Socratic AI Tutor</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCommandPaletteOpen(false);
-                      onChangeView("dashboard");
-                    }}
-                    className="p-2 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
-                  >
-                    <PiSquaresFourFill className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Xem Bảng Điều Khiển</span>
-                  </button>
-                </div>
-              </div>
+                        </span>
+                      </span>
+                      <ArrowRight className={`w-4 h-4 shrink-0 text-[#6D63D9] transition-opacity ${active ? "opacity-100" : "opacity-0"}`} />
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
 
-            {/* Modal Footer Keybinds */}
-            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#070D18] border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-              <div className="flex items-center gap-3">
-                <span>Dùng <kbd className="font-mono bg-white dark:bg-slate-800 px-1 py-0.2 rounded border">↑↓</kbd> để di chuyển</span>
-                <span><kbd className="font-mono bg-white dark:bg-slate-800 px-1 py-0.2 rounded border">↵</kbd> để chọn</span>
-              </div>
-              <span>DMKLab Search</span>
+            <div className="hidden sm:flex items-center gap-4 px-6 py-3 border-t border-[#F0EFF7] dark:border-white/10 text-xs text-[#6B6B6B] dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">↑↓</kbd>
+                {isEn ? "move" : "di chuyển"}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">↵</kbd>
+                {isEn ? "open" : "mở bài"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 ml-auto">
+                <kbd className="font-mono px-1.5 rounded-md bg-[#F4F3FF] dark:bg-white/10 text-[#4B42B8] dark:text-slate-200">Ctrl K</kbd>
+                {isEn ? "open search anywhere" : "mở tìm kiếm ở mọi trang"}
+              </span>
             </div>
           </div>
         </div>
