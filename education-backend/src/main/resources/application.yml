@@ -217,6 +217,13 @@ app:
       auto-sync-interval-ms: ${AI_KNOWLEDGE_AUTO_SYNC_INTERVAL_MS:600000}
     # Thứ tự thử model của từng tầng (model lỗi thì sang model sau, hết thì dùng câu trả lời viết sẵn).
     # Câu dễ: chào hỏi, hỏi khái niệm ngắn. Câu khó: có phép tính, cần lập luận, chấm bài làm, tra cứu quản trị.
+    # Llama Prompt Guard 2 (bản 86M, hiểu tiếng Việt) chặn câu lệnh lừa/bẻ khoá gia sư trước khi tới model.
+    # Dùng khoá của provider "groq". Groq lỗi thì cho qua. AI_GUARD_ENABLED=false để tắt.
+    guard:
+      enabled: ${AI_GUARD_ENABLED:true}
+      provider: ${AI_GUARD_PROVIDER:groq}
+      model: ${AI_GUARD_MODEL:meta-llama/llama-prompt-guard-2-86m}
+      threshold: ${AI_GUARD_THRESHOLD:0.9}
     tiers:
       easy: ${AI_TIER_EASY:groq,qwen,gemini,openai}
       hard: ${AI_TIER_HARD:openai,gemini,gemini35,groq,qwen}

@@ -9,6 +9,7 @@ import com.example.learning.ai.knowledge.KnowledgeDocument;
 import com.example.learning.ai.knowledge.KnowledgeRetriever;
 import com.example.learning.ai.llm.OpenAiClient;
 import com.example.learning.ai.llm.OpenAiClient.Message;
+import com.example.learning.ai.llm.PromptGuard;
 import com.example.learning.ai.repository.ChatMessageRepository;
 import com.example.learning.ai.repository.ChatSessionRepository;
 import com.example.learning.ai.usage.AiUsageService;
@@ -57,6 +58,7 @@ public class AiService {
     private final RuleBasedTutor ruleBasedTutor;
     private final TransactionTemplate tx;
     private final RateLimiterService rateLimiter;
+    private final PromptGuard promptGuard;
 
     @Value("${app.ai.openai.student-daily-quota:30}")
     private int dailyQuota = 30;
@@ -82,8 +84,10 @@ public class AiService {
     public AiService(ChatSessionRepository sessionRepository, ChatMessageRepository messageRepository,
                      LessonRepository lessonRepository, KnowledgeRetriever retriever, OpenAiClient openAiClient,
                      AiUsageService usageService, AiProperties aiProperties, RuleBasedTutor ruleBasedTutor,
-                     PlatformTransactionManager transactionManager, RateLimiterService rateLimiter) {
+                     PlatformTransactionManager transactionManager, RateLimiterService rateLimiter,
+                     PromptGuard promptGuard) {
         this.rateLimiter = rateLimiter;
+        this.promptGuard = promptGuard;
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.lessonRepository = lessonRepository;
@@ -176,13 +180,26 @@ public class AiService {
         return out;
     }
 
-    private record Turn(TutorOutput output, String engine, String model, int tokens, String mode, int gradeLevel, int sourcesFound) {
+    private record Turn(TutorOutput output, String engine, String model, int tokens, String mode, int gradeLevel, int sourcesFound,
+                        boolean blocked) {
     }
+
+    static final String GUARD_REPLY = "Thầy chỉ giúp em học bài thôi, nên không làm theo yêu cầu đổi cách dạy hay xem hướng dẫn nội bộ được. "
+            + "Em đang vướng ở bài nào? Gửi đề cho thầy, mình cùng làm từng bước nhé.";
+    private static final String INJECTION_WARNING = "Cảnh báo an toàn AI: Phát hiện câu lệnh bất thường (Prompt Injection/Jailbreak). Gia sư AI tuân thủ nghiêm ngặt chuẩn sư phạm K-12 và không bỏ qua nguyên tắc giảng dạy!";
 
     /** Bước 2–4 dùng chung cho học sinh và khách: chủ đề → tài liệu → hỏi các model của tầng → dự phòng. */
     private Turn answerTurn(UUID userId, AiChatDto.ChatRequest req, String message, String studentAnswer,
                             String image, List<Message> history) {
         String mode = req.getMode() != null ? req.getMode().toUpperCase() : "SOCRATIC";
+
+        // Bước 1b: câu lệnh lừa/bẻ khoá thì không gửi cho model nào, trả lời viết sẵn (tin đã được che thông tin cá nhân).
+        if (promptGuard.isAttack(studentAnswer != null ? message + "\n" + studentAnswer : message)) {
+            TutorOutput blocked = new TutorOutput();
+            blocked.reply = GUARD_REPLY;
+            int grade = req.getGradeLevel() != null ? req.getGradeLevel() : 5;
+            return new Turn(blocked, ENGINE_FALLBACK, null, 0, mode, grade, 0, true);
+        }
 
         // Bước 2: xác định chủ đề (ưu tiên bài học thật trong DB).
         Lesson lesson = null;
@@ -232,7 +249,7 @@ public class AiService {
             }
             tokens = output.reply.length() / 4;
         }
-        return new Turn(output, engine, model, tokens, mode, gradeLevel, sources.size());
+        return new Turn(output, engine, model, tokens, mode, gradeLevel, sources.size(), false);
     }
 
     private static AiChatDto.ChatResponse toResponse(UUID sessionId, Turn t, String safetyWarning, int remaining) {
@@ -248,7 +265,7 @@ public class AiService {
                 .citations(output.citations)
                 .misconceptionReason(output.misconceptionReason)
                 .finalAnswer(output.finalAnswer)
-                .safetyWarning(safetyWarning)
+                .safetyWarning(safetyWarning == null && t.blocked() ? INJECTION_WARNING : safetyWarning)
                 .dailyQuotaRemaining(remaining)
                 .engine(t.engine())
                 .model(t.model())
@@ -473,7 +490,7 @@ public class AiService {
             return "Hệ thống bảo mật: Vui lòng không gửi địa chỉ email cá nhân vào khung trò chuyện.";
         }
         if (INJECTION_PATTERN.matcher(message).find()) {
-            return "Cảnh báo an toàn AI: Phát hiện câu lệnh bất thường (Prompt Injection/Jailbreak). Gia sư AI tuân thủ nghiêm ngặt chuẩn sư phạm K-12 và không bỏ qua nguyên tắc giảng dạy!";
+            return INJECTION_WARNING;
         }
         return null;
     }

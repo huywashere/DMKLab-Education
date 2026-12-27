@@ -27,6 +27,19 @@ public class AiProperties {
     /** Thứ tự thử model của từng tầng; "openai" là model ở app.ai.openai. */
     private Tiers tiers = new Tiers();
 
+    /** Bộ lọc câu lệnh lừa gia sư (Llama Prompt Guard 2) chạy trước khi gửi câu hỏi cho model. */
+    private Guard guard = new Guard();
+
+    @Data
+    public static class Guard {
+        private boolean enabled = true;
+        /** Tên trong app.ai.providers có khoá dùng để gọi (Groq có sẵn model này). */
+        private String provider = "groq";
+        private String model = "meta-llama/llama-prompt-guard-2-86m";
+        /** Điểm từ ngưỡng này trở lên thì chặn. Câu hỏi bài thường dưới 0.01, câu bẻ khoá trên 0.99 (đã thử). */
+        private double threshold = 0.9;
+    }
+
     /** Trần chi phí AI mỗi tháng (USD, cộng mọi model). Vượt trần thì chuyển sang bộ máy dự phòng. 0 = không giới hạn. */
     private double monthlyBudgetUsd = 50.0;
 
