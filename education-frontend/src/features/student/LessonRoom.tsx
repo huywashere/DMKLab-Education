@@ -9,12 +9,10 @@ import {
   Play,
   CheckCircle2,
   FileText,
-  Sparkles,
   Clock,
   ChevronRight,
   Bookmark,
   Trash2,
-  BrainCircuit,
   ExternalLink,
   Presentation,
   Network,
@@ -28,6 +26,7 @@ import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 import { ShimmerButton } from "@/components/ui";
 import { FractionVisualizerWidget } from "./FractionVisualizerWidget";
 import { PASTEL, EYEBROW, HEADING, CORAL_BTN, CORAL_OUTLINE } from "./home/pastel";
+import { AiTutorMascot } from "./home/AiTutorMascot";
 
 const formatTime = (secs: number) => {
   const m = Math.floor(secs / 60);
@@ -344,7 +343,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
         <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 self-end md:self-auto">
 
           {saveStatus && (
-            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+            <span role="status" className={`text-xs font-semibold px-3 py-1 rounded-full ${PASTEL[3].chip} ${PASTEL[3].ink}`}>
               {saveStatus}
             </span>
           )}
@@ -352,10 +351,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           {activeLesson.videoUrl && (
           <button
             onClick={() => setIsTheaterMode((prev) => !prev)}
-            className={`hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap min-h-10 px-3.5 py-2 rounded-full transition-all text-xs font-black cursor-pointer border ${
+            className={`hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap h-10 px-4 rounded-full transition-colors text-sm font-semibold cursor-pointer ${
               isTheaterMode
-                ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
-                : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                : "bg-white ring-1 ring-[#1D2540]/12 text-[#1D2540] hover:ring-[#1D2540]/40 dark:bg-white/5 dark:ring-white/10 dark:text-white"
             }`}
             title={isTheaterMode ? "Trở về bố cục chuẩn" : "Mở rộng Chế độ Rạp chiếu"}
           >
@@ -374,11 +373,12 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           )}
 
           <button
-            onClick={() => toggleBookmark({ id: activeLesson.id, title: activeLesson.title })}
-            className={`whitespace-nowrap min-h-10 px-3.5 py-2 rounded-full transition-all flex items-center gap-1.5 text-xs font-black cursor-pointer border ${
+            onClick={() => toggleBookmark({ id: activeLesson.id, title: activeLesson.title, grade: activeLesson.gradeName, subject: activeLesson.subjectName })}
+            aria-pressed={isBookmarked(activeLesson.id)}
+            className={`whitespace-nowrap h-10 px-4 rounded-full transition-colors flex items-center gap-1.5 text-sm font-semibold cursor-pointer ${
               isBookmarked(activeLesson.id)
-                ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
-                : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                : "bg-white ring-1 ring-[#1D2540]/12 text-[#1D2540] hover:ring-[#1D2540]/40 dark:bg-white/5 dark:ring-white/10 dark:text-white"
             }`}
           >
             <Bookmark
@@ -388,19 +388,19 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           </button>
 
           <span
-            className={`whitespace-nowrap text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border ${
+            className={`whitespace-nowrap inline-flex items-center h-10 px-4 rounded-full text-sm font-semibold ${
               masteryState === "MASTERED"
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+                ? `${PASTEL[3].chip} ${PASTEL[3].ink}`
                 : masteryState === "PROFICIENT"
-                  ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
-                  : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+                  ? `${PASTEL[1].chip} ${PASTEL[1].ink}`
+                  : `${PASTEL[0].chip} ${PASTEL[0].ink}`
             }`}
           >
             {masteryState === "MASTERED"
-              ? "Đã Tinh Thông 🏆"
+              ? "Đã tinh thông"
               : masteryState === "PROFICIENT"
-                ? "Thành Thạo ⚡"
-                : "Đang Làm Quen 💡"}
+                ? "Thành thạo"
+                : "Đang làm quen"}
           </span>
         </div>
       </div>
@@ -421,6 +421,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             ref={playerRef}
             src={activeLesson.videoUrl}
             title={activeLesson.title}
+            ambientGlow={false}
             initialTime={activeLesson.positionSeconds || 0}
             chapters={CHAPTERS}
             defaultSubtitles={subtitlesDefault}
@@ -843,76 +844,81 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
               : "lg:col-span-4 space-y-5"
           } transition-all duration-300`}
         >
-          {/* Chapter Outline Card */}
-          <div className="bg-[#F7F7F7] dark:bg-[#0B172E] rounded-3xl p-5 sm:p-6 space-y-4">
-            <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center justify-between tracking-tight">
-              <span>{activeLesson.subjectName ? `Bài học môn ${activeLesson.subjectName}` : "Danh sách bài học"}</span>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {lessonList.length} bài học
-              </span>
-            </h3>
+          {/* Danh sách bài cùng môn */}
+          <div className="rounded-[28px] bg-white dark:bg-[#0F1A2E] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5 sm:p-6 space-y-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className={`${HEADING} text-base`}>
+                {activeLesson.subjectName ? `Bài học môn ${activeLesson.subjectName}` : "Danh sách bài học"}
+              </h3>
+              <span className="shrink-0 text-xs text-[#1D2540]/60 dark:text-slate-400">{lessonList.length} bài</span>
+            </div>
 
-            <div className="space-y-2">
+            <ul className="space-y-1.5">
               {lessonList.map((les) => {
                 const isActive = les.id === activeLesson.id;
                 return (
-                  <div
-                    key={les.id}
-                    onClick={() => {
-                      setActiveLesson(les);
-                      setSelectedOptions({});
-                      setIsAnswerSubmitted({});
-                      setQuizFeedback({});
-                      setQuizScore(null);
-                    }}
-                    className={`p-3.5 rounded-2xl border text-xs transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                      isActive
-                        ? "border-[#5146C9] bg-blue-50/60 dark:bg-blue-950/40 text-[#5146C9] dark:text-blue-300 font-bold shadow-xs"
-                        : "border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                        {les.isCompleted ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                        ) : (
-                          <Play className="w-3 h-3 fill-slate-400 text-slate-400 ml-0.5" />
-                        )}
-                      </div>
-                      <span className="line-clamp-1">{les.title}</span>
-                    </div>
-
-                    <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                      {Math.floor(les.durationSeconds / 60)}p
-                    </span>
-                  </div>
+                  <li key={les.id}>
+                    <button
+                      type="button"
+                      aria-current={isActive}
+                      onClick={() => {
+                        setActiveLesson(les);
+                        setSelectedOptions({});
+                        setIsAnswerSubmitted({});
+                        setQuizFeedback({});
+                        setQuizScore(null);
+                      }}
+                      className={`w-full p-3 rounded-2xl text-left text-sm transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                        isActive
+                          ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540] font-semibold"
+                          : "text-[#1D2540] hover:bg-[#FBFAF3] dark:text-slate-200 dark:hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className={`grid place-items-center w-7 h-7 rounded-full shrink-0 ${
+                            les.isCompleted
+                              ? `${PASTEL[3].chip} ${PASTEL[3].ink}`
+                              : isActive
+                                ? "bg-white/15 dark:bg-[#1D2540]/10"
+                                : "bg-[#F3F1E7] dark:bg-white/10"
+                          }`}
+                        >
+                          {les.isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
+                        </span>
+                        <span className="line-clamp-1">{les.title}</span>
+                      </span>
+                      {les.durationSeconds > 0 && (
+                        <span className={`text-xs shrink-0 ${isActive ? "opacity-70" : "text-[#1D2540]/50 dark:text-slate-400"}`}>
+                          {Math.max(1, Math.round(les.durationSeconds / 60))} phút
+                        </span>
+                      )}
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
 
-          {/* Socratic AI Tutor Solid Card */}
-          <div className="rounded-3xl bg-[#111111] dark:bg-[#071328] text-white p-6 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-white" />
-              </div>
+          {/* Gia sư AI */}
+          <div className={`rounded-[28px] p-6 space-y-4 ${PASTEL[3].card}`}>
+            <div className="flex items-center gap-3">
+              <AiTutorMascot className="!h-11 !w-11" />
               <div>
-                <h4 className="font-semibold text-sm text-white">Gia sư AI</h4>
-                <p className="text-[11px] text-slate-400 font-medium">Định hướng tư duy từng bước</p>
+                <h4 className={`font-bold text-base ${PASTEL[3].ink}`}>Gia sư AI</h4>
+                <p className={`text-xs opacity-80 ${PASTEL[3].ink}`}>Giải từng bước, có đáp án</p>
               </div>
             </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed font-normal">
-              Em đang gặp khó khăn với bài này hoặc chưa hiểu chỗ nào trong video?
+            <p className="text-sm leading-relaxed text-[#1D2540]/80 dark:text-slate-200">
+              Em chưa hiểu chỗ nào trong video hay bài tập? Hỏi ngay, gia sư biết em đang học bài này.
             </p>
-
             <button
+              type="button"
               onClick={() => onOpenAiChat()}
-              className="w-full h-11 rounded-full bg-white hover:bg-slate-200 text-[#111111] font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-12 rounded-full bg-[#1D2540] hover:bg-[#2B3557] dark:bg-white dark:text-[#1D2540] text-white font-semibold text-sm transition-colors cursor-pointer"
             >
-              <BrainCircuit className="w-4 h-4" />
-              <span>Hỏi gia sư AI</span>
+              Hỏi gia sư AI
             </button>
           </div>
         </div>

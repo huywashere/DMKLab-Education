@@ -42,9 +42,10 @@ export default function ParentConsentPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F7F8FA] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-sm text-slate-700 space-y-4">
-        <h1 className="text-xl font-black text-[#1D2540]">Xác nhận của phụ huynh</h1>
+    <main className="min-h-screen bg-[#FBFAF3] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-lg bg-white rounded-[28px] ring-1 ring-[#1D2540]/10 p-8 text-sm leading-relaxed text-[#1D2540]/85 space-y-4">
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">DMKLab · Phụ huynh</p>
+        <h1 className="text-2xl font-bold tracking-[-0.015em] text-[#1D2540]">Xác nhận của phụ huynh</h1>
 
         {state.kind === "loading" && (
           <p className="flex items-center gap-3">
@@ -54,13 +55,13 @@ export default function ParentConsentPage() {
         )}
 
         {state.kind === "error" && (
-          <p role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
+          <p role="alert" className="p-4 rounded-2xl bg-[#FCE4DB] text-[#8A3A22]">
             {state.message}
           </p>
         )}
 
         {state.kind === "done" && (
-          <p role="status" className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+          <p role="status" className="p-4 rounded-2xl bg-[#DDF0E9] text-[#1F5B48]">
             {state.message}
           </p>
         )}
@@ -81,7 +82,7 @@ export default function ParentConsentPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => decide(true)}
-                className="flex-1 min-h-11 rounded-full bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-12 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold cursor-pointer disabled:opacity-50"
               >
                 Đồng ý cho con học
               </button>
@@ -89,7 +90,7 @@ export default function ParentConsentPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => decide(false)}
-                className="flex-1 min-h-11 rounded-full border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-12 rounded-full ring-1 ring-[#1D2540]/20 text-[#1D2540] hover:bg-[#FBFAF3] font-semibold cursor-pointer disabled:opacity-50"
               >
                 Không đồng ý
               </button>
@@ -97,7 +98,7 @@ export default function ParentConsentPage() {
           </>
         )}
 
-        <Link href="/" className="inline-flex min-h-11 items-center text-xs font-bold text-[#5146C9] hover:underline">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#B8431F] hover:underline">
           Về trang chủ DMKLab
         </Link>
       </div>

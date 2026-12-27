@@ -2,21 +2,16 @@
 
 import React, { useState } from "react";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
-import {
-  X,
-  Bookmark,
-  FileText,
-  Trash2,
-  Play,
-  Clock,
-  Search,
-  FolderHeart,
-  ChevronRight,
-} from "@/components/icons";
+import { X, Trash2, Search } from "@/components/icons";
+import { PASTEL, EYEBROW, HEADING } from "@/features/student/home/pastel";
 
 interface BookmarksModalProps {
   onSelectLesson?: (lessonId: string) => void;
 }
+
+const TAB = "flex-1 sm:flex-none h-10 px-4 rounded-full text-sm font-semibold transition-colors cursor-pointer";
+const TAB_ON = "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]";
+const TAB_OFF = "text-[#1D2540]/70 hover:text-[#1D2540] dark:text-slate-300 dark:hover:text-white";
 
 export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }) => {
   const {
@@ -53,114 +48,82 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 bg-[#1D2540]/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="bg-white dark:bg-[#0F172A] rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100 max-h-[88vh] flex flex-col"
+        className="bg-[#FBFAF3] dark:bg-[#0B1120] rounded-[28px] max-w-2xl w-full p-5 sm:p-6 shadow-2xl ring-1 ring-[#1D2540]/10 dark:ring-white/10 space-y-5 text-[#1D2540] dark:text-slate-100 max-h-[88vh] flex flex-col"
         role="dialog"
         aria-modal="true"
+        aria-labelledby="bookmarks-title"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <FolderHeart className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Nội Dung Đã Lưu & Sổ Tay Ghi Chú
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Ôn tập nhanh các bài học yêu thích và kiến thức trọng tâm cần xem lại
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <p className={EYEBROW}>Ôn tập</p>
+            <h2 id="bookmarks-title" className={`${HEADING} mt-1 text-xl sm:text-2xl`}>Bài đã lưu & ghi chú</h2>
           </div>
           <button
+            type="button"
             onClick={closeBookmarksModal}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            aria-label="Đóng"
+            className="grid place-items-center h-10 w-10 rounded-full text-[#1D2540]/60 hover:bg-white hover:text-[#1D2540] dark:text-slate-400 dark:hover:bg-white/10 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Tab switcher & Search input */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-          <div className="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
-            <button
-              onClick={() => setActiveTab("bookmarks")}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "bookmarks"
-                  ? "bg-white dark:bg-slate-900 text-[#5146C9] dark:text-blue-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-              }`}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>Bài học đã lưu ({bookmarkedLessons.length})</span>
+          <div role="tablist" className="flex rounded-full bg-[#F3F1E7] dark:bg-white/5 p-1">
+            <button type="button" role="tab" aria-selected={activeTab === "bookmarks"} onClick={() => setActiveTab("bookmarks")} className={`${TAB} ${activeTab === "bookmarks" ? TAB_ON : TAB_OFF}`}>
+              Bài đã lưu ({bookmarkedLessons.length})
             </button>
-
-            <button
-              onClick={() => setActiveTab("notes")}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "notes"
-                  ? "bg-white dark:bg-slate-900 text-[#5146C9] dark:text-blue-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Ghi chú của tôi ({notes.length})</span>
+            <button type="button" role="tab" aria-selected={activeTab === "notes"} onClick={() => setActiveTab("notes")} className={`${TAB} ${activeTab === "notes" ? TAB_ON : TAB_OFF}`}>
+              Ghi chú ({notes.length})
             </button>
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#1D2540]/40 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm kiếm nội dung..."
-              className="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:bg-white dark:focus:bg-slate-700 border border-transparent focus:border-[#5146C9]"
+              placeholder="Tìm trong mục đã lưu..."
+              aria-label="Tìm trong mục đã lưu"
+              className="w-full sm:w-60 h-10 pl-10 pr-4 rounded-full bg-white dark:bg-white/5 ring-1 ring-[#1D2540]/12 dark:ring-white/10 text-sm text-[#1D2540] dark:text-slate-100 placeholder:text-[#1D2540]/40 outline-none focus:ring-2 focus:ring-[#1D2540] dark:focus:ring-white"
             />
           </div>
         </div>
 
-        {/* Content List Area */}
         <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
           {activeTab === "bookmarks" ? (
             filteredBookmarks.length > 0 ? (
-              filteredBookmarks.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 hover:border-[#5146C9]/50 hover:shadow-sm transition flex items-center justify-between gap-3 group"
-                >
+              filteredBookmarks.map((item, i) => (
+                <div key={item.id} className="p-4 rounded-3xl bg-white dark:bg-white/5 ring-1 ring-[#1D2540]/8 dark:ring-white/10 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                      <Bookmark className="w-4 h-4 fill-amber-500 text-amber-500" />
-                    </div>
+                    <span aria-hidden="true" className={`grid place-items-center w-10 h-10 rounded-2xl shrink-0 text-sm font-bold ${PASTEL[i % PASTEL.length].chip} ${PASTEL[i % PASTEL.length].ink}`}>
+                      {i + 1}
+                    </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold uppercase">
-                        <span>{item.subject}</span>
-                        <span>•</span>
-                        <span>{item.grade}</span>
-                        <span>•</span>
-                        <span className="font-normal">{item.savedAt}</span>
-                      </div>
-                      <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
-                        {item.title}
-                      </h4>
+                      <p className="text-xs text-[#1D2540]/60 dark:text-slate-400 truncate">
+                        {[item.subject, item.grade, item.savedAt].filter(Boolean).join(" · ")}
+                      </p>
+                      <h3 className="font-semibold text-sm sm:text-base truncate">{item.title}</h3>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => handleLessonClicked(item.id)}
-                      className="px-3 py-1.5 rounded-xl bg-[#5146C9] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
+                      className="h-10 px-4 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white text-sm font-semibold transition-colors cursor-pointer"
                     >
-                      <Play className="w-3 h-3 fill-white" />
-                      <span>Học ngay</span>
+                      Học ngay
                     </button>
                     <button
+                      type="button"
                       onClick={() => toggleBookmark(item)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                      aria-label={`Bỏ lưu bài ${item.title}`}
                       title="Bỏ lưu bài học"
+                      className="grid place-items-center h-10 w-10 rounded-full text-[#1D2540]/50 hover:text-[#CC4A25] hover:bg-[#FCE4DB] dark:text-slate-400 dark:hover:bg-white/10 transition cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -168,65 +131,52 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
                 </div>
               ))
             ) : (
-              <div className="text-center py-12 space-y-2 text-slate-400">
-                <Bookmark className="w-10 h-10 mx-auto opacity-30" />
-                <p className="text-xs font-medium">Chưa có bài học nào được đánh dấu.</p>
-                <p className="text-[11px] text-slate-500">
-                  Hãy nhấn nút &quot;Lưu bài học&quot; khi đang xem bài giảng để xem lại sau!
-                </p>
+              <div className="text-center py-12 space-y-1">
+                <p className="font-semibold">Chưa có bài học nào được lưu.</p>
+                <p className="text-sm text-[#1D2540]/60 dark:text-slate-400">Bấm “Lưu xem lại” khi đang xem bài giảng để ôn lại sau.</p>
               </div>
             )
           ) : filteredNotes.length > 0 ? (
             filteredNotes.map((note) => (
-              <div
-                key={note.id}
-                className="p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-2 group"
-              >
-                <div className="flex items-center justify-between text-xs">
+              <div key={note.id} className="p-4 rounded-3xl bg-white dark:bg-white/5 ring-1 ring-[#1D2540]/8 dark:ring-white/10 space-y-2">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                      {note.lessonTitle}
-                    </span>
+                    <span className="font-semibold text-sm truncate">{note.lessonTitle}</span>
                     {typeof note.timestampSeconds === "number" && (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#5146C9] dark:text-blue-400 font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
-                        <Clock className="w-3 h-3" />
-                        {Math.floor(note.timestampSeconds / 60)}:
-                        {(note.timestampSeconds % 60).toString().padStart(2, "0")}
+                      <span className="px-2 py-0.5 rounded-full bg-[#F3F1E7] dark:bg-white/10 font-mono text-xs font-semibold shrink-0">
+                        {Math.floor(note.timestampSeconds / 60)}:{(note.timestampSeconds % 60).toString().padStart(2, "0")}
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-400">{note.createdAt}</span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-xs text-[#1D2540]/50 dark:text-slate-500">{note.createdAt}</span>
                     <button
+                      type="button"
                       onClick={() => deleteNote(note.id)}
-                      className="text-slate-400 hover:text-rose-500 transition cursor-pointer p-1"
+                      aria-label="Xóa ghi chú"
                       title="Xóa ghi chú"
+                      className="grid place-items-center h-9 w-9 rounded-full text-[#1D2540]/50 hover:text-[#CC4A25] hover:bg-[#FCE4DB] dark:text-slate-400 dark:hover:bg-white/10 transition cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                  {note.content}
-                </p>
+                <p className="text-sm leading-relaxed text-[#1D2540]/85 dark:text-slate-200">{note.content}</p>
 
                 <button
+                  type="button"
                   onClick={() => handleLessonClicked(note.lessonId)}
-                  className="text-[11px] font-bold text-[#5146C9] hover:underline flex items-center gap-1 cursor-pointer pt-1"
+                  className="text-sm font-semibold text-[#B8431F] dark:text-[#FF9C7F] hover:underline cursor-pointer"
                 >
-                  <span>Xem lại đoạn video bài học</span>
-                  <ChevronRight className="w-3 h-3" />
+                  Mở lại bài học →
                 </button>
               </div>
             ))
           ) : (
-            <div className="text-center py-12 space-y-2 text-slate-400">
-              <FileText className="w-10 h-10 mx-auto opacity-30" />
-              <p className="text-xs font-medium">Bạn chưa ghi chú cho bài học nào.</p>
-              <p className="text-[11px] text-slate-500">
-                Mở bài học và vào tab &quot;Ghi chú cá nhân&quot; để lưu kiến thức quan trọng nhé!
-              </p>
+            <div className="text-center py-12 space-y-1">
+              <p className="font-semibold">Em chưa ghi chú cho bài học nào.</p>
+              <p className="text-sm text-[#1D2540]/60 dark:text-slate-400">Mở bài học, vào tab “Lý thuyết & ghi chú” để lưu ý chính.</p>
             </div>
           )}
         </div>

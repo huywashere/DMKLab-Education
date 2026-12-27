@@ -28,7 +28,7 @@ export default function DedicatedBooksPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-[#FBFAF3] dark:bg-[#0B1120]">
       <Header
         currentUser={currentUser}
         activeView="books"

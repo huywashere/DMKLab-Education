@@ -45,43 +45,8 @@ const STORAGE_KEY = "dmklab_bookmarks_data";
 const NOTES_STORAGE_KEY = "dmklab_notes_data";
 
 export const BookmarksProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [bookmarkedLessons, setBookmarkedLessons] = useState<BookmarkedLesson[]>([
-    {
-      id: "les-01",
-      title: "1. Khái niệm Phân số và Các tính chất cơ bản",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      savedAt: "Hôm nay, 09:30",
-    },
-    {
-      id: "les-02",
-      title: "2. Quy đồng mẫu số các phân số",
-      grade: "Lớp 5",
-      subject: "Toán học",
-      savedAt: "Hôm qua",
-    },
-  ]);
-
-  const [notes, setNotes] = useState<LessonNote[]>([
-    {
-      id: "note-01",
-      lessonId: "les-01",
-      lessonTitle: "1. Khái niệm Phân số và Các tính chất cơ bản",
-      timestampSeconds: 120,
-      content:
-        "Nhớ kỹ: Tử số là phần lấy ra (ở trên), Mẫu số là tổng số phần bằng nhau (ở dưới, luôn khác 0).",
-      createdAt: "10:15 - 17/10/2026",
-    },
-    {
-      id: "note-02",
-      lessonId: "les-01",
-      lessonTitle: "1. Khái niệm Phân số và Các tính chất cơ bản",
-      timestampSeconds: 330,
-      content:
-        "Ví dụ bánh Pizza chia 4 phần: Ăn 1 miếng là 1/4 cái bánh. Cần ôn lại trước kỳ kiểm tra giữa kỳ!",
-      createdAt: "10:22 - 17/10/2026",
-    },
-  ]);
+  const [bookmarkedLessons, setBookmarkedLessons] = useState<BookmarkedLesson[]>([]);
+  const [notes, setNotes] = useState<LessonNote[]>([]);
 
   const [isBookmarksModalOpen, setIsBookmarksModalOpen] = useState(false);
 
@@ -89,9 +54,11 @@ export const BookmarksProvider: React.FC<{ children: ReactNode }> = ({ children 
     const timer = window.setTimeout(() => {
       try {
         const savedB = localStorage.getItem(STORAGE_KEY);
-        if (savedB) setBookmarkedLessons(JSON.parse(savedB));
+        // Bản cũ tự thêm 2 bài lưu và 2 ghi chú mẫu (id les-0x/note-0x) cho mọi người: bỏ chúng khi đọc lại.
+        const isDemo = (id: string) => /^(les|note)-0[12]$/.test(id);
+        if (savedB) setBookmarkedLessons((JSON.parse(savedB) as BookmarkedLesson[]).filter((l) => !isDemo(l.id)));
         const savedN = localStorage.getItem(NOTES_STORAGE_KEY);
-        if (savedN) setNotes(JSON.parse(savedN));
+        if (savedN) setNotes((JSON.parse(savedN) as LessonNote[]).filter((n) => !isDemo(n.id)));
       } catch {
         // Keep defaults when storage is unavailable
       }
@@ -116,8 +83,8 @@ export const BookmarksProvider: React.FC<{ children: ReactNode }> = ({ children 
           {
             id: lesson.id,
             title: lesson.title,
-            grade: lesson.grade || "Lớp 5",
-            subject: lesson.subject || "Toán học",
+            grade: lesson.grade || "",
+            subject: lesson.subject || "",
             savedAt: "Vừa xong",
           },
         ];

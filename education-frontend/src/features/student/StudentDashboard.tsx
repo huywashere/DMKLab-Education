@@ -13,18 +13,13 @@ import {
   BookOpen,
   Globe,
   Compass,
-  Sparkles,
   Flame,
-  Clock,
   Target,
   TrendingUp,
   BrainCircuit,
-  Presentation,
-  Network,
-  Upload,
   AlertCircle,
 } from "@/components/icons";
-import { SpotlightCard } from "@/components/ui";
+import { PASTEL, EYEBROW, HEADING, CORAL_BTN } from "./home/pastel";
 
 interface StudentDashboardProps {
   currentUser: User;
@@ -39,10 +34,16 @@ const formatClock = (seconds: number) => {
 };
 
 const MASTERY_LABEL: Record<string, string> = {
-  MASTERED: "Tinh thông 🏆",
-  PROFICIENT: "Thành thạo ⚡",
-  FAMILIAR: "Làm quen 💡",
+  MASTERED: "Tinh thông",
+  PROFICIENT: "Thành thạo",
+  FAMILIAR: "Làm quen",
   NOT_STARTED: "Chưa học",
+};
+const MASTERY_TONE: Record<string, string> = {
+  MASTERED: `${PASTEL[3].chip} ${PASTEL[3].ink}`,
+  PROFICIENT: `${PASTEL[1].chip} ${PASTEL[1].ink}`,
+  FAMILIAR: `${PASTEL[0].chip} ${PASTEL[0].ink}`,
+  NOT_STARTED: "bg-[#F3F1E7] text-[#1D2540]/70 dark:bg-white/10 dark:text-slate-300",
 };
 
 /** Bài nên mở khi bấm vào một môn: bài đầu tiên chưa hoàn thành, nếu hết thì bài đầu tiên. */
@@ -245,388 +246,177 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. TIẾP TỤC BÀI GẦN NHẤT
-      ───────────────────────────────────────────────────────────── */}
-      <div className="rounded-[28px] bg-white dark:bg-[#0B172E] p-6 sm:p-8 ring-1 ring-[#E8E5DA] dark:ring-slate-800">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#CC4A25]" />
-            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
-              Tiếp tục bài giảng gần nhất
-            </h2>
-          </div>
+      {/* 2. TIẾP TỤC BÀI GẦN NHẤT */}
+      <section className="rounded-[28px] bg-white dark:bg-[#0F1A2E] p-6 sm:p-8 ring-1 ring-[#1D2540]/10 dark:ring-white/10">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className={EYEBROW}>Tiếp tục bài gần nhất</h2>
           {resume && (
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              {resume.completed ? (
-                <>Đã hoàn thành bài này · xem lại bất cứ lúc nào</>
-              ) : (
-                <>
-                  Đang ở phút {formatClock(resume.positionSeconds)}
-                  {resume.lesson.durationSeconds > 0 && ` / ${formatClock(resume.lesson.durationSeconds)}`} ({resume.percent}%)
-                </>
-              )}
+            <span className="text-xs text-[#1D2540]/60 dark:text-slate-400">
+              {resume.completed
+                ? "Đã hoàn thành · xem lại bất cứ lúc nào"
+                : `Đang ở phút ${formatClock(resume.positionSeconds)}${
+                    resume.lesson.durationSeconds > 0 ? ` / ${formatClock(resume.lesson.durationSeconds)}` : ""
+                  }`}
             </span>
           )}
         </div>
 
         {isLoading ? (
-          <p className="text-sm text-slate-500">Đang tải…</p>
+          <p className="mt-4 text-sm text-[#1D2540]/60">Đang tải…</p>
         ) : !resume ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Bạn chưa mở bài học nào. Hãy chọn một môn bên dưới để bắt đầu.
+          <p className="mt-4 text-sm text-[#1D2540]/70 dark:text-slate-400">
+            Em chưa mở bài học nào. Chọn một môn bên dưới để bắt đầu nhé.
           </p>
         ) : (
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] border border-blue-200 dark:border-blue-900">
+          <div className="mt-4 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="flex-1 min-w-0 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${PASTEL[1].chip} ${PASTEL[1].ink}`}>
                   {[resume.lesson.subjectName, resume.lesson.gradeName].filter(Boolean).join(" · ") || "Bài học"}
                 </span>
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
-                  Cấp độ: {MASTERY_LABEL[resume.masteryLevel] ?? resume.masteryLevel}
+                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${MASTERY_TONE[resume.masteryLevel] ?? MASTERY_TONE.NOT_STARTED}`}>
+                  {MASTERY_LABEL[resume.masteryLevel] ?? resume.masteryLevel}
                 </span>
               </div>
-
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {resume.lesson.title}
-              </h3>
-
+              <h3 className={`${HEADING} text-xl sm:text-2xl`}>{resume.lesson.title}</h3>
               {resume.lesson.description && (
-                <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
-                  {resume.lesson.description}
-                </p>
+                <p className="text-sm leading-relaxed text-[#1D2540]/70 dark:text-slate-300 line-clamp-2">{resume.lesson.description}</p>
               )}
-
-              <div className="pt-2 space-y-1.5 max-w-lg">
-                <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
+              <div className="max-w-lg space-y-1.5 pt-1">
+                <div className="flex justify-between text-xs font-semibold text-[#1D2540]/70 dark:text-slate-400">
                   <span>Tiến độ xem video</span>
-                  <span className="text-slate-900 dark:text-white font-black">{resume.percent}%</span>
+                  <span className="text-[#1D2540] dark:text-white">{resume.percent}%</span>
                 </div>
-                <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full p-0.5 border border-slate-200 dark:border-slate-700 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-[#5146C9] to-[#14BF96] rounded-full transition-all duration-500 shadow-xs"
-                    style={{ width: `${resume.percent}%` }}
-                  />
+                <div className="h-2 rounded-full bg-[#F3F1E7] dark:bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full bg-[#CC4A25] transition-[width] duration-500" style={{ width: `${resume.percent}%` }} />
                 </div>
               </div>
             </div>
-
-            <div className="shrink-0 pt-2 md:pt-0">
-              <button
-                onClick={() => onOpenLesson(resume.lesson)}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#5146C9] hover:bg-[#1253CE] active:scale-[0.98] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>{resume.completed ? "Xem lại bài này" : "Học tiếp bài này"}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+            <button type="button" onClick={() => onOpenLesson(resume.lesson)} className={`${CORAL_BTN} w-full sm:w-auto shrink-0`}>
+              {resume.completed ? "Xem lại bài này" : "Học tiếp bài này"}
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          3. MÔN HỌC CỦA LỚP ĐANG CHỌN
-      ───────────────────────────────────────────────────────────── */}
-      <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              Môn học · {gradeLabel}
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Tiến độ tính theo số bài đã hoàn thành trong từng môn
-            </p>
-          </div>
+      {/* 3. MÔN HỌC CỦA LỚP ĐANG CHỌN */}
+      <section className="space-y-5">
+        <div>
+          <p className={EYEBROW}>Môn học</p>
+          <h2 className={`${HEADING} mt-1 text-2xl sm:text-3xl`}>Môn học · {gradeLabel}</h2>
+          <p className="mt-1 text-sm text-[#1D2540]/70 dark:text-slate-400">Tiến độ tính theo số bài đã hoàn thành trong từng môn</p>
         </div>
 
         {!isLoading && data && data.subjects.length === 0 && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {gradeLabel} chưa có bài học nào được xuất bản.
-          </p>
+          <p className="text-sm text-[#1D2540]/70 dark:text-slate-400">{gradeLabel} chưa có bài học nào được xuất bản.</p>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {(data?.subjects ?? []).map((sub) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {(data?.subjects ?? []).map((sub, i) => {
             const percent = sub.totalLessons ? Math.round((sub.completedLessons / sub.totalLessons) * 100) : 0;
-            const color = sub.color || "#5146C9";
             const next = nextLessonOf(sub);
+            const tone = PASTEL[i % PASTEL.length];
             return (
-              <SpotlightCard
+              <button
                 key={sub.id}
-                spotlightColor="rgba(81, 70, 201, 0.12)"
-                className="cursor-pointer group hover:border-[#5146C9]/50 transition-all duration-200"
+                type="button"
+                onClick={() => next && onOpenLesson(next)}
+                disabled={!next}
+                className={`group flex min-h-[200px] flex-col justify-between gap-6 rounded-[28px] p-6 text-left transition hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 cursor-pointer disabled:cursor-default ${tone.card}`}
               >
-                <div
-                  onClick={() => next && onOpenLesson(next)}
-                  className="p-6 flex flex-col justify-between h-full space-y-5"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105 duration-200"
-                        style={{ backgroundColor: color }}
-                      >
-                        {getSubjectIcon(sub.icon)}
-                      </div>
-
-                      <span className="text-xs font-bold text-slate-400 group-hover:text-[#5146C9] flex items-center gap-1 transition-colors">
-                        {sub.completedLessons > 0 ? "Học tiếp" : "Bắt đầu"}{" "}
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-black text-lg text-slate-900 dark:text-white group-hover:text-[#5146C9] transition-colors tracking-tight">
-                        {sub.name}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {sub.completedLessons} / {sub.totalLessons} bài học đã hoàn thành
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 space-y-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-400">
-                      <span>Hoàn thành</span>
-                      <span className="text-slate-900 dark:text-white font-black">{percent}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${percent}%`, backgroundColor: color }}
-                      />
-                    </div>
+                <div className="flex items-start justify-between gap-3">
+                  <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone.chip} ${tone.ink}`}>{getSubjectIcon(sub.icon)}</span>
+                  <span className={`inline-flex h-9 items-center gap-1 rounded-full bg-white/70 px-4 text-sm font-semibold dark:bg-white/10 ${tone.ink}`}>
+                    {sub.completedLessons > 0 ? "Học tiếp" : "Bắt đầu"}
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+                <div>
+                  <h3 className={`text-lg font-bold tracking-[-0.01em] ${tone.ink}`}>{sub.name}</h3>
+                  <p className={`mt-1 text-xs opacity-80 ${tone.ink}`}>
+                    {sub.completedLessons}/{sub.totalLessons} bài đã hoàn thành · {percent}%
+                  </p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/60 dark:bg-white/10">
+                    <div className="h-full rounded-full bg-[#1D2540] dark:bg-white transition-[width] duration-300" style={{ width: `${percent}%` }} />
                   </div>
                 </div>
-              </SpotlightCard>
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          3.5 TỦ SÁCH GIÁO KHOA K-12 & TRÌNH BÀY LẠI SÁCH SỐ
-      ───────────────────────────────────────────────────────────── */}
-      <div className="rounded-3xl bg-white dark:bg-[#0B172E] p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-100 dark:bg-blue-900/60 text-[#5146C9] dark:text-blue-300 mb-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Tính năng mới 2026</span>
-            </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5 tracking-tight">
-              <BookOpen className="w-5 h-5 text-[#5146C9]" />
-              <span>Tủ Sách Giáo Khoa & Trình Bày Lại Sách Số</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Bóc tách và trình bày lại file sách SGK thành 3 chế độ: E-Reader chuẩn mực, Trình chiếu slide giảng dạy và Sơ đồ tư duy
-            </p>
-          </div>
-
-          <button
-            onClick={() => (window.location.href = "/books")}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer self-start sm:self-auto shadow-xs"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Mở Studio Trình Bày Sách</span>
-          </button>
+      {/* 3.5 TỦ SÁCH */}
+      <section className={`flex flex-col justify-between gap-5 rounded-[28px] p-6 sm:flex-row sm:items-center sm:p-8 ${PASTEL[1].card}`}>
+        <div>
+          <p className={EYEBROW}>Tủ sách</p>
+          <h2 className={`${HEADING} mt-1 text-xl sm:text-2xl`}>Sách giáo khoa và tài liệu, đọc ngay trên web</h2>
+          <p className="mt-1 text-sm text-[#1D2540]/75 dark:text-slate-300">
+            Sách giáo khoa, chuyên đề học tập và sách khoa học tiếng Anh. Đọc chỗ nào chưa hiểu thì hỏi gia sư AI.
+          </p>
         </div>
+        <a href="/books" className={`${CORAL_BTN} shrink-0`}>
+          Mở tủ sách
+          <ArrowRight className="w-4 h-4" />
+        </a>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Book 1 */}
-          <div className="p-5 rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-600 text-white">
-                Lớp 10
-              </span>
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                Toán Học 10 - Tập 1 (Đại Số & Hình Học)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                NXB Giáo Dục Việt Nam • 4 chương • Mệnh đề, Tập hợp, Hệ thức lượng
-              </p>
-            </div>
-            <div className="flex items-center gap-2 pt-2 border-t border-blue-200/60 dark:border-blue-900/60">
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition text-center cursor-pointer"
-              >
-                Đọc sách số
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 text-xs font-bold cursor-pointer"
-                title="Trình chiếu bài giảng"
-              >
-                <Presentation className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold cursor-pointer"
-                title="Sơ đồ tư duy & Công thức"
-              >
-                <Network className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Book 2 */}
-          <div className="p-5 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-600 text-white">
-                Lớp 5
-              </span>
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                Toán Lớp 5 (Số Học & Phân Số)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Kết Nối Tri Thức • 3 chương • Rút gọn, Quy đồng mẫu số
-              </p>
-            </div>
-            <div className="flex items-center gap-2 pt-2 border-t border-emerald-200/60 dark:border-emerald-900/60">
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition text-center cursor-pointer"
-              >
-                Đọc sách số
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-emerald-600 text-xs font-bold cursor-pointer"
-                title="Trình chiếu bài giảng"
-              >
-                <Presentation className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold cursor-pointer"
-                title="Sơ đồ tư duy & Công thức"
-              >
-                <Network className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Book 3 */}
-          <div className="p-5 rounded-2xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-600 text-white">
-                Lớp 10
-              </span>
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                Vật Lý 10 (Cơ Học Chuyển Động)
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Bộ Cánh Diều • Chuyển động biến đổi đều, gia tốc & định luật Newton
-              </p>
-            </div>
-            <div className="flex items-center gap-2 pt-2 border-t border-purple-200/60 dark:border-purple-900/60">
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="flex-1 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition text-center cursor-pointer"
-              >
-                Đọc sách số
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold cursor-pointer"
-                title="Trình chiếu bài giảng"
-              >
-                <Presentation className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => (window.location.href = "/books")}
-                className="p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold cursor-pointer"
-                title="Sơ đồ tư duy & Công thức"
-              >
-                <Network className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          4. CHƯƠNG TRÌNH HỌC CỦA LỚP (THEO MÔN, DỮ LIỆU THẬT)
-      ───────────────────────────────────────────────────────────── */}
+      {/* 4. CHƯƠNG TRÌNH HỌC CỦA LỚP (THEO MÔN, DỮ LIỆU THẬT) */}
       {data && data.subjects.length > 0 && (
-        <div className="rounded-3xl bg-white dark:bg-[#0B172E] p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+        <section className="space-y-5 rounded-[28px] bg-white p-6 ring-1 ring-[#1D2540]/10 dark:bg-[#0F1A2E] dark:ring-white/10 sm:p-8">
           <div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5 tracking-tight">
-              <BookOpen className="w-5 h-5 text-[#14BF96]" />
-              <span>Chương trình học · {gradeLabel}</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {data.totalLessons} bài giảng đã xuất bản, {data.completedLessons} bài bạn đã hoàn thành
+            <p className={EYEBROW}>Chương trình học</p>
+            <h2 className={`${HEADING} mt-1 text-xl sm:text-2xl`}>{gradeLabel}</h2>
+            <p className="mt-1 text-sm text-[#1D2540]/70 dark:text-slate-400">
+              {data.totalLessons} bài giảng đã xuất bản · em đã hoàn thành {data.completedLessons}
             </p>
           </div>
 
-          <div className="space-y-5">
-            {data.subjects.map((sub) => (
-              <div
-                key={sub.id}
-                className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-50/40 dark:bg-slate-900/40"
-              >
-                <div className="bg-slate-100/80 dark:bg-slate-800/80 px-5 py-3.5 font-black text-sm text-slate-800 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                  <span>{sub.name}</span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {sub.lessons.length} bài giảng
-                  </span>
-                </div>
-
-                <div className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-[#0B172E]">
-                  {sub.lessons.map(({ lesson, completed, masteryLevel }) => (
-                    <div
-                      key={lesson.id}
+          {data.subjects.map((sub) => (
+            <div key={sub.id} className="overflow-hidden rounded-3xl bg-[#FBFAF3] ring-1 ring-[#1D2540]/8 dark:bg-white/[0.03] dark:ring-white/10">
+              <div className="flex items-center justify-between px-5 py-3.5">
+                <span className="font-bold text-[#1D2540] dark:text-white">{sub.name}</span>
+                <span className="text-xs text-[#1D2540]/60 dark:text-slate-400">{sub.lessons.length} bài giảng</span>
+              </div>
+              <ul className="divide-y divide-[#1D2540]/8 bg-white dark:divide-white/10 dark:bg-transparent">
+                {sub.lessons.map(({ lesson, completed, masteryLevel }) => (
+                  <li key={lesson.id}>
+                    <button
+                      type="button"
                       onClick={() => onOpenLesson(lesson)}
-                      className="p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-4 cursor-pointer group"
+                      className="group flex w-full items-center justify-between gap-4 p-4 text-left transition hover:bg-[#FBFAF3] dark:hover:bg-white/5 sm:px-5 cursor-pointer"
                     >
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:bg-[#5146C9] group-hover:text-white transition-colors shrink-0">
-                          {completed ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-500 group-hover:text-white" />
-                          ) : (
-                            <Play className="w-4 h-4 fill-current ml-0.5" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#5146C9] transition-colors">
-                            {lesson.title}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <span className="flex min-w-0 items-center gap-3.5">
+                        <span
+                          aria-hidden="true"
+                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors ${
+                            completed
+                              ? `${PASTEL[3].chip} ${PASTEL[3].ink}`
+                              : "bg-[#F3F1E7] text-[#1D2540] group-hover:bg-[#1D2540] group-hover:text-white dark:bg-white/10 dark:text-white"
+                          }`}
+                        >
+                          {completed ? <CheckCircle2 className="w-5 h-5" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-[#1D2540] dark:text-white">{lesson.title}</span>
+                          <span className="mt-0.5 block text-xs text-[#1D2540]/60 dark:text-slate-400">
                             {lesson.videoUrl
                               ? `Video bài giảng${lesson.durationSeconds > 0 ? ` · ${Math.max(1, Math.round(lesson.durationSeconds / 60))} phút` : ""}`
                               : "Chưa có video"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span
-                          className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${
-                            masteryLevel === "MASTERED"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
-                              : masteryLevel === "PROFICIENT"
-                                ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
-                                : masteryLevel === "FAMILIAR"
-                                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
-                                  : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                          }`}
-                        >
-                          {MASTERY_LABEL[masteryLevel] ?? "Chưa học"}
+                          </span>
                         </span>
-                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#5146C9] group-hover:translate-x-0.5 transition-all" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                      </span>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${MASTERY_TONE[masteryLevel] ?? MASTERY_TONE.NOT_STARTED}`}>
+                        {MASTERY_LABEL[masteryLevel] ?? "Chưa học"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
       )}
     </div>
   );

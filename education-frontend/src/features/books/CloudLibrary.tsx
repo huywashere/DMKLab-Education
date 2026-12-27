@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, ExternalLink, FileText, Search, Sparkles, X } from "@/components/icons";
+import { ExternalLink, FileText, Search, Sparkles, X } from "@/components/icons";
 import { api, type LibraryDocument } from "@/lib/api";
 
 const PAGE = 24;
@@ -101,9 +101,8 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
     <section aria-labelledby="library-heading" className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="library-heading" className="flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            <BookOpen className="h-6 w-6 text-[#14BF96]" aria-hidden="true" /> Thư viện tài liệu
-          </h2>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">Tủ sách</p>
+          <h2 id="library-heading" className="mt-1 text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-[#1D2540] dark:text-white">Thư viện tài liệu</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {books === null
               ? "Đang tải tài liệu…"
