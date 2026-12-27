@@ -22,9 +22,7 @@ public class InternalApiKeyFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return !path.startsWith("/api/v1/internal/")
-                && !path.equals("/api/v1/admin/media/transcode-callback");
+        return !request.getRequestURI().startsWith("/api/v1/internal/");
     }
 
     @Override

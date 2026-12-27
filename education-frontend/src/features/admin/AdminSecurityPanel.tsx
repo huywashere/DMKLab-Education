@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LockKeyhole, RefreshCw, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
+import { LockKeyhole, RefreshCw, ShieldAlert, ShieldCheck, TriangleAlert } from "@/components/icons";
 import { api, type SecurityHealthReport } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
 

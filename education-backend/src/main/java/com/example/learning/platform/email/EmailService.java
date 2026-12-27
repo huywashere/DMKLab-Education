@@ -82,6 +82,11 @@ public class EmailService {
         return true;
     }
 
+    /** Chèn chữ do người dùng nhập vào HTML email: phải escape để không chèn được link hay thẻ lạ. */
+    static String esc(String s) {
+        return s == null ? "" : org.springframework.web.util.HtmlUtils.htmlEscape(s, "UTF-8");
+    }
+
     /**
      * 1. Gửi mã OTP xác thực đặt lại mật khẩu
      */
@@ -138,7 +143,7 @@ public class EmailService {
               </div>
             </body>
             </html>
-            """.formatted(name, otpCode);
+            """.formatted(esc(name), otpCode);
 
         return sendEmail(toEmail, subject, html);
     }
@@ -217,7 +222,7 @@ public class EmailService {
               </div>
             </body>
             </html>
-            """.formatted(studentName, studyMinutes, energyPoints, quizzesDone, avgScore, socraticAiFeedback);
+            """.formatted(esc(studentName), studyMinutes, energyPoints, quizzesDone, avgScore, esc(socraticAiFeedback));
 
         return sendEmail(parentEmail, subject, html);
     }
@@ -259,7 +264,7 @@ public class EmailService {
               </div>
             </body>
             </html>
-            """.formatted(currentStreak, studentName);
+            """.formatted(currentStreak, esc(studentName));
 
         return sendEmail(studentEmail, subject, html);
     }

@@ -11,7 +11,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { StudentDashboard } from "@/features/student/StudentDashboard";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
-import { ShieldCheck, ArrowLeft, LogIn } from "lucide-react";
+import { ShieldCheck, ArrowLeft, LogIn } from "@/components/icons";
 
 export default function DedicatedDashboardPage() {
   const router = useRouter();

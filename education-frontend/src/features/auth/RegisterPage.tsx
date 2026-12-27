@@ -6,6 +6,7 @@ import React, { useState, useEffect } from "react";
 import { User } from "@/types";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
+import { Loader } from "@/components/ui/Loader";
 import {
   Eye,
   EyeOff,
@@ -20,7 +21,7 @@ import {
   Heart,
   Clock,
   ShieldAlert,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface RegisterPageProps {
   onSuccess: (user: User) => void;
@@ -40,6 +41,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Nghị định 13/2023: học sinh dưới 16 tuổi cần phụ huynh xác nhận đồng ý qua email.
+  const [birthYear, setBirthYear] = useState("");
+  const [parentEmail, setParentEmail] = useState("");
+  const birthYearNum = Number(birthYear);
+  const needsParent =
+    selectedRole === "STUDENT" && birthYear.length === 4 && new Date().getFullYear() - birthYearNum < 16;
   const [honeypot, setHoneypot] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -87,8 +94,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage("Mật khẩu phải có độ dài tối thiểu 6 ký tự để bảo đảm an toàn.");
+    if (password.length < 8) {
+      setErrorMessage("Mật khẩu phải có ít nhất 8 ký tự.");
       return;
     }
 
@@ -100,6 +107,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         password,
         fullName: fullName.trim(),
         role: selectedRole,
+        birthYear: selectedRole === "STUDENT" && birthYear ? birthYearNum : undefined,
+        parentEmail: needsParent ? parentEmail.trim() : undefined,
       });
       onSuccess(user);
     } catch (err: unknown) {
@@ -325,6 +334,49 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             </div>
           </div>
 
+          {selectedRole === "STUDENT" && (
+            <div>
+              <label htmlFor="reg_birth_year" className="block text-xs font-bold text-slate-700 mb-1.5">
+                Năm sinh
+              </label>
+              <input
+                id="reg_birth_year"
+                name="birthYear"
+                inputMode="numeric"
+                autoComplete="bday-year"
+                maxLength={4}
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, ""))}
+                placeholder="Ví dụ: 2014"
+                required
+                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+              />
+            </div>
+          )}
+
+          {needsParent && (
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <label htmlFor="reg_parent_email" className="block text-xs font-bold text-slate-800 mb-1">
+                Email của bố mẹ hoặc người giám hộ
+              </label>
+              <p id="reg_parent_email_hint" className="text-[11px] text-slate-600 mb-2">
+                Em dưới 16 tuổi nên DMKLab sẽ gửi email để bố mẹ xác nhận đồng ý. Em vẫn học được ngay trong lúc chờ.
+              </p>
+              <input
+                id="reg_parent_email"
+                name="parentEmail"
+                type="email"
+                autoComplete="off"
+                aria-describedby="reg_parent_email_hint"
+                value={parentEmail}
+                onChange={(e) => setParentEmail(e.target.value)}
+                placeholder="bome@example.com"
+                required
+                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+              />
+            </div>
+          )}
+
           <div>
             <label htmlFor="reg_password" className="block text-xs font-bold text-slate-700 mb-1.5">
               Mật khẩu
@@ -337,8 +389,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Tối thiểu 6 ký tự..."
+                placeholder="Tối thiểu 8 ký tự, nên là một cụm từ dễ nhớ"
                 required
+                minLength={8}
+                maxLength={72}
                 className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -437,7 +491,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             className="w-full py-3 px-4 bg-[#1865F2] hover:bg-[#1557D0] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isLoading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <Loader size={16} />
             ) : cooldownSec > 0 ? (
               <>
                 <Clock className="w-4 h-4 text-amber-300" />

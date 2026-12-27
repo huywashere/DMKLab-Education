@@ -3,7 +3,8 @@ import { Grade, Subject, Lesson, Question, User } from "@/types";
 import { MOCK_GRADES } from "./mock-data";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
-const AI_API_BASE = process.env.NEXT_PUBLIC_AI_API_URL || "http://localhost:8000/api/v1";
+// Gia sư AI chạy trong backend Java (tầng model, kho tài liệu, trần chi phí). Chỉ đặt biến này để thử dịch vụ khác.
+const AI_API_BASE = process.env.NEXT_PUBLIC_AI_API_URL || API_BASE;
 // Khóa localStorage của bản cũ (trước đây lưu token ở đây, JavaScript độc hại đọc được): chỉ còn để xóa đi.
 // Khóa token do các phiên bản cũ lưu trong localStorage; giữ nguyên tên để còn xóa được trên máy người dùng cũ.
 const LEGACY_TOKEN_KEYS = ["khan_k12_jwt_token", "dmk_refresh_token"];
@@ -153,8 +154,6 @@ export interface BackendQuizQuestion {
   optionB: string;
   optionC?: string;
   optionD?: string;
-  correctAnswer: string;
-  explanation?: string;
   displayOrder: number;
 }
 
@@ -173,20 +172,20 @@ export interface BackendProgressSummary {
   energyPoints: number;
 }
 
+/** Khớp QuizSubmissionDto.QuizSubmissionResponse của backend. Đáp án chỉ có ở đây, sau khi nộp bài. */
 export interface QuizSubmissionResult {
-  lessonId: string;
   totalQuestions: number;
-  correctAnswers: number;
+  correctAnswersCount: number;
   scorePercentage: number;
   passed: boolean;
-  pointsEarned: number;
-  feedback: string;
-  questionResults: {
+  energyPointsAwarded: number;
+  feedbackMessage: string;
+  details: {
     questionId: string;
-    submittedAnswer: string;
+    selectedOption: string;
     correctAnswer: string;
     correct: boolean;
-    explanation: string;
+    explanation?: string;
   }[];
 }
 
@@ -217,6 +216,8 @@ export interface SocraticChatResponse {
   mode?: string;
   gradeLevel?: number;
   stepByStepHints?: string[];
+  /** Kết quả cuối cùng của bài tập (chế độ giải bài). */
+  finalAnswer?: string | null;
   interactiveQuiz?: InteractiveQuizData;
   citations?: CitationData[];
   misconceptionReason?: string;
@@ -306,6 +307,37 @@ export interface AdminLesson {
   videoUrl: string | null;
   durationSeconds: number;
   published: boolean;
+  description?: string | null;
+  displayOrder?: number;
+}
+
+/** Câu hỏi trắc nghiệm khi soạn trong trang admin (kèm đáp án, khác API công khai). */
+export interface AdminQuizQuestion {
+  id: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string | null;
+  optionD: string | null;
+  correctAnswer: "A" | "B" | "C" | "D";
+  explanation: string | null;
+  displayOrder: number;
+}
+
+export type AdminQuizInput = Omit<AdminQuizQuestion, "id" | "displayOrder"> & { displayOrder?: number };
+
+export interface ContactMessage {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  senderRole: string | null;
+  grade: string | null;
+  subject: string | null;
+  message: string;
+  status: "NEW" | "READ" | "RESOLVED";
+  createdAt: string;
+  handledAt: string | null;
 }
 
 export interface BackendAuditLog {
@@ -404,7 +436,7 @@ export function readVideoDuration(file: File): Promise<number | undefined> {
   });
 }
 
-export const UPLOAD_ACCEPT =".mp4,.m4v,.mov,.webm,.png,.jpg,.jpeg,.webp,.svg,.pdf";
+export const UPLOAD_ACCEPT =".mp4,.m4v,.mov,.webm,.png,.jpg,.jpeg,.webp,.svg,.pdf,.docx";
 
 /**
  * Tải file thẳng từ trình duyệt lên kho lưu trữ bằng URL/chữ ký do backend cấp.
@@ -527,6 +559,95 @@ export function normalizeQuestionId(id: string): string {
   return `d0000001-0000-0000-0000-00000000000${clamped}`;
 }
 
+/** Mật khẩu đúng nhưng tài khoản bật xác thực 2 lớp: gọi api.loginTwoFactor(mfaToken, mã) để hoàn tất. */
+export class MfaRequiredError extends Error {
+  constructor(public readonly mfaToken: string) {
+    super("Nhập mã xác thực 2 lớp để hoàn tất đăng nhập.");
+    this.name = "MfaRequiredError";
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapUser(raw: any): User {
+  return {
+    id: raw.id,
+    username: raw.username,
+    fullName: raw.fullName,
+    email: raw.email,
+    role: raw.role,
+    avatarUrl: raw.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${raw.username}`,
+    bio: raw.bio || "Học viên DMKLab Education K-12",
+    energyPoints: raw.energyPoints || 1000,
+    streakDays: raw.streakDays || 1,
+    createdAt: raw.createdAt,
+    twoFactorEnabled: Boolean(raw.twoFactorEnabled),
+    emailVerified: Boolean(raw.emailVerified),
+    consentStatus: raw.consentStatus,
+  };
+}
+
+/** Gọi API cần đăng nhập, trả về data; lỗi thì ném Error với thông báo của máy chủ. */
+async function authedJson<T>(path: string, init: RequestInit, fallbackError: string): Promise<{ data: T; message: string }> {
+  const res = await fetch(`${API_BASE}${path}`, { ...init, credentials: "include", headers: api.getAuthHeaders() });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) throw new Error(json?.message || fallbackError);
+  return { data: json.data as T, message: json.message };
+}
+
+export interface LibraryPart {
+  id: string;
+  /** Đuôi tệp: pdf đọc ngay trong trang; docx/txt/md thì tải về. */
+  format: string;
+  fileUrl: string;
+  bytes: number;
+  readByTutor: boolean;
+}
+
+/** Một cuốn sách trong thư viện, gồm một hoặc nhiều phần (tệp) trên Cloudinary. */
+export interface LibraryDocument {
+  id: string;
+  title: string;
+  /** Sách giáo khoa, Chuyên đề học tập, Sách khoa học tiếng Anh hoặc Tài liệu khác. */
+  category: string;
+  subject: string | null;
+  grade: number | null;
+  coverUrl: string | null;
+  bytes: number;
+  /** Đoạn mở đầu, chỉ có khi gia sư AI đã đọc ít nhất một phần. */
+  preview: string | null;
+  readByTutor: boolean;
+  parts: LibraryPart[];
+}
+
+export interface AiConversationItem {
+  sessionId: string;
+  userId: string;
+  username: string;
+  fullName: string;
+  title: string | null;
+  questionCount: number;
+  lastQuestion: string | null;
+  lastMessageAt: string;
+  answeredByTeacher: boolean;
+}
+
+export interface AiChatMessageItem {
+  id: string;
+  /** USER (học sinh), ASSISTANT (gia sư AI), TEACHER (thầy/cô trả lời từ trang quản trị). */
+  senderRole: "USER" | "ASSISTANT" | "TEACHER";
+  content: string;
+  createdAt: string;
+}
+
+export interface AuthSession {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
 export const api = {
   // Token Management
   getToken(): string | null {
@@ -617,25 +738,26 @@ export const api = {
     if (!res.ok || !json.success) {
       throw new Error(json.message || "Đăng nhập không thành công");
     }
+    if (json.data.mfaRequired) throw new MfaRequiredError(json.data.mfaToken);
 
     const { accessToken, expiresIn, user: rawUser } = json.data;
     this.setToken(accessToken, expiresIn);
+    return { user: mapUser(rawUser), token: accessToken };
+  },
 
-    const user: User = {
-      id: rawUser.id,
-      username: rawUser.username,
-      fullName: rawUser.fullName,
-      email: rawUser.email,
-      role: rawUser.role,
-      avatarUrl:
-        rawUser.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${rawUser.username}`,
-      bio: rawUser.bio || "Học viên DMKLab Education K-12",
-      energyPoints: rawUser.energyPoints || 1000,
-      streakDays: rawUser.streakDays || 1,
-      createdAt: rawUser.createdAt,
-    };
-
-    return { user, token: accessToken };
+  /** Bước 2 của đăng nhập: mã 6 số từ ứng dụng Authenticator hoặc một mã dự phòng. */
+  async loginTwoFactor(mfaToken: string, code: string): Promise<{ user: User; token: string }> {
+    const res = await fetch(`${API_BASE}/auth/2fa/login`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mfaToken, code }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) throw new Error(json.message || "Mã xác thực không đúng.");
+    const { accessToken, expiresIn, user: rawUser } = json.data;
+    this.setToken(accessToken, expiresIn);
+    return { user: mapUser(rawUser), token: accessToken };
   },
 
   async register(data: {
@@ -644,6 +766,8 @@ export const api = {
     password: string;
     fullName: string;
     role: string;
+    birthYear?: number;
+    parentEmail?: string;
   }): Promise<{ user: User; token: string }> {
     const res = await fetch(`${API_BASE}/auth/register`, {
       method: "POST",
@@ -665,22 +789,7 @@ export const api = {
 
     const { accessToken, expiresIn, user: rawUser } = json.data;
     this.setToken(accessToken, expiresIn);
-
-    const user: User = {
-      id: rawUser.id,
-      username: rawUser.username,
-      fullName: rawUser.fullName,
-      email: rawUser.email,
-      role: rawUser.role,
-      avatarUrl:
-        rawUser.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${rawUser.username}`,
-      bio: rawUser.bio || "Học viên mới DMKLab Education K-12",
-      energyPoints: rawUser.energyPoints || 1000,
-      streakDays: rawUser.streakDays || 1,
-      createdAt: rawUser.createdAt,
-    };
-
-    return { user, token: accessToken };
+    return { user: mapUser(rawUser), token: accessToken };
   },
 
   async getMyProfile(): Promise<User | null> {
@@ -704,23 +813,7 @@ export const api = {
       }
 
       const json = await res.json();
-      if (json.success && json.data) {
-        const rawUser = json.data;
-        return {
-          id: rawUser.id,
-          username: rawUser.username,
-          fullName: rawUser.fullName,
-          email: rawUser.email,
-          role: rawUser.role,
-          avatarUrl:
-            rawUser.avatarUrl ||
-            `https://api.dicebear.com/7.x/avataaars/svg?seed=${rawUser.username}`,
-          bio: rawUser.bio || "Học viên DMKLab Education K-12",
-          energyPoints: rawUser.energyPoints || 1000,
-          streakDays: rawUser.streakDays || 1,
-          createdAt: rawUser.createdAt,
-        };
-      }
+      if (json.success && json.data) return mapUser(json.data);
     } catch {
       // Fallback
     }
@@ -739,19 +832,7 @@ export const api = {
       throw new Error(json.message || "Cập nhật hồ sơ thất bại");
     }
 
-    const rawUser = json.data;
-    return {
-      id: rawUser.id,
-      username: rawUser.username,
-      fullName: rawUser.fullName,
-      email: rawUser.email,
-      role: rawUser.role,
-      avatarUrl: rawUser.avatarUrl,
-      bio: rawUser.bio,
-      energyPoints: rawUser.energyPoints,
-      streakDays: rawUser.streakDays,
-      createdAt: rawUser.createdAt,
-    };
+    return mapUser(json.data);
   },
 
   async changePassword(oldPassword: string, newPassword: string): Promise<string> {
@@ -766,6 +847,30 @@ export const api = {
       throw new Error(json.message || "Đổi mật khẩu thất bại");
     }
     return json.message || "Đổi mật khẩu thành công!";
+  },
+  // Thiết bị đang đăng nhập (mỗi lần đăng nhập là một phiên).
+  async getSessions(): Promise<AuthSession[]> {
+    const res = await fetch(`${API_BASE}/auth/sessions`, { headers: this.getAuthHeaders() });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được danh sách thiết bị");
+    return json.data as AuthSession[];
+  },
+  async revokeSession(sessionId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/auth/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không đăng xuất được thiết bị");
+  },
+  async revokeOtherSessions(): Promise<string> {
+    const res = await fetch(`${API_BASE}/auth/sessions/revoke-others`, {
+      method: "POST",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không đăng xuất được các thiết bị khác");
+    return json.data as string;
   },
   // Làm mới phiên bằng cookie refresh HttpOnly (giữ tên cũ cho các chỗ gọi hiện có).
   async refreshToken(): Promise<{ accessToken: string } | null> {
@@ -828,25 +933,68 @@ export const api = {
     if (!res.ok || !json.success) {
       throw new Error(json.message || "Đăng nhập SSO không thành công.");
     }
+    if (json.data.mfaRequired) throw new MfaRequiredError(json.data.mfaToken);
 
     const { accessToken, expiresIn, user: rawUser, newUser, schoolDomain } = json.data;
     this.setToken(accessToken, expiresIn);
+    return { user: mapUser(rawUser), token: accessToken, isNewUser: Boolean(newUser), schoolDomain: schoolDomain || "" };
+  },
 
-    const user: User = {
-      id: rawUser.id,
-      username: rawUser.username,
-      fullName: rawUser.fullName,
-      email: rawUser.email,
-      role: rawUser.role,
-      avatarUrl:
-        rawUser.avatarUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${rawUser.username}`,
-      bio: rawUser.bio || "Học viên DMKLab Education K-12",
-      energyPoints: rawUser.energyPoints || 1000,
-      streakDays: rawUser.streakDays || 1,
-      createdAt: rawUser.createdAt,
-    };
+  // Xác thực 2 lớp (Authenticator)
+  async getTwoFactorStatus() {
+    return (await authedJson<{ enabled: boolean; remainingRecoveryCodes: number }>("/auth/2fa/status", { method: "GET" },
+      "Không tải được trạng thái xác thực 2 lớp")).data;
+  },
+  async setupTwoFactor() {
+    return (await authedJson<{ secret: string; otpauthUri: string }>("/auth/2fa/setup", { method: "POST" },
+      "Không tạo được mã thiết lập")).data;
+  },
+  async enableTwoFactor(code: string): Promise<string[]> {
+    return (await authedJson<{ recoveryCodes: string[] }>("/auth/2fa/enable",
+      { method: "POST", body: JSON.stringify({ code }) }, "Mã xác thực không đúng")).data.recoveryCodes;
+  },
+  async disableTwoFactor(password: string, code: string): Promise<void> {
+    await authedJson("/auth/2fa/disable", { method: "POST", body: JSON.stringify({ password, code }) },
+      "Không tắt được xác thực 2 lớp");
+  },
 
-    return { user, token: accessToken, isNewUser: Boolean(newUser), schoolDomain: schoolDomain || "" };
+  // Xác minh email
+  async sendEmailVerificationCode(): Promise<string> {
+    return (await authedJson<string>("/auth/email/send-code", { method: "POST" }, "Không gửi được mã xác minh")).data;
+  },
+  async verifyEmail(code: string): Promise<User> {
+    return mapUser((await authedJson<unknown>("/auth/email/verify",
+      { method: "POST", body: JSON.stringify({ code }) }, "Mã xác minh không đúng")).data);
+  },
+
+  // Phụ huynh xác nhận đồng ý (mở từ link trong email, không cần đăng nhập)
+  async getConsentRequest(token: string): Promise<{ fullName: string; username: string; status: string }> {
+    const res = await fetch(`${API_BASE}/auth/consent/${encodeURIComponent(token)}`);
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Link xác nhận không hợp lệ hoặc đã hết hạn.");
+    return json.data;
+  },
+  async decideConsent(token: string, approve: boolean): Promise<string> {
+    const res = await fetch(`${API_BASE}/auth/consent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, approve }),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không ghi nhận được lựa chọn.");
+    return json.data as string;
+  },
+
+  // Dữ liệu cá nhân
+  async exportMyData(): Promise<Blob> {
+    const res = await fetch(`${API_BASE}/auth/account/export`, { headers: this.getAuthHeaders() });
+    if (!res.ok) throw new Error("Không tải được dữ liệu. Vui lòng thử lại.");
+    return res.blob();
+  },
+  async deleteMyAccount(password: string, code?: string): Promise<void> {
+    await authedJson("/auth/account", { method: "DELETE", body: JSON.stringify({ password, code }) },
+      "Không xoá được tài khoản");
+    accessToken = null;
   },
 
   // Dịch vụ thông báo: Gửi báo cáo tuần cho phụ huynh K-12
@@ -989,16 +1137,16 @@ export const api = {
         const mapped = json.data.map((q: BackendQuizQuestion) => ({
           id: q.id,
           questionText: q.question,
-          explanation: q.explanation || "",
+          // Đáp án và lời giải không gửi xuống trước; LessonRoom lấy từ kết quả chấm sau khi nộp.
           points: 10,
           options: [
-            { id: "opt-a", text: q.optionA, isCorrect: q.correctAnswer === "A" },
-            { id: "opt-b", text: q.optionB, isCorrect: q.correctAnswer === "B" },
+            { id: "opt-a", text: q.optionA, isCorrect: false },
+            { id: "opt-b", text: q.optionB, isCorrect: false },
             ...(q.optionC
-              ? [{ id: "opt-c", text: q.optionC, isCorrect: q.correctAnswer === "C" }]
+              ? [{ id: "opt-c", text: q.optionC, isCorrect: false }]
               : []),
             ...(q.optionD
-              ? [{ id: "opt-d", text: q.optionD, isCorrect: q.correctAnswer === "D" }]
+              ? [{ id: "opt-d", text: q.optionD, isCorrect: false }]
               : []),
           ],
         }));
@@ -1125,12 +1273,13 @@ export const api = {
   // Assessment / Quiz Submission (Mục 5 & 6.1 PDF)
   async submitQuiz(
     lessonId: string,
-    answers: { questionId: string; selectedAnswer: string }[]
+    answers: { questionId: string; selectedOption: string }[]
   ): Promise<QuizSubmissionResult> {
     const targetId = normalizeLessonId(lessonId);
+    // Backend đọc "selectedOption"; trước đây gửi "selectedAnswer" nên mọi bài nộp từ web bị chấm 0 điểm.
     const normalizedAnswers = answers.map((a) => ({
       questionId: normalizeQuestionId(a.questionId),
-      selectedAnswer: a.selectedAnswer,
+      selectedOption: a.selectedOption,
     }));
     const res = await fetch(`${API_BASE}/lessons/${targetId}/quiz/submit`, {
       method: "POST",
@@ -1156,6 +1305,12 @@ export const api = {
       contextLessonTitle?: string;
       contextSubject?: string;
       customKnowledge?: string;
+      /** Tên model trong getAiModels(); bỏ trống = tự chọn theo độ khó. */
+      preferredModel?: string;
+      /** Ảnh đề bài dạng data URL (PNG/JPEG/WEBP). */
+      imageDataUrl?: string;
+      /** Khách chưa đăng nhập: máy chủ không lưu phiên nên gửi kèm vài tin gần nhất. */
+      history?: { role: "user" | "assistant"; content: string }[];
     }
   ): Promise<SocraticChatResponse> {
     // Backend nhận lessonId dạng UUID; id bài học mẫu (mock) thì bỏ qua để tránh lỗi 400.
@@ -1171,6 +1326,9 @@ export const api = {
       contextLessonTitle: options?.contextLessonTitle,
       contextSubject: options?.contextSubject,
       customKnowledge: options?.customKnowledge,
+      preferredModel: options?.preferredModel,
+      imageDataUrl: options?.imageDataUrl,
+      history: options?.history,
     };
     const res = await fetch(`${AI_API_BASE}/ai/learning/chat`, {
       method: "POST",
@@ -1182,6 +1340,17 @@ export const api = {
       throw new ApiError(json.message || "Lỗi kết nối Trợ lý DMK AI", res.status);
     }
     return json.data;
+  },
+
+  /** Các model AI đang bật trên máy chủ (để học sinh chọn). Lỗi thì trả danh sách rỗng. */
+  async getAiModels(): Promise<{ id: string; model: string; vision: boolean }[]> {
+    try {
+      const res = await fetch(`${AI_API_BASE}/ai/models`, { headers: this.getAuthHeaders() });
+      const json = await res.json().catch(() => ({}));
+      return res.ok && json.success ? json.data : [];
+    } catch {
+      return [];
+    }
   },
 
   // Gửi đánh giá phản hồi chất lượng câu trả lời AI (RLHF Feedback)
@@ -1463,6 +1632,83 @@ export const api = {
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.success) throw new Error(json.message || "Không thể tạo bài giảng.");
     return json.data;
+  },
+
+  async updateAdminLesson(id: string, data: {
+    subjectId: string;
+    title: string;
+    description: string;
+    videoUrl: string;
+    durationSeconds: number;
+    displayOrder: number;
+  }): Promise<AdminLesson> {
+    return (await authedJson<AdminLesson>(`/admin/lessons/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(data) }, "Không thể lưu bài giảng.")).data;
+  },
+
+  async getAdminQuiz(lessonId: string): Promise<AdminQuizQuestion[]> {
+    return (await authedJson<AdminQuizQuestion[]>(`/admin/lessons/${encodeURIComponent(lessonId)}/quiz`,
+      { method: "GET" }, "Không thể tải câu hỏi.")).data;
+  },
+
+  async saveAdminQuizQuestion(lessonId: string, input: AdminQuizInput, questionId?: string): Promise<AdminQuizQuestion> {
+    const path = `/admin/lessons/${encodeURIComponent(lessonId)}/quiz${questionId ? `/${encodeURIComponent(questionId)}` : ""}`;
+    return (await authedJson<AdminQuizQuestion>(path,
+      { method: questionId ? "PUT" : "POST", body: JSON.stringify(input) }, "Không thể lưu câu hỏi.")).data;
+  },
+
+  async deleteAdminQuizQuestion(lessonId: string, questionId: string): Promise<void> {
+    await authedJson<string>(`/admin/lessons/${encodeURIComponent(lessonId)}/quiz/${encodeURIComponent(questionId)}`,
+      { method: "DELETE" }, "Không thể xóa câu hỏi.");
+  },
+
+  async changeUserRole(userId: string, role: string): Promise<AdminUserItem> {
+    return (await authedJson<AdminUserItem>(`/admin/users/${encodeURIComponent(userId)}/role`,
+      { method: "PATCH", body: JSON.stringify({ role }) }, "Không thể đổi vai trò.")).data;
+  },
+
+  async getContactMessages(status = "ALL"): Promise<{ newCount: number; messages: ContactMessage[] }> {
+    return (await authedJson<{ newCount: number; messages: ContactMessage[] }>(
+      `/admin/contact-messages?status=${encodeURIComponent(status)}`, { method: "GET" }, "Không thể tải tin nhắn liên hệ.")).data;
+  },
+
+  /** Trang quản trị: hội thoại gia sư AI của từng tài khoản (mới nhất trước). */
+  async getAiConversations(q = "", page = 0): Promise<AiConversationItem[]> {
+    return (await authedJson<AiConversationItem[]>(
+      `/admin/ai/conversations?q=${encodeURIComponent(q)}&page=${page}`, { method: "GET" }, "Không thể tải câu hỏi gia sư AI.")).data;
+  },
+
+  async getAiConversationMessages(sessionId: string): Promise<AiChatMessageItem[]> {
+    return (await authedJson<AiChatMessageItem[]>(
+      `/admin/ai/conversations/${encodeURIComponent(sessionId)}/messages`, { method: "GET" }, "Không thể tải hội thoại.")).data;
+  },
+
+  async replyAiConversation(sessionId: string, content: string): Promise<AiChatMessageItem> {
+    return (await authedJson<AiChatMessageItem>(`/admin/ai/conversations/${encodeURIComponent(sessionId)}/reply`,
+      { method: "POST", body: JSON.stringify({ content }) }, "Không gửi được câu trả lời.")).data;
+  },
+
+  /** Thư viện công khai: mọi tài liệu PDF trên Cloudinary (không cần đăng nhập). */
+  async getLibraryDocuments(): Promise<LibraryDocument[]> {
+    const res = await fetch(`${API_BASE}/public/library`);
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được thư viện tài liệu.");
+    return json.data as LibraryDocument[];
+  },
+
+  /** Học sinh: phiên gia sư gần nhất (gồm câu trả lời của thầy/cô). Lỗi thì trả rỗng. */
+  async getLatestLearningSession(): Promise<{ sessionId: string | null; messages: AiChatMessageItem[] }> {
+    try {
+      return (await authedJson<{ sessionId: string | null; messages: AiChatMessageItem[] }>(
+        "/ai/learning/latest", { method: "GET" }, "")).data;
+    } catch {
+      return { sessionId: null, messages: [] };
+    }
+  },
+
+  async setContactMessageStatus(id: string, status: ContactMessage["status"]): Promise<ContactMessage> {
+    return (await authedJson<ContactMessage>(`/admin/contact-messages/${encodeURIComponent(id)}/status`,
+      { method: "PATCH", body: JSON.stringify({ status }) }, "Không thể cập nhật tin nhắn.")).data;
   },
 
   async setAdminLessonPublication(id: string, published: boolean): Promise<AdminLesson> {

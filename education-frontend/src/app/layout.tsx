@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Be_Vietnam_Pro, Newsreader } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { ThemeProvider } from "@/lib/theme/ThemeContext";
@@ -15,8 +15,16 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-be-vietnam-pro",
 });
 
+// Chữ có chân cho tiêu đề lớn ở đầu trang chủ (có bộ dấu tiếng Việt).
+const newsreader = Newsreader({
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+  style: ["normal", "italic"],
+  variable: "--font-serif-display",
+});
+
 export const viewport: Viewport = {
-  themeColor: "#1865F2",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -141,14 +149,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`h-full antialiased ${beVietnamPro.variable}`}
+      className={`h-full antialiased ${beVietnamPro.variable} ${newsreader.variable}`}
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
         {/* Anti-flicker instant theme initialization */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('dmklab_theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
+            // Khớp ThemeContext: mặc định giao diện sáng, chỉ tối khi em đã chọn (tránh nháy tối rồi sáng).
+            __html: `(function(){try{var t=localStorage.getItem('dmklab_theme');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
           }}
         />
         {/* Service Worker Registration for Offline K-12 Textbooks & PWA */}
@@ -164,7 +173,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body
-        className={`min-h-full flex flex-col bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] transition-colors duration-200 ${beVietnamPro.className}`}
+        className={`min-h-full flex flex-col bg-white dark:bg-[#0B1120] text-[#111111] dark:text-[#F1F5F9] transition-colors duration-200 ${beVietnamPro.className}`}
       >
         <ThemeProvider>
           <LanguageProvider>

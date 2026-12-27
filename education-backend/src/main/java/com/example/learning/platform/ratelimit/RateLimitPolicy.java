@@ -10,6 +10,7 @@ public enum RateLimitPolicy {
     AUTH_REGISTER("Đăng ký tài khoản", 3, 1800, "Chống bot tạo hàng loạt tài khoản rác"),
     AUTH_PASSWORD_CHANGE("Đổi mật khẩu", 5, 900, "Chống dò quét và lạm dụng đổi mật khẩu"),
     AI_CHAT("Gia sư AI Socratic & Admin Chat", 15, 60, "Chống rút cạn Token, chi phí API & DoS AI"),
+    AI_GUEST_DAILY("Gia sư AI cho khách chưa đăng nhập", 10, 86400, "Giới hạn câu hỏi/ngày theo IP để khách dùng thử mà không rút cạn chi phí AI"),
     ASSESSMENT_SUBMIT("Nộp bài thi & Quiz", 10, 60, "Chống spam đáp án và farm điểm năng lượng ảo"),
     PROGRESS_HEARTBEAT("Đồng bộ tiến độ video", 30, 60, "Chống flood request giả mạo thời lượng học"),
     PUBLIC_CONTACT("Gửi liên hệ & góp ý", 3, 600, "Chống spam tin nhắn rác & bot hòm thư"),

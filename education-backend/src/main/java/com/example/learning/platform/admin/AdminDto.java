@@ -62,6 +62,13 @@ public class AdminDto {
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
+    public static class UpdateRoleRequest {
+        private String role;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class UploadUrlRequest {
         private String filename;
         private String contentType;

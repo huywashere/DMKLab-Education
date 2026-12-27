@@ -33,6 +33,16 @@ class TutorPromptBuilderTest {
     }
 
     @Test
+    void solveModeAsksForFullSolutionWithFinalAnswer() {
+        String system = TutorPromptBuilder.buildTutorMessages("SOLVE", topic, List.of(), List.of(), "1/2 + 1/3", null)
+                .get(0).content();
+
+        assertTrue(system.contains("CHẾ ĐỘ GIẢI BÀI"));
+        assertTrue(system.contains("Đáp án:"));
+        assertFalse(system.contains("KHÔNG đưa ra đáp án cuối cùng"));
+    }
+
+    @Test
     void eachModeHasItsOwnInstructions() {
         assertTrue(TutorPromptBuilder.tutorSystemPrompt("PRACTICE", 7).contains("interactiveQuiz BẮT BUỘC"));
         assertTrue(TutorPromptBuilder.tutorSystemPrompt("ERROR_DIAGNOSIS", 7).contains("misconceptionReason"));

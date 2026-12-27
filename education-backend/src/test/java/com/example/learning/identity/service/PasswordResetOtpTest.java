@@ -33,8 +33,9 @@ class PasswordResetOtpTest {
         repo = mock(UserRepository.class);
         email = mock(EmailService.class);
         encoder = new BCryptPasswordEncoder(4);
-        service = new UserService(repo, encoder, email);
-        service.clock = now::get;
+        var codes = new com.example.learning.platform.security.OneTimeCodeService(new com.example.learning.platform.security.ShortLivedStore());
+        codes.clock = now::get;
+        service = new UserService(repo, encoder, email, new com.example.learning.platform.security.ShortLivedStore(), codes);
         user = User.builder().id(UUID.randomUUID()).username("student_an").email(EMAIL)
                 .fullName("An").role(UserRole.STUDENT).passwordHash("old").active(true).build();
         when(repo.findByEmail(EMAIL)).thenReturn(Optional.of(user));
@@ -71,7 +72,7 @@ class PasswordResetOtpTest {
     @Test
     void otpExpiresAfter15Minutes() {
         String otp = requestAndCaptureOtp();
-        now.addAndGet(UserService.OTP_TTL_MS + 1);
+        now.addAndGet(UserService.OTP_TTL.toMillis() + 1);
         assertThrows(RuntimeException.class, () -> service.resetPasswordWithOtp(EMAIL, otp, "NewSecurePassword2026!"));
         verify(repo, never()).save(any());
     }
@@ -80,7 +81,7 @@ class PasswordResetOtpTest {
     void tooManyWrongGuessesBurnTheCode() {
         String otp = requestAndCaptureOtp();
         String wrong = otp.equals("000000") ? "111111" : "000000";
-        for (int i = 0; i < UserService.OTP_MAX_ATTEMPTS; i++) {
+        for (int i = 0; i < com.example.learning.platform.security.OneTimeCodeService.MAX_ATTEMPTS; i++) {
             assertThrows(RuntimeException.class, () -> service.resetPasswordWithOtp(EMAIL, wrong, "NewSecurePassword2026!"));
         }
         // Ngay cả mã đúng cũng không còn dùng được: phải yêu cầu mã mới

@@ -3,6 +3,7 @@
 import Image from "next/image";
 
 import React, { useState, useEffect } from "react";
+import { Loader } from "@/components/ui/Loader";
 import {
   Phone,
   Clock,
@@ -14,10 +15,14 @@ import {
   ChevronDown,
   ShieldCheck,
   ShieldAlert,
-} from "lucide-react";
-import { FaPhoneVolume, FaEnvelopeOpenText, FaLocationDot } from "react-icons/fa6";
+} from "@/components/icons";
+import {
+  PiClockDuotone,
+  PiEnvelopeOpenFill,
+  PiMapPinFill,
+  PiPhoneCallFill,
+} from "react-icons/pi";
 
-import { TbClockHour4 } from "react-icons/tb";
 import { api } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
 
@@ -101,7 +106,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     },
     {
       q: "Gia sư DMK AI Tutor hoạt động như thế nào và có giới hạn không?",
-      a: "DMK AI Tutor áp dụng triết lý gợi mở Socratic: không đưa ra lời giải ăn sẵn mà dẫn dắt học sinh bằng các gợi ý tư duy logic. Mỗi học sinh được cấp 30 lượt tương tác AI chất lượng cao mỗi ngày để đảm bảo việc tự học độc lập và an toàn số.",
+      a: "Gia sư AI giải từng bước và ghi rõ đáp án, có thể đọc đề bài từ ảnh chụp. Khi em đang học một bài, gia sư dựa trên nội dung bài đó và tài liệu của trường. Mỗi học sinh có 30 lượt hỏi mỗi ngày.",
     },
     {
       q: "Phụ huynh có thể đồng hành và xem báo cáo học tập của con ra sao?",
@@ -163,7 +168,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 {/* Hotline */}
                 <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-blue-100 text-[#1865F2] flex items-center justify-center shrink-0">
-                    <FaPhoneVolume className="w-4 h-4" />
+                    <PiPhoneCallFill className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -185,7 +190,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 {/* Email */}
                 <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <FaEnvelopeOpenText className="w-4 h-4" />
+                    <PiEnvelopeOpenFill className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -206,7 +211,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 {/* Office */}
                 <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
-                    <FaLocationDot className="w-4 h-4" />
+                    <PiMapPinFill className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -221,7 +226,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 {/* Working hours */}
                 <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
                   <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                    <TbClockHour4 className="w-5 h-5" />
+                    <PiClockDuotone className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
@@ -497,7 +502,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   >
                     {isSubmitting ? (
                       <>
-                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        <Loader size={20} />
                         <span>Đang gửi thông tin...</span>
                       </>
                     ) : cooldownSec > 0 ? (

@@ -36,13 +36,19 @@ public class AuthDto {
         private String email;
 
         @NotBlank(message = "Mật khẩu không được để trống")
-        @Size(min = 6, message = "Mật khẩu phải có ít nhất 6 ký tự")
+        @Size(min = 8, max = 72, message = "Mật khẩu phải từ 8 đến 72 ký tự")
         private String password;
 
         @NotBlank(message = "Họ và tên không được để trống")
         private String fullName;
 
         private String role = "STUDENT"; // STUDENT, TEACHER, PARENT
+
+        /** Năm sinh của học sinh: dưới 16 tuổi cần email phụ huynh để xin đồng ý (Nghị định 13/2023). */
+        private Integer birthYear;
+
+        @Email(message = "Email phụ huynh không hợp lệ")
+        private String parentEmail;
     }
 
     @Data
@@ -55,6 +61,9 @@ public class AuthDto {
         private String tokenType;
         private long expiresIn;
         private UserDto user;
+        /** true: mật khẩu đúng nhưng cần nhập mã 2FA; gửi mfaToken + mã tới /auth/2fa/login. */
+        private boolean mfaRequired;
+        private String mfaToken;
     }
 
     @Data
@@ -90,6 +99,8 @@ public class AuthDto {
         private boolean isNewUser;
         private String provider;
         private String schoolDomain;
+        private boolean mfaRequired;
+        private String mfaToken;
     }
 
     @Data
@@ -107,6 +118,10 @@ public class AuthDto {
         private int energyPoints;
         private int streakDays;
         private Instant createdAt;
+        private boolean twoFactorEnabled;
+        private boolean emailVerified;
+        /** NOT_REQUIRED | PENDING | GRANTED | DENIED: trạng thái đồng ý của phụ huynh (Nghị định 13/2023). */
+        private String consentStatus;
     }
 
     @Data
@@ -127,7 +142,7 @@ public class AuthDto {
         private String oldPassword;
 
         @NotBlank(message = "Mật khẩu mới không được để trống")
-        @Size(min = 6, message = "Mật khẩu mới phải có ít nhất 6 ký tự")
+        @Size(min = 8, max = 72, message = "Mật khẩu mới phải từ 8 đến 72 ký tự")
         private String newPassword;
     }
 
@@ -160,7 +175,67 @@ public class AuthDto {
         private String otp;
 
         @NotBlank(message = "Mật khẩu mới không được để trống")
-        @Size(min = 6, message = "Mật khẩu mới phải có ít nhất 6 ký tự")
+        @Size(min = 8, max = 72, message = "Mật khẩu mới phải từ 8 đến 72 ký tự")
         private String newPassword;
     }
-}
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SessionDto {
+        private java.util.UUID id;
+        private String userAgent;
+        private String ipAddress;
+        private Instant createdAt;
+        private Instant lastUsedAt;
+        private boolean current;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CodeRequest {
+        @NotBlank(message = "Vui lòng nhập mã")
+        @Size(max = 20)
+        private String code;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TwoFactorLoginRequest {
+        @NotBlank
+        private String mfaToken;
+        @NotBlank(message = "Vui lòng nhập mã xác thực")
+        @Size(max = 20)
+        private String code;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PasswordAndCodeRequest {
+        @NotBlank(message = "Vui lòng nhập mật khẩu")
+        private String password;
+        @Size(max = 20)
+        private String code;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TwoFactorSetupResponse {
+        private String secret;
+        private String otpauthUri;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ConsentDecisionRequest {
+        @NotBlank
+        private String token;
+        private boolean approve;
+    }}

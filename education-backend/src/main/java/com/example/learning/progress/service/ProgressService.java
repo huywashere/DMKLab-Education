@@ -1,14 +1,20 @@
 package com.example.learning.progress.service;
 
+import com.example.learning.content.entity.Lesson;
+import com.example.learning.content.repository.LessonRepository;
 import com.example.learning.identity.entity.User;
 import com.example.learning.identity.repository.UserRepository;
 import com.example.learning.progress.dto.ProgressDto;
 import com.example.learning.progress.entity.LearningProgress;
 import com.example.learning.progress.repository.LearningProgressRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,14 +22,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProgressService {
 
+    static final int VIDEO_COMPLETION_POINTS = 50;
+
     private final LearningProgressRepository progressRepository;
     private final UserRepository userRepository;
+    private final com.example.learning.identity.service.UserService userService;
+    private final LessonRepository lessonRepository;
 
     @Transactional
     public ProgressDto.ProgressResponse updateProgress(
             UUID userId,
             UUID lessonId,
             ProgressDto.UpdateProgressRequest req) {
+
+        // Thời lượng lấy từ DB; durationSeconds trình duyệt gửi bị bỏ qua (gửi 1/1 từng đủ để lấy điểm mọi bài).
+        Lesson lesson = lessonRepository.findById(lessonId)
+                .filter(Lesson::isPublished)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy bài học"));
+        int duration = Math.max(0, lesson.getVideoDurationSeconds());
+        int position = Math.max(0, req.getPositionSeconds());
+        if (duration > 0) position = Math.min(position, duration);
+        Instant now = Instant.now();
 
         LearningProgress progress = progressRepository.findByUserIdAndLessonId(userId, lessonId)
                 .orElseGet(() -> LearningProgress.builder()
@@ -33,37 +52,33 @@ public class ProgressService {
                         .isCompleted(false)
                         .masteryLevel("FAMILIAR")
                         .build());
+        if (progress.getStartedAt() == null) progress.setStartedAt(now);
+        progress.setPositionSeconds(position);
+        LearningProgress saved = progressRepository.saveAndFlush(progress);
 
-        progress.setPositionSeconds(req.getPositionSeconds());
+        // Xong bài: đã tới 80% video (hoặc 2 phút nếu bài chưa có thời lượng) VÀ đã ở trên bài ít nhất
+        // nửa khoảng đó theo đồng hồ server (cho phép tua 2x), nên không thể khai vị trí cuối ngay lập tức.
+        int required = duration > 0 ? (int) Math.ceil(duration * 0.8) : 120;
+        long elapsed = Duration.between(saved.getStartedAt(), now).getSeconds();
+        boolean shouldComplete = position >= required && elapsed >= required / 2;
 
         int awarded = 0;
-        boolean newlyCompleted = false;
-
-        // Completion rule: if watched >= 80% of video duration, or >= 120s if duration not set
-        // (Trước đây luôn OR thêm điều kiện 120s, nên xem 2 phút của video 10 phút cũng tính là xong bài.)
-        boolean shouldComplete = req.getDurationSeconds() > 0
-                ? req.getPositionSeconds() >= req.getDurationSeconds() * 0.8
-                : req.getPositionSeconds() >= 120;
-
-        if (shouldComplete && !progress.isCompleted()) {
-            progress.setCompleted(true);
-            progress.setCompletedAt(java.time.Instant.now());
-            progress.setMasteryLevel("PROFICIENT");
-            awarded = 50; // Khan Academy energy points
-            newlyCompleted = true;
-        }
-
-        LearningProgress saved = progressRepository.save(progress);
-
-        if (newlyCompleted) {
-            userRepository.addEnergyPoints(userId, 50);
+        boolean completed = saved.isCompleted();
+        String mastery = saved.getMasteryLevel();
+        // Cập nhật có điều kiện: chỉ một request đổi được is_completed false -> true, nên điểm chỉ cộng một lần.
+        if (shouldComplete && !completed && progressRepository.markVideoCompletedFirstTime(userId, lessonId, now) == 1) {
+            awarded = VIDEO_COMPLETION_POINTS;
+            completed = true;
+            mastery = "PROFICIENT";
+            userRepository.addEnergyPoints(userId, VIDEO_COMPLETION_POINTS);
+            userService.evictProfile(userId);
         }
 
         return ProgressDto.ProgressResponse.builder()
                 .lessonId(saved.getLessonId())
                 .positionSeconds(saved.getPositionSeconds())
-                .isCompleted(saved.isCompleted())
-                .masteryLevel(saved.getMasteryLevel())
+                .isCompleted(completed)
+                .masteryLevel(mastery)
                 .energyPointsAwarded(awarded)
                 .lastAccessedAt(saved.getLastAccessedAt())
                 .build();

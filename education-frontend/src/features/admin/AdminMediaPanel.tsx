@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CloudUpload, FileVideo, HardDrive, RefreshCw, Video } from "lucide-react";
+import { CloudUpload, FileVideo, HardDrive, RefreshCw, Video } from "@/components/icons";
 import {
   api,
   readVideoDuration,

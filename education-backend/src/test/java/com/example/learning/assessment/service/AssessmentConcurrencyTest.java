@@ -37,6 +37,9 @@ class AssessmentConcurrencyTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.example.learning.identity.service.UserService userService;
+
     @InjectMocks
     private AssessmentService assessmentService;
 
@@ -97,16 +100,11 @@ class AssessmentConcurrencyTest {
     @Test
     @DisplayName("Nộp bài đúng 100% phải đạt chuẩn MASTERED và cộng 100 điểm năng lượng")
     void shouldEvaluatePerfectQuizAndAwardPoints() {
-        when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
         when(progressRepository.findByUserIdAndLessonId(userId, lessonId)).thenReturn(Optional.empty());
+        when(progressRepository.markQuizPassedFirstTime(eq(userId), eq(lessonId), eq("MASTERED"), any())).thenReturn(1);
 
-        QuizSubmissionDto.QuizSubmissionRequest request = new QuizSubmissionDto.QuizSubmissionRequest(List.of(
-                new QuizSubmissionDto.AnswerItem(mockQuestions.get(0).getId(), "B"),
-                new QuizSubmissionDto.AnswerItem(mockQuestions.get(1).getId(), "A"),
-                new QuizSubmissionDto.AnswerItem(mockQuestions.get(2).getId(), "C")
-        ));
-
-        QuizSubmissionDto.QuizSubmissionResponse response = assessmentService.evaluateQuiz(userId, lessonId, request);
+        QuizSubmissionDto.QuizSubmissionResponse response = assessmentService.evaluateQuiz(userId, lessonId, perfectAnswers());
 
         assertNotNull(response);
         assertEquals(3, response.getTotalQuestions());
@@ -116,13 +114,51 @@ class AssessmentConcurrencyTest {
         assertEquals(100, response.getEnergyPointsAwarded());
 
         verify(userRepository, times(1)).addEnergyPoints(eq(userId), eq(100));
-        verify(progressRepository, times(1)).save(argThat(p -> p.isCompleted() && "MASTERED".equals(p.getMasteryLevel())));
+        verify(progressRepository, times(1)).saveAndFlush(argThat(p -> userId.equals(p.getUserId()) && lessonId.equals(p.getLessonId())));
+        verify(userService).evictProfile(userId);
+    }
+
+    @Test
+    @DisplayName("Nộp lại bài đã đạt không được cộng điểm thêm (chống cày điểm)")
+    void shouldNotAwardPointsWhenQuizAlreadyPassed() {
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+        when(progressRepository.findByUserIdAndLessonId(userId, lessonId))
+                .thenReturn(Optional.of(LearningProgress.builder().userId(userId).lessonId(lessonId).build()));
+        when(progressRepository.markQuizPassedFirstTime(eq(userId), eq(lessonId), any(), any())).thenReturn(0);
+
+        QuizSubmissionDto.QuizSubmissionResponse response = assessmentService.evaluateQuiz(userId, lessonId, perfectAnswers());
+
+        assertTrue(response.isPassed());
+        assertEquals(0, response.getEnergyPointsAwarded());
+        verify(userRepository, never()).addEnergyPoints(any(), anyInt());
+        verify(progressRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("Khách chưa đăng nhập được chấm điểm nhưng không lưu tiến độ hay cộng điểm")
+    void guestGetsGradedWithoutPoints() {
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+
+        QuizSubmissionDto.QuizSubmissionResponse response = assessmentService.evaluateQuiz(null, lessonId, perfectAnswers());
+
+        assertEquals(100, response.getScorePercentage());
+        assertEquals("B", response.getDetails().get(0).getCorrectAnswer());
+        assertEquals(0, response.getEnergyPointsAwarded());
+        verifyNoInteractions(progressRepository, userRepository);
+    }
+
+    private QuizSubmissionDto.QuizSubmissionRequest perfectAnswers() {
+        return new QuizSubmissionDto.QuizSubmissionRequest(List.of(
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(0).getId(), "B"),
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(1).getId(), "A"),
+                new QuizSubmissionDto.AnswerItem(mockQuestions.get(2).getId(), "C")
+        ));
     }
 
     @Test
     @DisplayName("Nộp bài đúng 2/3 (67%) chưa đạt ngưỡng 80% không được cộng năng lượng")
     void shouldFailQuizWhenBelowPassingThreshold() {
-        when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
 
         QuizSubmissionDto.QuizSubmissionRequest request = new QuizSubmissionDto.QuizSubmissionRequest(List.of(
                 new QuizSubmissionDto.AnswerItem(mockQuestions.get(0).getId(), "B"),
@@ -140,13 +176,13 @@ class AssessmentConcurrencyTest {
         assertEquals(0, response.getEnergyPointsAwarded());
 
         verify(userRepository, never()).addEnergyPoints(any(), anyInt());
-        verify(progressRepository, never()).save(any());
+        verify(progressRepository, never()).saveAndFlush(any());
     }
 
     @Test
     @DisplayName("Kiểm thử đa luồng đồng thời (Concurrency Test) - Đảm bảo tính toán độc lập và an toàn")
     void shouldHandleConcurrentQuizSubmissionsResiliently() throws InterruptedException {
-        when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(mockQuestions);
         when(progressRepository.findByUserIdAndLessonId(userId, lessonId)).thenReturn(Optional.empty());
 
         int threadCount = 10;

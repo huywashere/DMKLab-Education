@@ -28,7 +28,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-learning_db}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
       # BIND LOCALHOST ONLY: Chống quét cổng DB từ bên ngoài Internet
       - "127.0.0.1:5432:5432"
@@ -67,8 +67,10 @@ services:
         max-size: "20m"
         max-file: "5"
 
-  # 3. MinIO S3 Object Storage (Chạy khi offline hoặc chế độ local, khi có R2 thì dùng R2)
+  # 3. MinIO S3 Object Storage: chỉ cần khi STORAGE_PROVIDER=minio. Mặc định (Cloudinary) không chạy để tiết kiệm RAM.
+  # Bật bằng: docker compose -f docker-compose.prod.yml --profile minio up -d
   minio:
+    profiles: ["minio"]
     image: minio/minio:latest
     container_name: education_minio
     restart: unless-stopped
@@ -100,22 +102,51 @@ services:
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-learning_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-r2}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-cloudinary}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_ROOT_FOLDER: ${CLOUDINARY_ROOT_FOLDER:-dmklab}
+      CLOUDINARY_HLS_EAGER: ${CLOUDINARY_HLS_EAGER:-sp_auto/m3u8}
+      UPLOAD_MAX_VIDEO_BYTES: ${UPLOAD_MAX_VIDEO_BYTES:-104857600}
+      UPLOAD_MAX_IMAGE_BYTES: ${UPLOAD_MAX_IMAGE_BYTES:-10485760}
+      UPLOAD_MAX_DOCUMENT_BYTES: ${UPLOAD_MAX_DOCUMENT_BYTES:-10485760}
+      # Chỉ dùng khi STORAGE_PROVIDER=r2 | minio | s3.
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
       R2_BUCKET: ${R2_BUCKET:-education-media}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-https://media.dmklab.edu.vn}
       S3_ENDPOINT: http://minio:9000
-      JWT_SECRET: ${JWT_SECRET:-KhanAcademySecureJWTSecretKeyWithHighEntropy2026SuperStrongHMACSHA512KeyDMKLabPlatform}
-      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      # Không có giá trị mặc định: khoá nằm trong repo thì ai đọc repo cũng ký được token đăng nhập.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (>= 64 random characters) in .env}
+      # Trống: khoá mã hoá 2FA suy ra từ JWT_SECRET.
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-}
+      # Khoá chung giữa backend và các dịch vụ Go (live gateway, video worker) để gọi /api/v1/internal/**.
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY (>= 32 random characters) in .env}
+      # Tạo tài khoản admin đầu tiên khi hệ thống chưa có admin nào; có admin rồi thì bỏ qua.
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      ADMIN_BOOTSTRAP_FULL_NAME: ${ADMIN_BOOTSTRAP_FULL_NAME:-Quản trị viên}
+      # Đăng nhập Google / Microsoft: để trống thì tắt. Cùng giá trị được nhúng vào frontend lúc build (xem frontend.args).
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MICROSOFT_OAUTH_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_OAUTH_ALLOWED_TENANT_IDS: ${MICROSOFT_ALLOWED_TENANT_IDS:-}
+      # Lax khi frontend và API cùng tên miền (mặc định, qua nginx). Frontend ở tên miền khác (Vercel): đặt None.
+      AUTH_COOKIE_SAME_SITE: ${AUTH_COOKIE_SAME_SITE:-Lax}
+      AI_KNOWLEDGE_AUTO_SYNC: ${AI_KNOWLEDGE_AUTO_SYNC:-true}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://${DOMAIN_NAME:-localhost}}
+      # Thứ tự thử model cho câu dễ / câu khó; model chưa có khoá tự bị bỏ qua.
+      AI_TIER_EASY: ${AI_TIER_EASY:-groq,qwen,gemini,openai}
+      AI_TIER_HARD: ${AI_TIER_HARD:-openai,gemini,gemini35,groq,qwen}
+      AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-50}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
@@ -123,7 +154,8 @@ services:
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM: ${RESEND_FROM:-DMKLab Education <onboarding@resend.dev>}
-      CORS_ALLOWED_ORIGINS: "https://${DOMAIN_NAME:-localhost},https://www.${DOMAIN_NAME:-localhost},http://localhost"
+      # Backend đọc APP_CORS_ALLOWED_ORIGINS (tên cũ CORS_ALLOWED_ORIGINS bị bỏ qua). EXTRA_CORS_ORIGINS: thêm tên miền Vercel nếu có.
+      APP_CORS_ALLOWED_ORIGINS: "https://${DOMAIN_NAME:-localhost},https://www.${DOMAIN_NAME:-localhost}${EXTRA_CORS_ORIGINS:-}"
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -142,17 +174,25 @@ services:
     build:
       context: ./education-frontend
       dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* được nhúng lúc build; URL tương đối đi qua nginx nên không lỗi CORS / Mixed Content.
+        NEXT_PUBLIC_API_URL: /api/v1
+        # Hai dịch vụ realtime đi qua nginx cùng tên miền; thiếu hai dòng này frontend sẽ gọi localhost trên máy học sinh.
+        NEXT_PUBLIC_AI_PROXY_URL: /ai-stream
+        NEXT_PUBLIC_LIVE_GATEWAY_WS: wss://${DOMAIN_NAME:-localhost}/ws
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        NEXT_PUBLIC_MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+        NEXT_PUBLIC_MICROSOFT_TENANT: ${MICROSOFT_TENANT:-organizations}
     container_name: education_frontend
     restart: unless-stopped
     environment:
-      # Sử dụng URL tương đối qua Nginx Gateway để triệt tiêu 100% lỗi CORS & Mixed Content
-      NEXT_PUBLIC_API_URL: /api/v1
       NODE_ENV: production
       PORT: 3000
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     logging:
       driver: "json-file"
       options:
@@ -181,7 +221,10 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-https://media.dmklab.edu.vn}
       S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
       MAX_CONCURRENT_JOBS: 2
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
     ports:
       - "127.0.0.1:8085:8085"
     depends_on:
@@ -203,7 +246,7 @@ services:
     environment:
       PORT: 8086
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -213,6 +256,9 @@ services:
       REDIS_PASSWORD: ""
       CACHE_TTL_MINUTES: 1440
       TYPING_CADENCE_MS: 25
+      # Kiểm tra token đăng nhập do backend ký, nên phải dùng cùng JWT_SECRET.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      FRONTEND_ORIGINS: "https://${DOMAIN_NAME:-localhost},https://www.${DOMAIN_NAME:-localhost}"
     ports:
       - "127.0.0.1:8086:8086"
     depends_on:
@@ -238,6 +284,7 @@ services:
       FLUSH_INTERVAL_SECONDS: 60
       MAX_BATCH_SIZE: 500
       BACKEND_SYNC_URL: http://backend:8080/api/v1/internal/progress/batch-sync
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
     ports:
       - "127.0.0.1:8087:8087"
     depends_on:
@@ -343,7 +390,8 @@ services:
       - "127.0.0.1:3001:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-AdminSecure2026@Pass}
+      # Không có mặc định: mật khẩu nằm trong repo thì ai đọc repo cũng vào được Grafana.
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro

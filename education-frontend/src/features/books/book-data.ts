@@ -61,20 +61,20 @@ export interface Textbook {
 export const K12_SAMPLE_BOOKS: Textbook[] = [
   {
     id: "toan-10-canh-dieu",
-    title: "Sách Giáo Khoa Toán Học 10 - Tập 1 (Đại Số & Hình Học)",
+    title: "Tài liệu ôn tập Toán 10 - Tập 1 (Đại Số & Hình Học)",
     shortTitle: "Toán 10 - Tập 1",
     grade: "Lớp 10",
     gradeNumber: 10,
     subject: "Toán học",
-    publisher: "NXB Giáo Dục Việt Nam - Bộ Cánh Diều",
+    publisher: "DMKLab biên soạn",
     edition: "Chương trình Giáo dục Phổ thông 2018",
     color: "#1865F2",
     accentBg: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     borderColor: "border-blue-500/30",
-    description: "Tài liệu SGK Toán 10 chuẩn hóa kiến thức Mệnh đề, Tập hợp, Bất phương trình và Hệ thức lượng trong tam giác.",
+    description: "Tài liệu ôn tập do DMKLab biên soạn, tóm tắt kiến thức Mệnh đề, Tập hợp, Bất phương trình và Hệ thức lượng trong tam giác.",
     totalChapters: 4,
     totalPages: 128,
-    author: "GS.TSKH. Đỗ Đức Thái (Tổng Chủ biên) & Ban Cố vấn Toán K-12",
+    author: "Nhóm biên soạn DMKLab",
     chapters: [
       {
         id: "chap-t10-1",
@@ -340,12 +340,12 @@ export const K12_SAMPLE_BOOKS: Textbook[] = [
   },
   {
     id: "toan-5-ket-noi",
-    title: "Sách Giáo Khoa Toán Lớp 5 (Số Học, Phân Số & Hình Học Đo Lường)",
+    title: "Tài liệu ôn tập Toán Lớp 5 (Số Học, Phân Số & Hình Học Đo Lường)",
     shortTitle: "Toán 5 - Số Học",
     grade: "Lớp 5",
     gradeNumber: 5,
     subject: "Toán học",
-    publisher: "NXB Giáo Dục Việt Nam - Kết Nối Tri Thức",
+    publisher: "DMKLab biên soạn",
     edition: "Bộ chuẩn K-12 Tiểu học 2026",
     color: "#10B981",
     accentBg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -353,7 +353,7 @@ export const K12_SAMPLE_BOOKS: Textbook[] = [
     description: "Bộ sách phân số và số thập phân trực quan dành cho học sinh tiểu học chuyển giao lên THCS.",
     totalChapters: 3,
     totalPages: 96,
-    author: "PGS.TS. Vũ Quốc Chung & Ban Biên Soạn Toán Tiểu Học",
+    author: "Nhóm biên soạn DMKLab",
     chapters: [
       {
         id: "chap-t5-1",
@@ -429,12 +429,12 @@ export const K12_SAMPLE_BOOKS: Textbook[] = [
   },
   {
     id: "vat-ly-10-canh-dieu",
-    title: "Sách Giáo Khoa Vật Lý 10 (Cơ Học Chuyển Động & Động Lực Học)",
+    title: "Tài liệu ôn tập Vật Lý 10 (Cơ Học Chuyển Động & Động Lực Học)",
     shortTitle: "Vật Lý 10 - Cơ Học",
     grade: "Lớp 10",
     gradeNumber: 10,
     subject: "Vật lý",
-    publisher: "NXB Giáo Dục Việt Nam",
+    publisher: "DMKLab biên soạn",
     edition: "Chương trình GDPT mới 2026",
     color: "#8B5CF6",
     accentBg: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
@@ -442,7 +442,7 @@ export const K12_SAMPLE_BOOKS: Textbook[] = [
     description: "Bộ sách nghiên cứu chuyển động thẳng đều, biến đổi đều, gia tốc và các định luật Newton trong đời sống.",
     totalChapters: 2,
     totalPages: 110,
-    author: "GS.TS. Nguyễn Thế Khôi & Đội ngũ Vật lý Sư phạm",
+    author: "Nhóm biên soạn DMKLab",
     chapters: [
       {
         id: "chap-vl10-1",

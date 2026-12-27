@@ -54,6 +54,12 @@ class AuthBruteForceAndOtpTest {
     @Spy
     private RefreshTokenCookie refreshTokenCookie = new RefreshTokenCookie(true, "Lax", "/api/v1/auth");
 
+    @Mock
+    private com.example.learning.identity.service.SessionService sessionService;
+
+    @Mock
+    private com.example.learning.audit.service.AuditService auditService;
+
     @InjectMocks
     private AuthController authController;
 
@@ -108,12 +114,8 @@ class AuthBruteForceAndOtpTest {
                 .role("STUDENT")
                 .build();
 
-        when(tokenProvider.validateToken("valid.refresh.token.string")).thenReturn(true);
-        when(tokenProvider.isRefreshToken("valid.refresh.token.string")).thenReturn(true);
-        when(tokenProvider.getUserIdFromToken("valid.refresh.token.string")).thenReturn(userId);
-        when(userService.findById(userId)).thenReturn(mockUser);
-        when(tokenProvider.generateToken(any(User.class))).thenReturn("new.refreshed.access.token");
-        when(tokenProvider.generateRefreshToken(any(User.class))).thenReturn("rotated.refresh.token");
+        when(sessionService.refresh("valid.refresh.token.string")).thenReturn(new com.example.learning.identity.service.SessionService.Issued(
+                mockUser, UUID.randomUUID(), "new.refreshed.access.token", "rotated.refresh.token"));
         when(tokenProvider.getExpirationMs()).thenReturn(1800000L);
         when(userService.toDto(mockUser)).thenReturn(userDto);
 
@@ -132,39 +134,13 @@ class AuthBruteForceAndOtpTest {
     }
 
     @Test
-    @DisplayName("Refresh: access token, token đã thu hồi hoặc tài khoản bị khóa đều bị từ chối (401) và cookie bị xóa")
-    void shouldRejectNonRefreshRevokedOrInactive() throws Exception {
-        UUID userId = UUID.randomUUID();
-        // 1. Access token gửi lên /refresh
-        when(tokenProvider.validateToken("an.access.token")).thenReturn(true);
-        when(tokenProvider.isRefreshToken("an.access.token")).thenReturn(false);
-        mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie(RefreshTokenCookie.NAME, "an.access.token")))
+    @DisplayName("Refresh: token không còn hiệu lực (SessionService trả null) -> 401 và cookie bị xóa")
+    void shouldRejectInvalidRefreshToken() throws Exception {
+        // Các trường hợp cụ thể (access token, đã thu hồi, tài khoản khóa, dùng lại token cũ) nằm ở SessionServiceTest.
+        mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie(RefreshTokenCookie.NAME, "revoked.refresh")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("Set-Cookie", containsString("Max-Age=0")));
-
-        // 2. Refresh token đã bị thu hồi (đăng xuất)
-        when(tokenProvider.validateToken("revoked.refresh")).thenReturn(true);
-        when(tokenProvider.isRefreshToken("revoked.refresh")).thenReturn(true);
-        when(tokenProvider.getUserIdFromToken("revoked.refresh")).thenReturn(userId);
-        when(tokenProvider.getIssuedAtEpochSeconds("revoked.refresh")).thenReturn(1L);
-        when(jwtBlacklistService.isTokenRevoked("revoked.refresh", userId, 1L)).thenReturn(true);
-        mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie(RefreshTokenCookie.NAME, "revoked.refresh")))
-                .andExpect(status().isUnauthorized());
-
-        // 3. Tài khoản đã bị vô hiệu hóa
-        User disabled = User.builder().id(userId).username("x").email("x@y.z").role(UserRole.STUDENT).build();
-        disabled.setActive(false);
-        when(tokenProvider.validateToken("inactive.refresh")).thenReturn(true);
-        when(tokenProvider.isRefreshToken("inactive.refresh")).thenReturn(true);
-        when(tokenProvider.getUserIdFromToken("inactive.refresh")).thenReturn(userId);
-        when(tokenProvider.getIssuedAtEpochSeconds("inactive.refresh")).thenReturn(2L);
-        when(userService.findById(userId)).thenReturn(disabled);
-        mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie(RefreshTokenCookie.NAME, "inactive.refresh")))
-                .andExpect(status().isUnauthorized());
-
-        // 4. Không có cookie
         mockMvc.perform(post("/api/v1/auth/refresh")).andExpect(status().isUnauthorized());
-        verify(tokenProvider, never()).generateToken(any(User.class));
     }
 
     @Test
@@ -189,7 +165,7 @@ class AuthBruteForceAndOtpTest {
         resetReq.setOtp("849201");
         resetReq.setNewPassword("NewSecurePassword2026!");
 
-        doNothing().when(userService).resetPasswordWithOtp(email, "849201", "NewSecurePassword2026!");
+        when(userService.resetPasswordWithOtp(email, "849201", "NewSecurePassword2026!")).thenReturn(UUID.randomUUID());
 
         mockMvc.perform(post("/api/v1/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)

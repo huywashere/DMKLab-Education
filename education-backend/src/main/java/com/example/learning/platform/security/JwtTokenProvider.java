@@ -32,7 +32,8 @@ public class JwtTokenProvider {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(User user) {
+    /** Access token gắn id phiên (sid) để đăng xuất một thiết bị là chặn luôn access token của thiết bị đó. */
+    public String generateToken(User user, UUID sessionId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
@@ -43,13 +44,14 @@ public class JwtTokenProvider {
                 .claim("email", user.getEmail())
                 .claim("fullName", user.getFullName())
                 .claim("role", user.getRole().name())
+                .claim("sid", sessionId.toString())
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
     }
 
-    public String generateRefreshToken(User user) {
+    public String generateRefreshToken(User user, UUID sessionId, UUID jti) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS);
 
@@ -57,17 +59,42 @@ public class JwtTokenProvider {
                 .subject(user.getId().toString())
                 .claim("type", "REFRESH")
                 .claim("username", user.getUsername())
+                .claim("sid", sessionId.toString())
+                .id(jti.toString())
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
                 .compact();
     }
 
-    /** Access token: chữ ký hợp lệ, chưa hết hạn và đúng loại ACCESS (refresh token không được dùng để gọi API). */
+    /** Token tạm 5 phút giữa bước mật khẩu và bước nhập mã 2FA: chỉ dùng được ở /auth/2fa/login. */
+    public String generateMfaToken(User user) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(user.getId().toString())
+                .claim("type", "MFA")
+                .id(UUID.randomUUID().toString())
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + 5 * 60 * 1000))
+                .signWith(key)
+                .compact();
+    }
+
+    /** UserId của token MFA hợp lệ; null nếu sai loại, sai chữ ký hoặc hết hạn. */
+    public UUID getUserIdFromMfaToken(String token) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            return "MFA".equals(claims.get("type", String.class)) ? UUID.fromString(claims.getSubject()) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Access token: chữ ký hợp lệ, chưa hết hạn và đúng loại ACCESS (refresh/MFA token không được dùng để gọi API). */
     public boolean isAccessToken(String token) {
         try {
             Claims claims = getClaimsFromToken(token);
-            return !"REFRESH".equals(claims.get("type", String.class));
+            return "ACCESS".equals(claims.get("type", String.class));
         } catch (Exception e) {
             return false;
         }
@@ -112,6 +139,12 @@ public class JwtTokenProvider {
     public UUID getUserIdFromToken(String token) {
         Claims claims = getClaimsFromToken(token);
         return UUID.fromString(claims.getSubject());
+    }
+
+    /** Id phiên trong token; null với token cấp trước khi có phiên đăng nhập. */
+    public UUID getSessionIdFromToken(String token) {
+        String sid = getClaimsFromToken(token).get("sid", String.class);
+        return sid != null ? UUID.fromString(sid) : null;
     }
 
     public String getUsernameFromToken(String token) {

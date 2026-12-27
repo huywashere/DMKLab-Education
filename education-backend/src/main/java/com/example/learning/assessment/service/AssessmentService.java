@@ -19,6 +19,9 @@ public class AssessmentService {
     private final QuizRepository quizRepository;
     private final LearningProgressRepository progressRepository;
     private final UserRepository userRepository;
+    private final com.example.learning.identity.service.UserService userService;
+
+    static final int FIRST_PASS_POINTS = 100;
 
     @Transactional
     public QuizSubmissionDto.QuizSubmissionResponse evaluateQuiz(
@@ -26,7 +29,8 @@ public class AssessmentService {
             UUID lessonId,
             QuizSubmissionDto.QuizSubmissionRequest req) {
 
-        List<QuizQuestion> questions = quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId);
+        // Bài nháp không chấm được: phản hồi chấm bài có kèm đáp án và lời giải.
+        List<QuizQuestion> questions = quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId);
         if (questions.isEmpty()) {
             throw new RuntimeException("Bài học này chưa có câu hỏi trắc nghiệm.");
         }
@@ -65,25 +69,22 @@ public class AssessmentService {
         boolean isPassed = scorePercentage >= 80;
 
         int energyAwarded = 0;
-        if (isPassed) {
-            energyAwarded = 100;
-
-            // Update user energy points atomically to prevent lost updates in concurrency
-            if (userId != null) {
-                userRepository.addEnergyPoints(userId, 100);
-
-                // Update learning progress
-                LearningProgress progress = progressRepository.findByUserIdAndLessonId(userId, lessonId)
-                        .orElseGet(() -> LearningProgress.builder()
-                                .userId(userId)
-                                .lessonId(lessonId)
-                                .positionSeconds(0)
-                                .isCompleted(false)
-                                .build());
-
-                progress.setCompleted(true);
-                progress.setMasteryLevel(scorePercentage == 100 ? "MASTERED" : "PROFICIENT");
-                progressRepository.save(progress);
+        // Khách (chưa đăng nhập) chỉ được chấm điểm, không lưu tiến độ hay cộng điểm.
+        if (isPassed && userId != null) {
+            if (progressRepository.findByUserIdAndLessonId(userId, lessonId).isEmpty()) {
+                progressRepository.saveAndFlush(LearningProgress.builder()
+                        .userId(userId)
+                        .lessonId(lessonId)
+                        .positionSeconds(0)
+                        .isCompleted(false)
+                        .build());
+            }
+            // Cập nhật có điều kiện: chỉ lần đạt đầu tiên mới cộng điểm, nộp lại không cộng thêm.
+            String level = scorePercentage == 100 ? "MASTERED" : "PROFICIENT";
+            if (progressRepository.markQuizPassedFirstTime(userId, lessonId, level, java.time.Instant.now()) == 1) {
+                energyAwarded = FIRST_PASS_POINTS;
+                userRepository.addEnergyPoints(userId, FIRST_PASS_POINTS);
+                userService.evictProfile(userId);
             }
         }
 

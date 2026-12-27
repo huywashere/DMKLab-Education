@@ -13,6 +13,8 @@ public class KnowledgeDocument {
 
     public static final String SOURCE_UPLOAD = "UPLOAD";
     public static final String SOURCE_LESSON = "LESSON";
+    /** Tệp tự nạp từ kho lưu trữ (Cloudinary). */
+    public static final String SOURCE_STORAGE = "STORAGE";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -26,6 +28,10 @@ public class KnowledgeDocument {
 
     @Column(name = "original_filename")
     private String originalFilename;
+
+    /** Mã tệp trong kho lưu trữ (vd public_id Cloudinary) với tài liệu tự nạp; duy nhất để không nạp trùng. */
+    @Column(name = "source_ref", length = 512)
+    private String sourceRef;
 
     @Column(name = "lesson_id")
     private UUID lessonId;

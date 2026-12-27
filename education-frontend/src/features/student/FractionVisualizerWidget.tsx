@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { RotateCcw, Sliders } from "lucide-react";
+import { RotateCcw, Sliders } from "@/components/icons";
 
 /** Mô phỏng trực quan phân số (chia hình, tô phần, quy đồng). Chỉ dùng cho bài học về phân số. */
 export const FractionVisualizerWidget: React.FC = () => {

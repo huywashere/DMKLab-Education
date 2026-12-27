@@ -14,7 +14,7 @@ import {
   RotateCcw,
   RotateCw,
   Check,
-} from "lucide-react";
+} from "@/components/icons";
 
 export const KeyboardShortcutsModal: React.FC = () => {
   const {

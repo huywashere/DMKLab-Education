@@ -9,5 +9,9 @@ import java.util.UUID;
 
 @Repository
 public interface QuizRepository extends JpaRepository<QuizQuestion, UUID> {
+    /** Mọi câu hỏi của bài, kể cả bài nháp: chỉ dùng cho trang admin. */
     List<QuizQuestion> findByLessonIdOrderByDisplayOrderAsc(UUID lessonId);
+
+    /** Câu hỏi của bài đã xuất bản (đường công khai và chấm bài); bài nháp trả danh sách rỗng. */
+    List<QuizQuestion> findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(UUID lessonId);
 }

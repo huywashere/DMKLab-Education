@@ -12,6 +12,10 @@ export interface User {
   energyPoints: number; // Điểm năng lượng DMKLab
   streakDays: number;
   createdAt?: string;
+  twoFactorEnabled?: boolean;
+  emailVerified?: boolean;
+  /** NOT_REQUIRED | PENDING | GRANTED | DENIED: phụ huynh xác nhận đồng ý (học sinh dưới 16 tuổi). */
+  consentStatus?: "NOT_REQUIRED" | "PENDING" | "GRANTED" | "DENIED";
 }
 
 export type MasteryLevel = "NOT_STARTED" | "FAMILIAR" | "PROFICIENT" | "MASTERED";
@@ -99,12 +103,16 @@ export interface Quiz {
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant" | "system";
+  /** Câu trả lời trực tiếp của thầy/cô (gửi từ trang quản trị), không phải của gia sư AI. */
+  fromTeacher?: boolean;
   content: string;
   timestamp: string;
   isSocraticHint?: boolean;
   mode?: "SOCRATIC" | "GRADE_ADAPTED" | "PRACTICE" | "ERROR_DIAGNOSIS" | "CITE_LESSON";
   gradeLevel?: number;
   stepByStepHints?: string[];
+  /** Kết quả cuối cùng của bài tập, hiện nổi bật dưới lời giải. */
+  finalAnswer?: string | null;
   interactiveQuiz?: {
     id: string;
     question: string;
@@ -125,6 +133,11 @@ export interface ChatMessage {
   backendMessageId?: string;
   feedbackRating?: "HELPFUL" | "UNHELPFUL";
   quickReplies?: string[];
+  engine?: "OPENAI" | "FALLBACK";
+  /** Model đã trả lời (vd gemini-2.5-flash). */
+  model?: string | null;
+  /** Ảnh học sinh gửi kèm (chỉ để hiển thị trong phiên, không lưu). */
+  imageUrl?: string;
 }
 
 export interface MediaAsset {

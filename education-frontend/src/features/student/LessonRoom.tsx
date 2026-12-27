@@ -28,7 +28,8 @@ import {
   Network,
   Maximize2,
   Minimize2,
-} from "lucide-react";
+  Video,
+} from "@/components/icons";
 import { VidstackPlayer, VidstackPlayerHandle } from "@/components/VidstackPlayer";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
@@ -173,6 +174,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [isAnswerSubmitted, setIsAnswerSubmitted] = useState<Record<string, boolean>>({});
   const [quizScore, setQuizScore] = useState<number | null>(null);
+  // Đáp án đúng và lời giải server trả về sau khi nộp, theo id câu hỏi.
+  const [quizFeedback, setQuizFeedback] = useState<
+    Record<string, { correctAnswer: string; explanation?: string }>
+  >({});
   const [masteryState, setMasteryState] = useState(activeLesson.masteryLevel);
 
   // Vị trí xem mới nhất của bài đang mở (ref để còn đọc được khi đổi bài / đóng tab).
@@ -237,29 +242,41 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const handleSubmitQuiz = async () => {
     if (!activeLesson.quiz) return;
 
-    let correctCount = 0;
+    const questions = activeLesson.quiz.questions;
     const submittedState: Record<string, boolean> = {};
-
-    activeLesson.quiz.questions.forEach((q) => {
+    questions.forEach((q) => {
       submittedState[q.id] = true;
-      const selected = selectedOptions[q.id];
-      const correctOpt = q.options.find((o) => o.isCorrect);
-      if (selected && correctOpt && selected === correctOpt.id) {
-        correctCount += 1;
-      }
     });
 
-    setIsAnswerSubmitted(submittedState);
-    const totalQ = activeLesson.quiz.questions.length;
-    const score = Math.round((correctCount / (totalQ || 1)) * 100);
-    setQuizScore(score);
+    // Chấm cục bộ chỉ dùng được cho bài mẫu có sẵn đáp án; bài thật lấy đáp án từ server sau khi nộp.
+    let correctCount = questions.filter((q) => {
+      const correctOpt = q.options.find((o) => o.isCorrect);
+      return correctOpt && selectedOptions[q.id] === correctOpt.id;
+    }).length;
 
     try {
       const answersPayload = Object.entries(selectedOptions).map(([qId, optId]) => ({
         questionId: qId,
-        selectedAnswer: optId.replace("opt-", "").toUpperCase(),
+        selectedOption: optId.replace("opt-", "").toUpperCase(),
       }));
-      await api.submitQuiz(activeLesson.id, answersPayload);
+      const result = await api.submitQuiz(activeLesson.id, answersPayload);
+      const feedback: Record<string, { correctAnswer: string; explanation?: string }> = {};
+      result.details?.forEach((d) => {
+        feedback[d.questionId] = { correctAnswer: d.correctAnswer, explanation: d.explanation };
+      });
+      if (questions.some((q) => feedback[q.id])) {
+        setQuizFeedback(feedback);
+        correctCount = result.correctAnswersCount;
+      }
+    } catch {
+      // Ngoại tuyến hoặc bài mẫu: giữ kết quả chấm cục bộ.
+    }
+
+    setIsAnswerSubmitted(submittedState);
+    const score = Math.round((correctCount / (questions.length || 1)) * 100);
+    setQuizScore(score);
+
+    try {
       const pos = playerRef.current ? Math.floor(playerRef.current.getCurrentTime()) : 0;
       await api.updateLessonProgress(
         activeLesson.id,
@@ -268,7 +285,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
         score >= activeLesson.quiz.passingScore
       );
     } catch {
-      // Local state fallback
+      // Chưa đăng nhập hoặc lỗi mạng: tiến độ chỉ giữ trên máy.
     }
 
     if (score >= activeLesson.quiz.passingScore) {
@@ -290,19 +307,19 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
       {/* ─────────────────────────────────────────────────────────────
           1. TOP BAR: BREADCRUMB, ACTIONS & SOLID STATUS BADGE
       ───────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#0B172E] p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div className="flex items-center gap-3.5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#F7F7F7] dark:bg-[#0B172E] p-4 sm:p-5 rounded-3xl">
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <button
             onClick={onBack}
-            className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all active:scale-[0.98] flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+            className="shrink-0 whitespace-nowrap min-h-10 px-3.5 py-2 rounded-full bg-white hover:bg-[#EBEBEB] dark:bg-slate-800 dark:hover:bg-slate-700 text-[#111111] dark:text-slate-200 transition-colors flex items-center gap-1.5 text-sm font-medium cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại</span>
           </button>
 
-          <div>
+          <div className="min-w-0">
             {breadcrumb.length > 0 && (
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B6B6B] dark:text-slate-400 truncate">
                 {breadcrumb.map((part, i) => (
                   <React.Fragment key={part}>
                     {i > 0 && <ChevronRight className="w-3.5 h-3.5 text-slate-400" />}
@@ -311,13 +328,13 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 ))}
               </div>
             )}
-            <h1 className="text-base sm:text-xl font-black text-slate-900 dark:text-white line-clamp-1 tracking-tight">
+            <h1 title={activeLesson.title} className="text-base sm:text-xl font-semibold text-[#111111] dark:text-white line-clamp-2 tracking-[-0.02em]">
               {activeLesson.title}
             </h1>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 self-end md:self-auto">
 
           {saveStatus && (
             <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
@@ -325,9 +342,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             </span>
           )}
 
+          {activeLesson.videoUrl && (
           <button
             onClick={() => setIsTheaterMode((prev) => !prev)}
-            className={`hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full transition-all text-xs font-black cursor-pointer border ${
+            className={`hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap min-h-10 px-3.5 py-2 rounded-full transition-all text-xs font-black cursor-pointer border ${
               isTheaterMode
                 ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
                 : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
@@ -346,10 +364,11 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
               </>
             )}
           </button>
+          )}
 
           <button
             onClick={() => toggleBookmark({ id: activeLesson.id, title: activeLesson.title })}
-            className={`px-3.5 py-2 rounded-full transition-all flex items-center gap-1.5 text-xs font-black cursor-pointer border ${
+            className={`whitespace-nowrap min-h-10 px-3.5 py-2 rounded-full transition-all flex items-center gap-1.5 text-xs font-black cursor-pointer border ${
               isBookmarked(activeLesson.id)
                 ? "bg-amber-400 text-slate-950 border-amber-500 shadow-xs"
                 : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
@@ -362,7 +381,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           </button>
 
           <span
-            className={`text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border ${
+            className={`whitespace-nowrap text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full border ${
               masteryState === "MASTERED"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
                 : masteryState === "PROFICIENT"
@@ -427,11 +446,14 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
             }}
           />
           ) : (
-            <div className="w-full aspect-video rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center gap-2 text-center px-6">
-              <p className="text-sm font-bold text-white">Bài này chưa có video</p>
-              <p className="text-xs text-slate-400 max-w-sm">
-                Giáo viên chưa gắn video cho bài học. Em vẫn có thể đọc nội dung, làm bài tập và hỏi gia sư AI bên dưới.
-              </p>
+            <div className="w-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 px-4 py-3.5 flex items-start gap-3">
+              <Video className="w-5 h-5 mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">Bài này chưa có video</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Em vẫn có thể làm bài tập, xem ghi chú và hỏi gia sư AI ngay bên dưới.
+                </p>
+              </div>
             </div>
           )}
 
@@ -448,7 +470,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all shrink-0 cursor-pointer border ${
                   currentTime >= ch.time &&
                   (idx === CHAPTERS.length - 1 || currentTime < CHAPTERS[idx + 1].time)
-                    ? "bg-[#1865F2] text-white border-[#1865F2] shadow-xs"
+                    ? "bg-[#111111] text-white border-[#111111] dark:bg-white dark:text-[#111111] dark:border-white"
                     : "bg-[#0B2349] hover:bg-[#12366E] text-slate-200 border-[#193F77]"
                 }`}
               >
@@ -534,6 +556,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         {activeLesson.quiz.questions.map((q, idx) => {
                           const isSubmitted = isAnswerSubmitted[q.id];
                           const selected = selectedOptions[q.id];
+                          const serverCorrect = quizFeedback[q.id]?.correctAnswer;
+                          const isCorrectOpt = (optId: string, local: boolean) =>
+                            serverCorrect ? optId === `opt-${serverCorrect.toLowerCase()}` : local;
+                          const explanation = quizFeedback[q.id]?.explanation ?? q.explanation;
 
                           return (
                             <div
@@ -557,10 +583,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                                     "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B172E] hover:border-[#14BF96] text-slate-700 dark:text-slate-200";
 
                                   if (isSubmitted) {
-                                    if (opt.isCorrect) {
+                                    if (isCorrectOpt(opt.id, opt.isCorrect)) {
                                       optionClass =
                                         "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-black";
-                                    } else if (isSelected && !opt.isCorrect) {
+                                    } else if (isSelected) {
                                       optionClass =
                                         "border-rose-400 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200";
                                     }
@@ -576,7 +602,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                                       className={`p-4 rounded-xl border text-left text-sm transition-all flex items-center justify-between cursor-pointer active:scale-[0.99] ${optionClass}`}
                                     >
                                       <span>{opt.text}</span>
-                                      {isSubmitted && opt.isCorrect && (
+                                      {isSubmitted && isCorrectOpt(opt.id, opt.isCorrect) && (
                                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 ml-2" />
                                       )}
                                     </button>
@@ -585,13 +611,13 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                               </div>
 
                               {/* Explanation Box */}
-                              {isSubmitted && (
+                              {isSubmitted && explanation && (
                                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 space-y-1">
                                   <p className="font-black flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
                                     <Lightbulb className="w-4 h-4 text-amber-500" />
                                     Giải thích sư phạm:
                                   </p>
-                                  <p className="leading-relaxed">{q.explanation}</p>
+                                  <p className="leading-relaxed">{explanation}</p>
                                 </div>
                               )}
                             </div>
@@ -635,7 +661,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
                           <button
                             onClick={handleSubmitQuiz}
-                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-[#14BF96] hover:bg-[#0FA882] active:scale-[0.98] text-slate-950 font-black text-xs transition shadow-sm cursor-pointer"
+                            className="flex-1 sm:flex-none h-11 px-6 rounded-full bg-[#111111] hover:bg-[#333333] dark:bg-white dark:hover:bg-slate-200 text-white dark:text-[#111111] font-semibold text-sm transition-colors cursor-pointer"
                           >
                             Kiểm tra kết quả
                           </button>
@@ -740,7 +766,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         <button
                           type="submit"
                           disabled={!newNoteText.trim() || noteCooldownSec > 0}
-                          className="px-4 py-1.5 rounded-full bg-[#1865F2] hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98]"
+                          className="px-4 py-1.5 rounded-full bg-[#111111] hover:bg-[#333333] dark:bg-white dark:text-[#111111] disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>
@@ -887,7 +913,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           } transition-all duration-300`}
         >
           {/* Chapter Outline Card */}
-          <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-[#F7F7F7] dark:bg-[#0B172E] rounded-3xl p-5 sm:p-6 space-y-4">
             <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center justify-between tracking-tight">
               <span>{activeLesson.subjectName ? `Bài học môn ${activeLesson.subjectName}` : "Danh sách bài học"}</span>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -905,6 +931,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                       setActiveLesson(les);
                       setSelectedOptions({});
                       setIsAnswerSubmitted({});
+                      setQuizFeedback({});
                       setQuizScore(null);
                     }}
                     className={`p-3.5 rounded-2xl border text-xs transition-all cursor-pointer flex items-center justify-between gap-3 ${
@@ -934,13 +961,13 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           </div>
 
           {/* Socratic AI Tutor Solid Card */}
-          <div className="rounded-3xl bg-[#081C3D] dark:bg-[#071328] text-white p-6 border border-slate-700/60 dark:border-slate-800 space-y-4 shadow-sm">
+          <div className="rounded-3xl bg-[#111111] dark:bg-[#071328] text-white p-6 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#14BF96] flex items-center justify-center text-slate-950">
-                <Sparkles className="w-4 h-4 text-slate-950" />
+              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-white" />
               </div>
               <div>
-                <h4 className="font-black text-sm text-white tracking-tight">Gia Sư AI Socratic</h4>
+                <h4 className="font-semibold text-sm text-white">Gia sư AI</h4>
                 <p className="text-[11px] text-slate-400 font-medium">Định hướng tư duy từng bước</p>
               </div>
             </div>
@@ -951,10 +978,10 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
             <button
               onClick={() => onOpenAiChat()}
-              className="w-full py-3 rounded-full bg-[#14BF96] hover:bg-[#0FA882] active:scale-[0.98] text-slate-950 font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              className="w-full h-11 rounded-full bg-white hover:bg-slate-200 text-[#111111] font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <BrainCircuit className="w-4 h-4" />
-              <span>Hỏi Trợ Lý AI gợi mở</span>
+              <span>Hỏi gia sư AI</span>
             </button>
           </div>
         </div>

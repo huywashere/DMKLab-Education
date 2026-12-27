@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BookOpen, Bot, CalendarDays, ChartNoAxesCombined, ClipboardList, Database, ExternalLink, GraduationCap, Layers3, LayoutDashboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, ShieldCheck, Sun, Users, Video, X } from "lucide-react";
+import { BookOpen, Bot, CalendarDays, ChartNoAxesCombined, ClipboardList, Database, ExternalLink, GraduationCap, Layers3, LayoutDashboard, LogOut, Mail, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, ShieldCheck, Sun, Users, Video, X } from "@/components/icons";
 import Link from "next/link";
 import { User } from "@/types";
-import { api } from "@/lib/api";
+import { api, MfaRequiredError } from "@/lib/api";
 import { AdminDashboard, AdminTabType } from "@/features/admin/AdminDashboard";
 import { useTheme } from "@/lib/theme/ThemeContext";
 
@@ -16,6 +16,8 @@ export default function StandaloneAdminPortalPage() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTabType>("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -41,14 +43,20 @@ export default function StandaloneAdminPortalPage() {
     setLoginError("");
     setLoggingIn(true);
     try {
-      const auth = await api.login(username, password);
+      const auth = mfaToken ? await api.loginTwoFactor(mfaToken, mfaCode.trim()) : await api.login(username, password);
       if (auth.user.role !== "ADMIN" && auth.user.role !== "SUPER_ADMIN") {
         api.clearToken();
         throw new Error("Tài khoản này không có quyền quản trị.");
       }
       setCurrentUser(auth.user);
       setPassword("");
+      setMfaToken(null);
     } catch (error) {
+      if (error instanceof MfaRequiredError) {
+        setMfaToken(error.mfaToken);
+        setMfaCode("");
+        return;
+      }
       setLoginError(error instanceof Error ? error.message : "Đăng nhập thất bại.");
     } finally {
       setLoggingIn(false);
@@ -134,6 +142,18 @@ export default function StandaloneAdminPortalPage() {
           iconColor: "text-violet-400 group-hover:text-violet-300",
         },
         {
+          key: "contact" as AdminTabType,
+          label: "Hộp thư liên hệ",
+          icon: Mail,
+          iconColor: "text-sky-400 group-hover:text-sky-300",
+        },
+        {
+          key: "ai_questions" as AdminTabType,
+          label: "Hỏi đáp gia sư AI",
+          icon: MessageSquare,
+          iconColor: "text-emerald-400 group-hover:text-emerald-300",
+        },
+        {
           key: "teacher" as AdminTabType,
           label: "Giáo viên",
           icon: GraduationCap,
@@ -159,12 +179,20 @@ export default function StandaloneAdminPortalPage() {
     <main className="grid min-h-screen place-items-center bg-slate-100 px-4">
       <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-lg">
         <h1 className="text-2xl font-bold">Đăng nhập quản trị</h1>
-        <label className="block text-sm font-medium">Tên đăng nhập hoặc email
-          <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
-        </label>
-        <label className="block text-sm font-medium">Mật khẩu
-          <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
-        </label>
+        {mfaToken ? (
+          <label className="block text-sm font-medium">Mã xác thực 2 lớp (6 số từ ứng dụng, hoặc mã dự phòng)
+            <input required autoFocus autoComplete="one-time-code" maxLength={9} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} className="mt-1 w-full rounded-lg border p-2 text-center font-mono tracking-widest" />
+          </label>
+        ) : (
+          <>
+            <label className="block text-sm font-medium">Tên đăng nhập hoặc email
+              <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
+            </label>
+            <label className="block text-sm font-medium">Mật khẩu
+              <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-1 w-full rounded-lg border p-2" />
+            </label>
+          </>
+        )}
         {loginError && <p role="alert" className="text-sm text-red-700">{loginError}</p>}
         <button disabled={loggingIn} className="w-full rounded-lg bg-blue-700 p-2 font-semibold text-white disabled:opacity-50">{loggingIn ? "Đang đăng nhập..." : "Đăng nhập"}</button>
       </form>

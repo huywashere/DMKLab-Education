@@ -3,10 +3,13 @@
 import Image from "next/image";
 
 import React from "react";
-import { Sparkles, BookOpen, Award, CheckCircle2, Users } from "lucide-react";
-import { FaLightbulb, FaShieldHalved } from "react-icons/fa6";
-import { TbTargetArrow } from "react-icons/tb";
-import { RiRobot2Fill } from "react-icons/ri";
+import { Sparkles, BookOpen, Award, CheckCircle2, Users } from "@/components/icons";
+import {
+  PiLightbulbFill,
+  PiRobotFill,
+  PiShieldCheckFill,
+  PiTargetDuotone,
+} from "react-icons/pi";
 import {
   NumberTicker,
   SpotlightCard,
@@ -28,25 +31,25 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 }) => {
   const CORE_VALUES = [
     {
-      icon: <FaLightbulb className="w-6 h-6 text-[#1865F2]" />,
+      icon: <PiLightbulbFill className="w-6 h-6 text-[#1865F2]" />,
       title: "Phương Pháp Gợi Mở (Socratic)",
       desc: "Không đưa ra đáp án có sẵn để học sinh sao chép. DMKLab đặt câu hỏi định hướng, kích hoạt tư duy phản biện và giúp học sinh tự tìm ra câu trả lời.",
       spotlight: "rgba(24, 101, 242, 0.15)",
     },
     {
-      icon: <TbTargetArrow className="w-6 h-6 text-emerald-600" />,
+      icon: <PiTargetDuotone className="w-6 h-6 text-emerald-600" />,
       title: "Tinh Thông Từng Kỹ Năng (Mastery Learning)",
       desc: "Học sinh tiến bộ theo nhịp độ riêng. Mỗi kỹ năng đều được luyện tập qua 4 cấp độ: Chưa học → Làm quen → Thành thạo → Tinh thông.",
       spotlight: "rgba(20, 191, 150, 0.15)",
     },
     {
-      icon: <RiRobot2Fill className="w-6 h-6 text-purple-600" />,
+      icon: <PiRobotFill className="w-6 h-6 text-purple-600" />,
       title: "Công Nghệ Trí Tuệ Nhân Tạo",
       desc: "Trợ lý DMK AI Tutor đồng hành 24/7 với hạn mức 30 lượt/ngày có kiểm soát, bảo vệ học sinh và hỗ trợ giáo viên theo dõi tiến độ chính xác.",
       spotlight: "rgba(116, 51, 255, 0.15)",
     },
     {
-      icon: <FaShieldHalved className="w-6 h-6 text-amber-600" />,
+      icon: <PiShieldCheckFill className="w-6 h-6 text-amber-600" />,
       title: "An Toàn & Bảo Mật Tuyệt Đối",
       desc: "Thu thập tối thiểu dữ liệu của học sinh, đăng nhập bằng phiên bảo mật HttpOnly và không bán hay chia sẻ dữ liệu học tập cho bên thứ ba.",
       spotlight: "rgba(245, 158, 11, 0.15)",

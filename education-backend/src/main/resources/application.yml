@@ -124,6 +124,11 @@ app:
       allowed-tenant-ids: ${MICROSOFT_OAUTH_ALLOWED_TENANT_IDS:}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,https://*.dmklab.edu.vn,https://dmklab.edu.vn}
+  # Địa chỉ web dùng trong link gửi qua email (ví dụ link phụ huynh xác nhận đồng ý).
+  frontend-url: ${APP_FRONTEND_URL:https://dmklab.edu.vn}
+  totp:
+    # Khoá mã hoá bí mật 2FA. Để trống: suy ra từ JWT_SECRET (đổi JWT_SECRET thì mọi người phải thiết lập lại 2FA).
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
   jwt:
     secret: ${JWT_SECRET}
     # Access token ngắn hạn (mặc định 30 phút), chỉ giữ trong bộ nhớ của tab; phiên được nối dài bằng refresh token.
@@ -150,6 +155,68 @@ app:
       input-price-per-million: ${OPENAI_INPUT_PRICE_PER_MILLION:0.15}
       output-price-per-million: ${OPENAI_OUTPUT_PRICE_PER_MILLION:0.60}
       embedding-price-per-million: ${OPENAI_EMBEDDING_PRICE_PER_MILLION:0.02}
+    # Model khác gọi qua API chuẩn OpenAI. Model chưa có khoá tự bị bỏ qua.
+    # Thêm model mới không cần sửa code: APP_AI_PROVIDERS_<TEN>_API_KEY / _BASE_URL / _MODEL rồi ghi <ten> vào tầng.
+    providers:
+      gemini:
+        api-key: ${GEMINI_API_KEY:}
+        base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+        model: ${GEMINI_MODEL:gemini-2.5-flash}
+        vision: true
+        # Dùng tạo vector cho kho tài liệu khi chưa có OPENAI_API_KEY. Đổi model thì kho tự vector hoá lại.
+        embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+        # 768 chiều: nhẹ hơn 4 lần so với mặc định 3072, khớp cột pgvector.
+        embedding-dimensions: 768
+        # Kiểm tra lại trên trang giá của Google.
+        embedding-price-per-million: ${GEMINI_EMBEDDING_PRICE_PER_MILLION:0.15}
+        # Đọc chữ PDF scan (sách chụp) trên Cloudinary. Để trống GEMINI_OCR_MODEL= để tắt.
+        ocr-model: ${GEMINI_OCR_MODEL:gemini-2.5-flash-lite}
+        ocr-input-price-per-million: ${GEMINI_OCR_INPUT_PRICE_PER_MILLION:0.10}
+        ocr-output-price-per-million: ${GEMINI_OCR_OUTPUT_PRICE_PER_MILLION:0.40}
+        # Gemini 2.5 tính token "suy nghĩ" vào max_tokens: để low và nới trần để không bị cụt câu trả lời.
+        reasoning-effort: ${GEMINI_REASONING_EFFORT:low}
+        max-tokens: 2048
+        input-price-per-million: ${GEMINI_INPUT_PRICE_PER_MILLION:0.30}
+        output-price-per-million: ${GEMINI_OUTPUT_PRICE_PER_MILLION:2.50}
+      groq:
+        api-key: ${GROQ_API_KEY:}
+        base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+        model: ${GROQ_MODEL:openai/gpt-oss-120b}
+        # gpt-oss cũng tính token suy nghĩ vào max_tokens.
+        reasoning-effort: ${GROQ_REASONING_EFFORT:low}
+        max-tokens: 2048
+        # Kiểm tra lại trên trang giá của Groq.
+        input-price-per-million: ${GROQ_INPUT_PRICE_PER_MILLION:0.15}
+        output-price-per-million: ${GROQ_OUTPUT_PRICE_PER_MILLION:0.75}
+      # Model thứ hai của từng nhà cung cấp, dùng chung khoá ở trên (học sinh chọn được trong khung chat).
+      gemini35:
+        api-key: ${GEMINI_API_KEY:}
+        base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+        model: ${GEMINI35_MODEL:gemini-3.5-flash}
+        vision: true
+        reasoning-effort: low
+        max-tokens: 2048
+        # Kiểm tra lại trên trang giá của Google.
+        input-price-per-million: ${GEMINI35_INPUT_PRICE_PER_MILLION:0.75}
+        output-price-per-million: ${GEMINI35_OUTPUT_PRICE_PER_MILLION:3.75}
+      qwen:
+        api-key: ${GROQ_API_KEY:}
+        base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+        model: ${QWEN_MODEL:qwen/qwen3.8-27b}
+        reasoning-effort: low
+        max-tokens: 2048
+        # Kiểm tra lại trên trang giá của Groq.
+        input-price-per-million: ${QWEN_INPUT_PRICE_PER_MILLION:0.30}
+        output-price-per-million: ${QWEN_OUTPUT_PRICE_PER_MILLION:0.60}
+    # Gia sư tự cập nhật kho tri thức mỗi 10 phút: tài liệu PDF/.txt/.md trên Cloudinary, bài học mới, vector còn thiếu.
+    knowledge:
+      auto-sync: ${AI_KNOWLEDGE_AUTO_SYNC:true}
+      auto-sync-interval-ms: ${AI_KNOWLEDGE_AUTO_SYNC_INTERVAL_MS:600000}
+    # Thứ tự thử model của từng tầng (model lỗi thì sang model sau, hết thì dùng câu trả lời viết sẵn).
+    # Câu dễ: chào hỏi, hỏi khái niệm ngắn. Câu khó: có phép tính, cần lập luận, chấm bài làm, tra cứu quản trị.
+    tiers:
+      easy: ${AI_TIER_EASY:groq,qwen,gemini,openai}
+      hard: ${AI_TIER_HARD:openai,gemini,gemini35,groq,qwen}
     retrieval:
       top-k: 5
       max-candidates: 3000
@@ -164,7 +231,7 @@ app:
       api-secret: ${CLOUDINARY_API_SECRET:}
       root-folder: ${CLOUDINARY_ROOT_FOLDER:dmklab}
       signature-algorithm: ${CLOUDINARY_SIGNATURE_ALGORITHM:sha1}
-      hls-eager: ${CLOUDINARY_HLS_EAGER:}
+      hls-eager: ${CLOUDINARY_HLS_EAGER:sp_auto/m3u8}
     limits:
       max-video-bytes: ${UPLOAD_MAX_VIDEO_BYTES:104857600}       # 100 MB
       max-image-bytes: ${UPLOAD_MAX_IMAGE_BYTES:10485760}        # 10 MB

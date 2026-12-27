@@ -17,8 +17,14 @@ final class TutorResponseParser {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_REPLY = 4000;
-    private static final int MAX_HINTS = 5;
+    // Lời giải chi tiết (chế độ SOLVE) có thể cần nhiều bước hơn gợi ý.
+    private static final int MAX_HINTS = 8;
     private static final int MAX_FIELD = 600;
+    static final java.util.regex.Pattern ANSWER_LINE = java.util.regex.Pattern.compile("(?imu)^\\s*\\**đáp án\\**\\s*:\\s*\\**\\s*(.+)$");
+
+    private static String stripAnswerLabel(String s) {
+        return s.replaceFirst("(?iu)^\\s*đáp án\\s*:\\s*", "").trim();
+    }
 
     private TutorResponseParser() {
     }
@@ -42,6 +48,15 @@ final class TutorResponseParser {
                 String s = truncate(text(h), MAX_FIELD);
                 if (!s.isBlank() && out.stepByStepHints.size() < MAX_HINTS) out.stepByStepHints.add(s);
             }
+        }
+
+        // Đáp án: lấy từ trường finalAnswer, thiếu thì lấy dòng "Đáp án: ..." trong reply; có đáp án thì reply luôn có dòng đó.
+        String finalAnswer = truncate(stripAnswerLabel(text(root.get("finalAnswer"))), 300);
+        java.util.regex.Matcher line = ANSWER_LINE.matcher(out.reply);
+        if (finalAnswer.isBlank() && line.find()) finalAnswer = truncate(line.group(1).trim(), 300);
+        if (!finalAnswer.isBlank() && !"null".equalsIgnoreCase(finalAnswer)) {
+            out.finalAnswer = finalAnswer;
+            if (!ANSWER_LINE.matcher(out.reply).find()) out.reply = out.reply + "\nĐáp án: " + finalAnswer;
         }
 
         String misconception = truncate(text(root.get("misconceptionReason")), 1500);

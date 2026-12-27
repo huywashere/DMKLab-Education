@@ -22,18 +22,9 @@ public class UserService {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final EmailService emailService;
-
-    private final java.util.concurrent.ConcurrentHashMap<String, FailedLoginRecord> failedLogins = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static class FailedLoginRecord {
-        int attempts;
-        long lastAttemptTime;
-
-        FailedLoginRecord(int attempts, long lastAttemptTime) {
-            this.attempts = attempts;
-            this.lastAttemptTime = lastAttemptTime;
-        }
-    }
+    /** Khoá đăng nhập: Redis (còn sau khi khởi động lại, dùng chung nhiều máy chủ) hoặc bộ nhớ. */
+    private final com.example.learning.platform.security.ShortLivedStore store;
+    private final com.example.learning.platform.security.OneTimeCodeService codes;
 
     @Transactional(readOnly = true)
     public List<User> findAll() {
@@ -60,6 +51,7 @@ public class UserService {
 
     @Transactional
     public User register(AuthDto.RegisterRequest req) {
+        checkPasswordStrength(req.getPassword(), req.getUsername(), req.getEmail());
         if (userRepository.existsByEmail(req.getEmail())) {
             throw new RuntimeException("Email đã được sử dụng: " + req.getEmail());
         }
@@ -77,6 +69,19 @@ public class UserService {
             };
         }
 
+        // Nghị định 13/2023: học sinh dưới 16 tuổi cần cha mẹ đồng ý; tài khoản vẫn học được trong lúc chờ.
+        boolean child = role == UserRole.STUDENT && AccountService.isChild(req.getBirthYear());
+        if (req.getBirthYear() != null && (req.getBirthYear() < 1900 || req.getBirthYear() > java.time.Year.now().getValue())) {
+            throw new IllegalArgumentException("Năm sinh không hợp lệ");
+        }
+        String parentEmail = req.getParentEmail() == null || req.getParentEmail().isBlank() ? null : req.getParentEmail().trim();
+        if (child && parentEmail == null) {
+            throw new IllegalArgumentException("Học sinh dưới " + AccountService.CHILD_AGE_LIMIT + " tuổi cần nhập email của phụ huynh để phụ huynh xác nhận đồng ý.");
+        }
+        if (child && parentEmail.equalsIgnoreCase(req.getEmail().trim())) {
+            throw new IllegalArgumentException("Email phụ huynh phải khác email của học sinh.");
+        }
+
         String defaultAvatar = "https://api.dicebear.com/7.x/avataaars/svg?seed=" + req.getUsername();
 
         User user = User.builder()
@@ -89,49 +94,52 @@ public class UserService {
                 .bio("Chào mừng bạn đến với DMKLab Education K-12!")
                 .energyPoints(1000)
                 .streakDays(1)
+                .birthYear(req.getBirthYear())
+                .parentEmail(child ? parentEmail : null)
+                .consentStatus(child ? "PENDING" : "NOT_REQUIRED")
                 .active(true)
                 .build();
 
         return userRepository.save(user);
     }
 
-    public User authenticate(String usernameOrEmail, String password) {
-        String key = usernameOrEmail.toLowerCase().trim();
-        long now = System.currentTimeMillis();
-        long lockoutDurationMs = 15 * 60 * 1000; // 15 phút
+    static final String BAD_CREDENTIALS = "Sai tên đăng nhập hoặc mật khẩu.";
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final java.time.Duration LOCKOUT = java.time.Duration.ofMinutes(15);
 
-        FailedLoginRecord record = failedLogins.get(key);
-        if (record != null) {
-            if (now - record.lastAttemptTime < lockoutDurationMs) {
-                if (record.attempts >= 5) {
-                    long remainingMins = Math.max(1, (lockoutDurationMs - (now - record.lastAttemptTime)) / 60000);
-                    throw new RuntimeException("Tài khoản đã bị tạm khóa " + remainingMins + " phút do nhập sai mật khẩu quá 5 lần liên tiếp (Chống Brute-force/Credential Stuffing).");
-                }
-            } else {
-                record.attempts = 0;
-            }
+    public User authenticate(String usernameOrEmail, String password) {
+        // Khoá theo tài khoản + IP: người khác gõ sai không khoá được tài khoản của học sinh;
+        // dò mật khẩu từ nhiều IP đã bị giới hạn tốc độ (RateLimitPolicy.AUTH_LOGIN) chặn.
+        String key = lockKey(usernameOrEmail, com.example.learning.platform.security.ClientIp.current());
+        // shortcut: đọc rồi ghi không nguyên tử, vài yêu cầu song song có thể thử thêm 1-2 lần; giới hạn tốc độ theo IP vẫn chặn.
+        int attempts = store.get(key).map(Integer::parseInt).orElse(0);
+        if (attempts >= MAX_FAILED_ATTEMPTS) {
+            throw new RuntimeException("Đăng nhập sai quá " + MAX_FAILED_ATTEMPTS + " lần. Vui lòng thử lại sau " + LOCKOUT.toMinutes() + " phút.");
         }
 
         User user = userRepository.findByEmail(usernameOrEmail)
-                .orElseGet(() -> userRepository.findByUsername(usernameOrEmail)
-                        .orElseThrow(() -> new RuntimeException("Tài khoản không tồn tại")));
+                .orElseGet(() -> userRepository.findByUsername(usernameOrEmail).orElse(null));
 
+        // Cùng một thông báo cho "không có tài khoản" và "sai mật khẩu" để không lộ email nào đã đăng ký.
+        // Kiểm tra mật khẩu trước khi báo "vô hiệu hoá" vì lý do tương tự.
+        if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            store.put(key, String.valueOf(attempts + 1), LOCKOUT);
+            throw new RuntimeException(BAD_CREDENTIALS);
+        }
         if (!user.isActive()) {
             throw new RuntimeException("Tài khoản đã bị vô hiệu hóa");
         }
-        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
-            int currentAttempts = (record != null && (now - record.lastAttemptTime < lockoutDurationMs)) ? record.attempts + 1 : 1;
-            failedLogins.put(key, new FailedLoginRecord(currentAttempts, now));
-            int remainingAttempts = Math.max(0, 5 - currentAttempts);
-            if (remainingAttempts == 0) {
-                throw new RuntimeException("Mật khẩu không đúng. Tài khoản của bạn đã bị tạm khóa bảo vệ 15 phút!");
-            } else {
-                throw new RuntimeException("Mật khẩu không đúng. Bạn còn " + remainingAttempts + " lần thử trước khi tài khoản bị khóa 15 phút.");
-            }
-        }
-
-        failedLogins.remove(key);
+        store.delete(key);
         return user;
+    }
+
+    private static String lockKey(String usernameOrEmail, String ip) {
+        return "lock:" + usernameOrEmail.toLowerCase().trim() + "|" + ip;
+    }
+
+    /** Bỏ hồ sơ đã cache sau khi đổi 2FA, xác minh email hay trạng thái tài khoản, để /auth/me trả dữ liệu mới. */
+    @org.springframework.cache.annotation.CacheEvict(value = com.example.learning.platform.config.CacheConfig.CACHE_USER_PROFILES, key = "#userId.toString()")
+    public void evictProfile(UUID userId) {
     }
 
     @Transactional
@@ -157,21 +165,14 @@ public class UserService {
         if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
             throw new RuntimeException("Mật khẩu hiện tại không chính xác");
         }
+        checkPasswordStrength(newPassword, user.getUsername(), user.getEmail());
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
 
     /** Mã OTP đặt lại mật khẩu: chỉ gửi qua email, hết hạn sau 15 phút, tối đa 5 lần nhập sai. */
-    static final long OTP_TTL_MS = 15 * 60 * 1000L;
-    static final int OTP_MAX_ATTEMPTS = 5;
-
-    private record ResetOtp(String code, long expiresAt, int failedAttempts) {}
-
-    private final java.util.concurrent.ConcurrentHashMap<String, ResetOtp> passwordResetOtps = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.security.SecureRandom OTP_RANDOM = new java.security.SecureRandom();
-
-    /** Đồng hồ (ms) tách riêng để test được việc hết hạn. */
-    java.util.function.LongSupplier clock = System::currentTimeMillis;
+    static final java.time.Duration OTP_TTL = java.time.Duration.ofMinutes(15);
+    private static final String PURPOSE_RESET = "reset";
 
     private java.util.Optional<User> findByEmailIgnoreCase(String email) {
         if (email == null || email.isBlank()) return java.util.Optional.empty();
@@ -191,9 +192,7 @@ public class UserService {
             return;
         }
         User user = found.get();
-        String otp = String.format("%06d", OTP_RANDOM.nextInt(1_000_000));
-        passwordResetOtps.put(user.getEmail().toLowerCase().trim(),
-                new ResetOtp(otp, clock.getAsLong() + OTP_TTL_MS, 0));
+        String otp = codes.issue(PURPOSE_RESET, user.getEmail(), OTP_TTL);
 
         try {
             emailService.sendPasswordResetOtpEmail(user.getEmail(), user.getFullName(), otp);
@@ -205,7 +204,14 @@ public class UserService {
     @Transactional
     public User registerOrLoginOAuth(AuthDto.OAuthLoginRequest req) {
         String email = req.getEmail().toLowerCase().trim();
-        return userRepository.findByEmail(email).orElseGet(() -> {
+        // Email lấy từ token đã được Google/Microsoft xác minh: coi như đã xác minh.
+        return userRepository.findByEmail(email).map(existing -> {
+            if (!existing.isEmailVerified()) {
+                existing.setEmailVerified(true);
+                userRepository.save(existing);
+            }
+            return existing;
+        }).orElseGet(() -> {
             // Tự động cấp tài khoản học sinh / giáo viên K-12
             String baseUsername = email.split("@")[0].replaceAll("[^a-zA-Z0-9_.]", "");
             if (baseUsername.length() < 3) baseUsername = "user_" + baseUsername;
@@ -250,6 +256,7 @@ public class UserService {
                     .bio("Tài khoản trường học xác thực 1-Click qua " + providerName + " (" + email + ")")
                     .energyPoints(1000)
                     .streakDays(1)
+                    .emailVerified(true)
                     .active(true)
                     .build();
 
@@ -259,37 +266,56 @@ public class UserService {
     }
 
     @Transactional
-    public void resetPasswordWithOtp(String email, String otp, String newPassword) {
+    public UUID resetPasswordWithOtp(String email, String otp, String newPassword) {
         final String invalid = "Mã OTP không hợp lệ hoặc đã hết hạn!";
-        String key = email == null ? "" : email.toLowerCase().trim();
-        ResetOtp entry = passwordResetOtps.get(key);
-        if (entry == null) throw new RuntimeException(invalid);
-
-        if (clock.getAsLong() > entry.expiresAt()) {
-            passwordResetOtps.remove(key, entry);
-            throw new RuntimeException(invalid);
-        }
-        boolean matches = otp != null && java.security.MessageDigest.isEqual(
-                entry.code().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                otp.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        if (!matches) {
-            int failed = entry.failedAttempts() + 1;
-            if (failed >= OTP_MAX_ATTEMPTS) {
-                // Chặn dò mã 6 số: sai quá nhiều lần thì hủy mã, phải yêu cầu mã mới.
-                passwordResetOtps.remove(key, entry);
-                throw new RuntimeException("Nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã mới.");
-            }
-            passwordResetOtps.replace(key, entry, new ResetOtp(entry.code(), entry.expiresAt(), failed));
-            throw new RuntimeException(invalid);
+        checkPasswordStrength(newPassword, email);
+        if (email == null || email.isBlank()) throw new RuntimeException(invalid);
+        switch (codes.verify(PURPOSE_RESET, email, otp)) {
+            case TOO_MANY_ATTEMPTS -> throw new RuntimeException("Nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã mới.");
+            case INVALID -> throw new RuntimeException(invalid);
+            case OK -> { }
         }
 
         User user = findByEmailIgnoreCase(email).filter(User::isActive)
                 .orElseThrow(() -> new RuntimeException(invalid));
-        passwordResetOtps.remove(key);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-        failedLogins.remove(user.getEmail().toLowerCase().trim());
-        failedLogins.remove(user.getUsername().toLowerCase().trim());
+        // Người dùng tự khoá mình vì gõ sai rồi đặt lại mật khẩu từ chính máy đó: gỡ khoá để đăng nhập được ngay.
+        String ip = com.example.learning.platform.security.ClientIp.current();
+        store.delete(lockKey(user.getEmail(), ip));
+        store.delete(lockKey(user.getUsername(), ip));
+        return user.getId();
+    }
+
+    /** Mật khẩu phổ biến nhất trong các vụ lộ dữ liệu: bị dò trước tiên. */
+    private static final java.util.Set<String> COMMON_PASSWORDS = java.util.Set.of(
+            "12345678", "123456789", "1234567890", "password", "password1", "password123", "qwerty123",
+            "qwertyui", "11111111", "00000000", "88888888", "abc12345", "abcd1234", "iloveyou", "matkhau123",
+            "123123123", "admin123", "12341234", "1q2w3e4r", "zxcvbnm1", "dmklab123", "hocsinh123");
+
+    /**
+     * Độ dài đã được @Size kiểm tra ở DTO; ở đây chặn thêm: quá 72 byte (bcrypt bỏ phần sau 72 byte,
+     * chữ có dấu tốn 2-3 byte), mật khẩu phổ biến, và mật khẩu chứa tên đăng nhập/email.
+     */
+    static void checkPasswordStrength(String password, String... identifiers) {
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Mật khẩu phải có ít nhất 8 ký tự");
+        }
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Mật khẩu quá dài (tối đa 72 byte, chữ có dấu tính 2-3 byte)");
+        }
+        String lower = password.toLowerCase(java.util.Locale.ROOT);
+        if (COMMON_PASSWORDS.contains(lower) || lower.chars().distinct().count() < 4) {
+            throw new IllegalArgumentException("Mật khẩu quá dễ đoán. Hãy dùng một cụm từ riêng của em");
+        }
+        for (String id : identifiers) {
+            if (id == null) continue;
+            String name = id.toLowerCase(java.util.Locale.ROOT);
+            if (name.contains("@")) name = name.substring(0, name.indexOf('@'));
+            if (name.length() >= 3 && lower.contains(name)) {
+                throw new IllegalArgumentException("Mật khẩu không được chứa tên đăng nhập hoặc email");
+            }
+        }
     }
 
     public AuthDto.UserDto toDto(User user) {
@@ -304,6 +330,9 @@ public class UserService {
                 .energyPoints(user.getEnergyPoints())
                 .streakDays(user.getStreakDays())
                 .createdAt(user.getCreatedAt())
+                .twoFactorEnabled(user.isTotpEnabled())
+                .emailVerified(user.isEmailVerified())
+                .consentStatus(user.getConsentStatus())
                 .build();
     }
 }

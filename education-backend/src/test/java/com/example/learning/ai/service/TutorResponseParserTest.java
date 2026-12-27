@@ -9,6 +9,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class TutorResponseParserTest {
 
     @Test
+    void appendsAnswerLineWhenModelOnlyFillsFinalAnswer() {
+        TutorOutput out = TutorResponseParser.parse(
+                "{\"reply\":\"Em quy đồng mẫu số rồi trừ tử số.\",\"finalAnswer\":\"Đáp án: 1/4\"}", 0);
+        assertEquals("1/4", out.finalAnswer);
+        assertEquals("Em quy đồng mẫu số rồi trừ tử số.\nĐáp án: 1/4", out.reply);
+    }
+
+    @Test
+    void takesFinalAnswerFromReplyLineAndDoesNotDuplicateIt() {
+        TutorOutput out = TutorResponseParser.parse(
+                "{\"reply\":\"Cộng hai phương trình.\\n**Đáp án:** x = 2; y = 3\",\"finalAnswer\":null}", 0);
+        assertEquals("x = 2; y = 3", out.finalAnswer);
+        assertEquals(1, out.reply.split("Đáp án").length - 1);
+    }
+
+    @Test
+    void conceptQuestionHasNoFinalAnswer() {
+        TutorOutput out = TutorResponseParser.parse("{\"reply\":\"Phân số là...\",\"finalAnswer\":null}", 0);
+        assertNull(out.finalAnswer);
+        assertEquals("Phân số là...", out.reply);
+    }
+
+    @Test
     void parsesFullJsonAndDropsOutOfRangeSources() {
         TutorOutput out = TutorResponseParser.parse("""
                 {"reply":"Em xem lại mẫu số nhé [2]","stepByStepHints":["Bước 1","Bước 2"],

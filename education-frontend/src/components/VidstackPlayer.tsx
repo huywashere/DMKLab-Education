@@ -8,6 +8,7 @@ import React, {
   forwardRef,
   useCallback,
 } from "react";
+import { Loader } from "@/components/ui/Loader";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import {
@@ -15,6 +16,7 @@ import {
   MediaProvider,
   Track,
   Poster,
+  isHLSProvider,
   type MediaPlayerInstance,
   type MediaTimeUpdateEventDetail,
 } from "@vidstack/react";
@@ -26,7 +28,7 @@ import {
   Sparkles,
   Maximize2,
   Minimize2,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   type VidstackPlayerHandle,
   type VidstackPlayerProps,
@@ -520,6 +522,10 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
               onPlay={handlePlay}
               onPause={handlePause}
               onEnded={handleEnded}
+              onProviderChange={(provider) => {
+                // hls.js mặc định đoán mạng 500 kbps nên mở đầu bằng bản thấp nhất (mờ); đoán 5 Mbps để vào thẳng 720p/1080p, mạng yếu thì tự hạ.
+                if (isHLSProvider(provider)) provider.config = { abrEwmaDefaultEstimate: 5_000_000 };
+              }}
             >
               <MediaProvider>
                 {poster && (
@@ -557,7 +563,7 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
             </MediaPlayer>
           ) : (
             <div className="w-full aspect-video bg-slate-950 flex flex-col items-center justify-center text-white gap-3">
-              <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+              <Loader size={44} label="Đang chuẩn bị trình phát" />
               <span className="text-xs font-medium text-slate-300">
                 Đang chuẩn bị trình phát Vidstack Player...
               </span>

@@ -22,17 +22,24 @@ public class AiUsageService {
     private final AiProperties properties;
     Clock clock = Clock.systemUTC();
 
-    public double recordChat(UUID userId, String model, int promptTokens, int completionTokens) {
-        AiProperties.OpenAi c = properties.getOpenai();
+    /** Ghi một lượt chat, tính chi phí theo giá của đúng model đã trả lời. */
+    public double recordChat(UUID userId, AiProperties.Provider c, String model, int promptTokens, int completionTokens) {
         double cost = promptTokens / 1_000_000.0 * c.getInputPricePerMillion()
                 + completionTokens / 1_000_000.0 * c.getOutputPricePerMillion();
         save(userId, "CHAT", model, promptTokens, completionTokens, cost);
         return cost;
     }
 
-    public double recordEmbedding(UUID userId, String model, int tokens) {
-        double cost = tokens / 1_000_000.0 * properties.getOpenai().getEmbeddingPricePerMillion();
+    public double recordEmbedding(UUID userId, AiProperties.Provider c, String model, int tokens) {
+        double cost = tokens / 1_000_000.0 * c.getEmbeddingPricePerMillion();
         save(userId, "EMBEDDING", model, tokens, 0, cost);
+        return cost;
+    }
+
+    public double recordOcr(UUID userId, AiProperties.Provider c, String model, int promptTokens, int completionTokens) {
+        double cost = promptTokens / 1_000_000.0 * c.getOcrInputPricePerMillion()
+                + completionTokens / 1_000_000.0 * c.getOcrOutputPricePerMillion();
+        save(userId, "OCR", model, promptTokens, completionTokens, cost);
         return cost;
     }
 

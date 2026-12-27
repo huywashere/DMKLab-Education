@@ -73,6 +73,13 @@ final class TutorPromptBuilder {
                     CHẾ ĐỘ CHẨN ĐOÁN LỖI SAI: xem câu trả lời của học sinh, chỉ ra chỗ sai và NGUYÊN NHÂN (hiểu nhầm khái niệm nào)
                     trong misconceptionReason. Nếu học sinh làm đúng thì khen và nói rõ là đúng.
                     stepByStepHints: 2-3 cách khắc phục. Không viết sẵn toàn bộ lời giải cuối cùng; dẫn dắt để em tự sửa.""";
+            case "SOLVE" -> """
+                    CHẾ ĐỘ GIẢI BÀI: giải đầy đủ, chính xác bài em hỏi (kể cả đề bài trong ảnh nếu có).
+                    reply: tóm tắt cách làm trong 1-2 câu rồi kết thúc bằng một dòng riêng "Đáp án: ..." (rút gọn nếu là phân số).
+                    stepByStepHints: các bước giải chi tiết theo thứ tự, mỗi bước một dòng, ghi rõ phép tính cụ thể.
+                    finalAnswer: BẮT BUỘC với bài tập, chỉ ghi kết quả cuối cùng thật ngắn (ví dụ "1/4", "x = 2; y = 3", "B").
+                    Tự kiểm tra lại kết quả trước khi trả lời. Nếu không phải bài tập (chào hỏi, hỏi khái niệm)
+                    thì trả lời ngắn gọn, không cần dòng Đáp án, finalAnswer là null và stepByStepHints rỗng.""";
             case "CITE_LESSON" -> """
                     CHẾ ĐỘ TRÍCH DẪN TÀI LIỆU: trả lời DỰA TRÊN tài liệu tham khảo được cung cấp, ghi số nguồn [n] sau ý lấy từ nguồn.
                     Nếu tài liệu không có thông tin cần thiết, nói rõ "Tài liệu hiện có chưa đề cập..." rồi mới giải thích ngắn theo kiến thức chung.""";
@@ -100,7 +107,7 @@ final class TutorPromptBuilder {
                 - Dùng ký hiệu toán học dạng văn bản thường (ví dụ 1/2, x^2), không dùng LaTeX.
 
                 ĐỊNH DẠNG: chỉ trả về một đối tượng JSON hợp lệ, không có văn bản nào khác:
-                {"reply": "câu trả lời chính", "stepByStepHints": ["..."], "interactiveQuiz": null hoặc {"question": "...", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], "correctAnswer": "...", "explanation": "..."}, "misconceptionReason": null hoặc "...", "usedSources": [1, 2]}
+                {"reply": "câu trả lời chính", "stepByStepHints": ["..."], "interactiveQuiz": null hoặc {"question": "...", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], "correctAnswer": "...", "explanation": "..."}, "misconceptionReason": null hoặc "...", "finalAnswer": null hoặc "...", "usedSources": [1, 2]}
                 """.formatted(band, modeRules);
     }
 

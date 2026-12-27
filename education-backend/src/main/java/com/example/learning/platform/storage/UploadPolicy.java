@@ -49,7 +49,9 @@ public class UploadPolicy {
             Map.entry("jpeg", new TypeRule(MediaCategory.IMAGE, List.of("image/jpeg"))),
             Map.entry("webp", new TypeRule(MediaCategory.IMAGE, List.of("image/webp"))),
             Map.entry("svg", new TypeRule(MediaCategory.IMAGE, List.of("image/svg+xml"))),
-            Map.entry("pdf", new TypeRule(MediaCategory.DOCUMENT, List.of("application/pdf")))
+            Map.entry("pdf", new TypeRule(MediaCategory.DOCUMENT, List.of("application/pdf"))),
+            Map.entry("docx", new TypeRule(MediaCategory.DOCUMENT,
+                    List.of("application/vnd.openxmlformats-officedocument.wordprocessingml.document")))
     );
 
     private final StorageProperties properties;

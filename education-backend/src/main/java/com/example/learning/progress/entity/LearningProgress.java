@@ -11,6 +11,8 @@ import java.util.UUID;
         @UniqueConstraint(columnNames = {"user_id", "lesson_id"})
 })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+// Chỉ ghi cột thay đổi: lưu vị trí xem không được ghi đè is_completed do request khác vừa đặt (chống cộng điểm 2 lần).
+@org.hibernate.annotations.DynamicUpdate
 public class LearningProgress {
 
     @Id
@@ -41,6 +43,14 @@ public class LearningProgress {
     /** Thời điểm hoàn thành bài lần đầu (V14), dùng cho thống kê "bài hoàn thành tuần này". */
     @Column(name = "completed_at")
     private Instant completedAt;
+
+    /** Thời điểm đạt quiz lần đầu (V19). Điểm quiz chỉ cộng khi còn null. */
+    @Column(name = "quiz_passed_at")
+    private Instant quizPassedAt;
+
+    /** Thời điểm mở bài lần đầu do server ghi (V21); dùng để đo thời gian xem thật. */
+    @Column(name = "started_at")
+    private Instant startedAt;
 
     @PrePersist
     @PreUpdate

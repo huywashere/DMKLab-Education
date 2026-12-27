@@ -19,7 +19,8 @@ import java.util.stream.Collectors;
 /**
  * Tìm các đoạn tài liệu liên quan tới câu hỏi, GIỚI HẠN trong chủ đề hiện tại:
  * đúng bài học / môn học (kèm tài liệu chung không gắn môn), và đúng khối lớp nếu biết.
- * Ưu tiên tìm theo nghĩa (embedding + cosine); nếu chưa có OpenAI hoặc chưa vector hóa thì tìm theo từ khóa.
+ * Ưu tiên tìm theo nghĩa (embedding + cosine, model của {@link AiProperties#embedder()});
+ * nếu chưa có model tạo vector hoặc chưa vector hóa thì tìm theo từ khóa.
  */
 @Slf4j
 @Service
@@ -47,40 +48,41 @@ public class KnowledgeRetriever {
     private final OpenAiClient openAiClient;
     private final AiUsageService usageService;
     private final AiProperties properties;
+    private final PgVectorStore pgVector;
 
     public List<RetrievedChunk> retrieve(String query, Scope scope, UUID userId) {
         if (query == null || query.isBlank()) return List.of();
         AiProperties.Retrieval cfg = properties.getRetrieval();
-        List<KnowledgeChunk> candidates = chunkRepository.findAll(scopeSpec(scope),
-                PageRequest.of(0, Math.max(1, cfg.getMaxCandidates()), Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
-        if (candidates.isEmpty()) return List.of();
-
-        String embeddingModel = properties.getOpenai().getEmbeddingModel();
-        boolean anyEmbedded = candidates.stream().anyMatch(c -> c.getEmbedding() != null && embeddingModel.equals(c.getEmbeddingModel()));
+        AiProperties.NamedProvider embedder = properties.embedder();
+        String tag = embedder == null ? null : embedder.provider().embeddingTag();
 
         List<Scored> scored = null;
-        String method = "KEYWORD";
-        if (anyEmbedded && openAiClient.isConfigured() && !usageService.isBudgetExhausted()) {
-            try {
-                OpenAiClient.EmbeddingResult er = openAiClient.embed(List.of(query));
-                usageService.recordEmbedding(userId, er.model(), er.promptTokens());
-                float[] q = er.vectors().get(0);
+        String method = "SEMANTIC";
+        if (tag != null && pgVector.enabled()) {
+            // Kho lớn: để Postgres tìm trên toàn bộ vector qua chỉ mục, chỉ lấy về vài đoạn gần nhất.
+            float[] q = embedQuery(embedder.provider(), query, userId);
+            if (q != null) scored = pgVectorScore(q, tag, scope, cfg);
+        }
+        if (scored == null || scored.isEmpty()) {
+            List<KnowledgeChunk> candidates = chunkRepository.findAll(scopeSpec(scope),
+                    PageRequest.of(0, Math.max(1, cfg.getMaxCandidates()), Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
+            if (candidates.isEmpty()) return List.of();
+            scored = null;
+            boolean anyEmbedded = tag != null && !pgVector.enabled()
+                    && candidates.stream().anyMatch(c -> c.getEmbedding() != null && tag.equals(c.getEmbeddingModel()));
+            float[] q = anyEmbedded ? embedQuery(embedder.provider(), query, userId) : null;
+            if (q != null) {
                 scored = new ArrayList<>();
                 for (KnowledgeChunk c : candidates) {
-                    if (c.getEmbedding() == null || !embeddingModel.equals(c.getEmbeddingModel())) continue;
+                    if (c.getEmbedding() == null || !tag.equals(c.getEmbeddingModel())) continue;
                     double s = VectorCodec.cosine(q, VectorCodec.decode(c.getEmbedding()));
                     if (s >= cfg.getMinScore()) scored.add(new Scored(c, s + boost(c, scope)));
                 }
-                method = "SEMANTIC";
-            } catch (OpenAiClient.LlmException e) {
-                log.warn("[KNOWLEDGE] Không vector hóa được câu hỏi, chuyển sang tìm theo từ khóa: {}", e.getMessage());
-                scored = null;
+            } else {
+                scored = keywordScore(query, candidates, scope);
+                method = "KEYWORD";
             }
         }
-        if (scored == null) {
-            scored = keywordScore(query, candidates, scope);
-        }
-
         List<Scored> top = scored.stream()
                 .sorted(Comparator.comparingDouble(Scored::score).reversed())
                 .limit(Math.max(1, cfg.getTopK()))
@@ -101,6 +103,31 @@ public class KnowledgeRetriever {
                     d != null ? d.getOriginalFilename() : null,
                     c.getLessonId(), c.getChunkIndex(), c.getContent(), s.score(), usedMethod);
         }).toList();
+    }
+
+    /** Vector của câu hỏi; null nếu hết ngân sách hoặc model lỗi (khi đó tìm theo từ khóa). */
+    private float[] embedQuery(AiProperties.Provider provider, String query, UUID userId) {
+        if (usageService.isBudgetExhausted()) return null;
+        try {
+            OpenAiClient.EmbeddingResult er = openAiClient.embed(provider, List.of(query));
+            usageService.recordEmbedding(userId, provider, er.model(), er.promptTokens());
+            return er.vectors().get(0);
+        } catch (OpenAiClient.LlmException e) {
+            log.warn("[KNOWLEDGE] Không vector hóa được câu hỏi, chuyển sang tìm theo từ khóa: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<Scored> pgVectorScore(float[] q, String tag, Scope scope, AiProperties.Retrieval cfg) {
+        // Lấy dư để còn chỗ cộng điểm ưu tiên cho đúng bài / đúng môn rồi mới cắt topK.
+        Map<UUID, Double> sim = new HashMap<>();
+        for (PgVectorStore.Hit h : pgVector.nearest(q, tag, scope, Math.max(1, cfg.getTopK()) * 4)) {
+            if (h.similarity() >= cfg.getMinScore()) sim.put(h.chunkId(), h.similarity());
+        }
+        if (sim.isEmpty()) return List.of();
+        return chunkRepository.findAllById(sim.keySet()).stream()
+                .map(c -> new Scored(c, sim.get(c.getId()) + boost(c, scope)))
+                .toList();
     }
 
     /**

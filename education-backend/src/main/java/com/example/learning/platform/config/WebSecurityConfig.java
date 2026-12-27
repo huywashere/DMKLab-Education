@@ -62,17 +62,25 @@ public class WebSecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/**", "/api/v1/auth/logout").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/oauth/**", "/api/v1/auth/logout",
+                        "/api/v1/auth/2fa/login", "/api/v1/auth/consent", "/api/v1/auth/consent/**").permitAll()
                 // Gửi email đi bằng tài khoản Resend/SMTP của hệ thống: không được mở công khai,
                 // nếu không ai cũng gửi được email tới địa chỉ bất kỳ (open relay).
-                .requestMatchers("/api/v1/notifications/email/test").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers("/api/v1/notifications/**").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
+                // Các API này gửi email tới địa chỉ và nội dung do người gọi chọn; ai cũng tự đăng ký được vai trò giáo viên,
+                // nên chỉ admin được gọi (nếu không sẽ thành công cụ gửi thư lừa đảo mang tên DMKLab).
+                .requestMatchers("/api/v1/notifications/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/public/**").permitAll()
+                // Lỗi phân quyền được chuyển tới /error; mở nó để người đã đăng nhập nhận 403 thay vì 401.
+                .requestMatchers("/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/grades/**", "/api/v1/subjects/**", "/api/v1/courses/**", "/api/v1/lessons/**", "/api/v1/quizzes/**", "/api/v1/catalog/**").permitAll()
-                .requestMatchers("/api/v1/internal/**", "/api/v1/admin/media/transcode-callback").permitAll()
+                // Đáp án không còn gửi xuống trình duyệt, nên khách cũng phải nộp lên server để được chấm (không cộng điểm).
+                .requestMatchers(HttpMethod.POST, "/api/v1/lessons/*/quiz/submit").permitAll()
+                .requestMatchers("/api/v1/internal/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                // Gia sư AI trên backend Java luôn cần đăng nhập (hạn mức, lịch sử và chi phí tính theo từng người dùng).
-                // Dịch vụ AI Python (education-ai-service) chạy ở cổng riêng nên không bị ảnh hưởng.
+                // Khách chưa đăng nhập được hỏi gia sư (giới hạn theo IP, không lưu lịch sử) và xem danh sách model.
+                // Các API AI khác (lịch sử phiên, trợ lý quản trị) vẫn cần đăng nhập.
+                .requestMatchers(HttpMethod.POST, "/api/v1/ai/learning/chat").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/ai/models").permitAll()
                 .requestMatchers("/api/v1/ai/admin/chat").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/ai/**", "/api/v1/progress/**").authenticated()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()

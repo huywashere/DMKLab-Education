@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion, HTMLMotionProps, Variants } from "framer-motion";
+import { motion, HTMLMotionProps, Variants, useReducedMotion } from "framer-motion";
 
 interface FadeInProps extends HTMLMotionProps<"div"> {
   direction?: "up" | "down" | "left" | "right" | "none";
@@ -21,6 +21,7 @@ export const FadeIn: React.FC<FadeInProps> = ({
   className = "",
   ...props
 }) => {
+  const reduceMotion = useReducedMotion();
   const getInitialPosition = () => {
     switch (direction) {
       case "up":
@@ -47,11 +48,8 @@ export const FadeIn: React.FC<FadeInProps> = ({
       initial={initial}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once }}
-      transition={{
-        duration,
-        delay,
-        ease: [0.21, 0.47, 0.32, 0.98],
-      }}
+      // Giảm chuyển động: hiện ngay, không trượt. Giữ nguyên `initial` để HTML server và client giống nhau.
+      transition={reduceMotion ? { duration: 0 } : { duration, delay, ease: [0.21, 0.47, 0.32, 0.98] }}
       className={className}
       {...props}
     >

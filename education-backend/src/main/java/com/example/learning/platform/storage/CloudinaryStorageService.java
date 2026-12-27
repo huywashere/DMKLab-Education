@@ -54,7 +54,10 @@ public class CloudinaryStorageService implements StorageService {
         String resourceType = resourceTypeFor(contentType);
         String extension = extensionOf(originalFilename);
         String publicId = buildPublicId(c.getRootFolder(), directory, originalFilename);
-        String storageKey = resourceType + "/upload/" + publicId + (extension.isEmpty() ? "" : "." + extension);
+        // Tệp "raw" (Word) giữ đuôi ngay trong public_id; image/video thì Cloudinary tự thêm đuôi khi phát.
+        if ("raw".equals(resourceType) && !extension.isEmpty()) publicId = publicId + "." + extension;
+        String storageKey = resourceType + "/upload/" + publicId
+                + ("raw".equals(resourceType) || extension.isEmpty() ? "" : "." + extension);
 
         if (!c.isConfigured()) {
             return StorageDto.PresignedUploadResponse.builder()
@@ -167,8 +170,10 @@ public class CloudinaryStorageService implements StorageService {
 
     static String resourceTypeFor(String contentType) {
         String ct = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
-        // Cloudinary xử lý PDF như một tài nguyên "image" (có thể xem trước từng trang).
-        return ct.startsWith("video/") ? "video" : "image";
+        // Cloudinary xử lý PDF như một tài nguyên "image" (có thể xem trước từng trang); Word không phải ảnh nên là "raw".
+        if (ct.startsWith("video/")) return "video";
+        if (ct.contains("wordprocessingml")) return "raw";
+        return "image";
     }
 
     static String buildPublicId(String rootFolder, String directory, String originalFilename) {

@@ -13,7 +13,7 @@ import {
   ArrowRight,
   ChevronLeft,
   ThumbsUp,
-} from "lucide-react";
+} from "@/components/icons";
 
 export interface Article {
   id: string;

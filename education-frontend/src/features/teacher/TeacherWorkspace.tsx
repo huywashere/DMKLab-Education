@@ -21,7 +21,7 @@ import {
   Sparkles,
   ChevronRight,
   TrendingUp,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface TeacherWorkspaceProps {
   currentUser?: User;

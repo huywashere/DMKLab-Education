@@ -48,6 +48,40 @@ public class User {
     @Column(name = "streak_days", nullable = false)
     private int streakDays = 1;
 
+    /** Bí mật TOTP đã mã hoá (TotpService); null khi chưa thiết lập. */
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    @Builder.Default
+    @Column(name = "totp_enabled", nullable = false)
+    private boolean totpEnabled = false;
+
+    /** Bước thời gian (30 giây) của mã TOTP dùng gần nhất: chặn dùng lại một mã. */
+    @Column(name = "totp_last_step")
+    private Long totpLastStep;
+
+    /** Mã dự phòng còn lại, dạng bcrypt, ngăn cách bằng dấu phẩy. */
+    @Column(name = "totp_recovery_codes", columnDefinition = "TEXT")
+    private String totpRecoveryCodes;
+
+    @Builder.Default
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "birth_year")
+    private Integer birthYear;
+
+    @Column(name = "parent_email", length = 100)
+    private String parentEmail;
+
+    /** NOT_REQUIRED | PENDING | GRANTED | DENIED (xem V18). */
+    @Builder.Default
+    @Column(name = "consent_status", nullable = false, length = 20)
+    private String consentStatus = "NOT_REQUIRED";
+
+    @Column(name = "consent_updated_at")
+    private Instant consentUpdatedAt;
+
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
 

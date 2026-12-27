@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -91,12 +92,26 @@ class ContentServiceTest {
                 .correctAnswer("A")
                 .build();
 
-        when(quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId)).thenReturn(List.of(q1));
+        when(quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId)).thenReturn(List.of(q1));
 
         List<QuizQuestion> questions = contentService.getQuizByLesson(lessonId);
         assertNotNull(questions);
         assertEquals(1, questions.size());
         assertEquals("1/2", questions.get(0).getOptionA());
-        verify(quizRepository).findByLessonIdOrderByDisplayOrderAsc(lessonId);
+        // Đường công khai chỉ được dùng truy vấn lọc bài đã xuất bản.
+        verify(quizRepository).findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId);
+        verify(quizRepository, never()).findByLessonIdOrderByDisplayOrderAsc(any());
+    }
+
+    @Test
+    @DisplayName("getLessonById không trả bài nháp ra đường công khai (404)")
+    void shouldHideDraftLesson() {
+        UUID lessonId = UUID.randomUUID();
+        when(lessonRepository.findById(lessonId))
+                .thenReturn(Optional.of(Lesson.builder().id(lessonId).title("Nháp").published(false).build()));
+
+        org.springframework.web.server.ResponseStatusException ex = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class, () -> contentService.getLessonById(lessonId));
+        assertEquals(404, ex.getStatusCode().value());
     }
 }

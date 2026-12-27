@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { ChevronDown, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowUp, ChevronDown, ExternalLink } from "@/components/icons";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface FooterProps {
@@ -20,9 +20,6 @@ const CONTACT = {
   address: "702/67/9 Lê Đức Thọ, Phường An Hội Đông, TP. Hồ Chí Minh",
 };
 
-const linkClass =
-  "text-slate-300 hover:text-white hover:underline transition-colors text-left cursor-pointer";
-const headingClass = "text-xs font-bold text-white uppercase tracking-wider mb-3";
 
 export const Footer: React.FC<FooterProps> = ({
   onOpenAbout,
@@ -36,16 +33,41 @@ export const Footer: React.FC<FooterProps> = ({
 
   const isVi = lang === "vi";
 
+  // Góc bo của khối trắng lớn dần theo nhịp cuộn: vuông khi mép dưới vừa chạm đáy màn hình, 48px khi footer lộ ra hơn nửa màn hình.
+  const preFooterRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = preFooterRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const progress = Math.min(1, Math.max(0, (window.innerHeight - el.getBoundingClientRect().bottom) / (window.innerHeight * 0.5)));
+      el.style.setProperty("--dmk-r", `${Math.round(progress * 48)}px`);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [showPreFooter]);
+
   return (
-    <>
+    // Nền tối nằm dưới cả khối trắng, để hai góc dưới bo tròn của khối trắng lộ ra trên nền footer.
+    <div className="bg-[#141414]">
       {/* Lời mời bắt đầu học, đặt trên footer */}
       {showPreFooter && (
-        <section className="bg-black text-white pt-16 sm:pt-20 pb-16 sm:pb-20 overflow-hidden relative selection:bg-blue-600 selection:text-white border-b border-[#222222]">
+        <section ref={preFooterRef} className="relative z-[1] rounded-b-[var(--dmk-r,32px)] bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white pt-16 sm:pt-24 pb-16 sm:pb-24">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-3 relative z-10">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.04em] leading-[1.12] text-balance">
               {isVi ? "Học đúng trình độ, tiến bộ mỗi ngày." : "Learn at your level, grow every day."}
             </h2>
-            <p className="text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed pt-1">
+            <p className="text-base sm:text-lg text-[#6B6B6B] dark:text-slate-300 max-w-2xl mx-auto leading-relaxed pt-2">
               {isVi
                 ? "DMKLab Education đồng hành cùng học sinh K–12, phụ huynh và giáo viên với bài giảng video, bài tập và gia sư AI bám sát chương trình phổ thông Việt Nam."
                 : "DMKLab Education supports K–12 students, parents and teachers with video lessons, practice and an AI tutor aligned with the Vietnamese curriculum."}
@@ -55,18 +77,18 @@ export const Footer: React.FC<FooterProps> = ({
               <button
                 type="button"
                 onClick={onGetStarted || onOpenAbout}
-                className="px-8 py-3 rounded-full bg-[#1865F2] hover:bg-[#0B4ED7] active:scale-[0.98] text-white text-sm sm:text-base font-bold shadow-md hover:shadow-lg transition-all duration-150 cursor-pointer"
+                className="inline-flex items-center h-12 px-6 rounded-full bg-[#111111] hover:bg-[#333333] dark:bg-white dark:hover:bg-slate-200 text-white dark:text-[#111111] text-base font-semibold transition-colors cursor-pointer"
               >
                 {isVi ? "Bắt đầu học" : "Start learning"}
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-300 pt-2 font-medium">
+            <p className="text-sm text-[#6B6B6B] dark:text-slate-400 pt-3">
               {isVi ? "Trường học muốn triển khai cho học sinh?" : "Bringing DMKLab to your school?"}{" "}
               <button
                 type="button"
                 onClick={onOpenContact}
-                className="text-white hover:text-slate-200 underline font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="text-[#111111] dark:text-white underline underline-offset-4 font-medium inline-flex items-center gap-1 cursor-pointer"
               >
                 <span>{isVi ? "Liên hệ đội ngũ DMKLab" : "Talk to the DMKLab team"}</span>
                 <ExternalLink className="w-3.5 h-3.5 inline shrink-0" />
@@ -76,178 +98,184 @@ export const Footer: React.FC<FooterProps> = ({
         </section>
       )}
 
-      <footer className="bg-black text-slate-300 border-t border-[#222222] pt-14 pb-8 transition-colors duration-200 selection:bg-blue-600 selection:text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-10 pb-12">
-            {/* Thương hiệu và giới thiệu ngắn */}
-            <div className="col-span-2 md:col-span-3 lg:col-span-2 space-y-4 lg:pr-8">
-              <img
-                src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-                alt="DMKLab Education"
-                className="h-8 w-auto object-contain brightness-110"
-              />
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                {isVi
-                  ? "Nền tảng học tập trực tuyến K–12 của DMKLab: học qua video, luyện tập theo từng bài và hỏi gia sư AI bất cứ lúc nào."
-                  : "DMKLab's online K–12 learning platform: video lessons, practice for every lesson and an AI tutor whenever you need one."}
-              </p>
-              <ul className="space-y-2 text-xs sm:text-sm">
-                <li className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <a href={`tel:${CONTACT.phone}`} className={linkClass}>
-                    {CONTACT.phoneDisplay} <span className="text-slate-500">(Hotline/Zalo)</span>
-                  </a>
-                </li>
-                <li className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <a href={`mailto:${CONTACT.email}`} className={linkClass}>
-                    {CONTACT.email}
-                  </a>
-                </li>
-                <li className="flex items-start gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                  <span className="text-slate-400 leading-snug">{CONTACT.address}</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Học tập */}
-            <div>
-              <h3 className={headingClass}>{isVi ? "Học tập" : "Learn"}</h3>
-              <ul className="space-y-2 text-xs sm:text-sm">
-                <li>
-                  <button type="button" onClick={onGetStarted || onOpenAbout} className={linkClass}>
-                    {isVi ? "Bắt đầu học" : "Start learning"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onOpenArticles} className={linkClass}>
-                    {isVi ? "Bài viết & kinh nghiệm học" : "Articles & study tips"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onOpenContact} className={linkClass}>
-                    {isVi ? "Dành cho trường học" : "For schools"}
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Về DMKLab */}
-            <div>
-              <h3 className={headingClass}>{isVi ? "Về DMKLab" : "About DMKLab"}</h3>
-              <ul className="space-y-2 text-xs sm:text-sm">
-                <li>
-                  <button type="button" onClick={onOpenAbout} className={linkClass}>
-                    {isVi ? "Giới thiệu" : "About us"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onOpenContact} className={linkClass}>
-                    {isVi ? "Liên hệ & hỗ trợ" : "Contact & support"}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={onOpenContact} className={linkClass}>
-                    {isVi ? "Hợp tác & tuyển dụng" : "Partnerships & careers"}
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            {/* Tải ứng dụng: chưa có ứng dụng di động nên chỉ hiện nhãn "sắp có", không trỏ đi đâu. */}
-            <div>
-              <h3 className={headingClass}>{isVi ? "Tải ứng dụng" : "Get the app"}</h3>
-              <div className="space-y-2.5">
-                <div
-                  title={isVi ? "Sắp ra mắt" : "Coming soon"}
-                  aria-label={isVi ? "Ứng dụng iOS sắp ra mắt" : "iOS app coming soon"}
-                  className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-black border border-white/30 text-white w-36 cursor-default select-none"
-                >
-                  <svg className="w-5 h-5 fill-white shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
-                  </svg>
-                  <div className="flex flex-col text-left leading-none">
-                    <span className="text-[8px] text-slate-300 font-normal">
-                      {isVi ? "Sắp có trên" : "Coming soon to the"}
-                    </span>
-                    <span className="text-[13px] font-semibold text-white tracking-tight mt-0.5">App Store</span>
-                  </div>
-                </div>
-
-                <div
-                  title={isVi ? "Sắp ra mắt" : "Coming soon"}
-                  aria-label={isVi ? "Ứng dụng Android sắp ra mắt" : "Android app coming soon"}
-                  className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-black border border-white/30 text-white w-36 cursor-default select-none"
-                >
-                  <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M3.6 1.8 13.2 12 3.6 22.2Z" />
-                    <path fill="#34A853" d="M3.6 1.8 17 9.66 13.2 12Z" />
-                    <path fill="#EA4335" d="M3.6 22.2 13.2 12 17 14.34Z" />
-                    <path fill="#FBBC04" d="M17 9.66 20.4 11.65a.4.4 0 0 1 0 .7L17 14.34 13.2 12Z" />
-                  </svg>
-                  <div className="flex flex-col text-left leading-none">
-                    <span className="text-[8px] text-slate-300 font-normal uppercase tracking-wider">
-                      {isVi ? "Sắp có trên" : "Coming soon on"}
-                    </span>
-                    <span className="text-[13px] font-semibold text-white tracking-tight mt-0.5">Google Play</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+      {/* Chân trang nền tối theo bố cục kiểu Mobbin: lưới 8 cột, tiêu đề xám, link trắng, chữ DMKLab khổng lồ bị cắt ở đáy */}
+      <footer className="relative overflow-hidden bg-[#141414] text-white pt-20 md:pt-40">
+        <div className="px-5 grid grid-cols-2 md:grid-cols-8 gap-x-5 gap-y-10">
+          <div className="col-span-2">
+            <img
+              src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
+              alt="DMKLab Education"
+              className="h-10 md:h-12 w-auto object-contain brightness-0 invert"
+            />
           </div>
 
-          {/* Dòng cuối: bản quyền và chọn ngôn ngữ (chừa chỗ bên phải cho nút gia sư AI nổi) */}
-          <div className="pt-6 md:pr-20 border-t border-[#1C1C1C] flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-            <span className="text-slate-300">© 2026 DMKLab Education</span>
+          <div className="md:col-span-3 flex flex-col gap-10">
+            <FooterGroup title={isVi ? "Học tập" : "Learn"}>
+              <FooterLink onClick={onGetStarted || onOpenAbout}>{isVi ? "Bắt đầu học" : "Start learning"}</FooterLink>
+              <FooterLink onClick={onOpenArticles}>{isVi ? "Bài viết & kinh nghiệm học" : "Articles & study tips"}</FooterLink>
+              <FooterLink onClick={onOpenContact}>{isVi ? "Dành cho trường học" : "For schools"}</FooterLink>
+            </FooterGroup>
+            <FooterGroup title={isVi ? "Về DMKLab" : "Company"}>
+              <FooterLink onClick={onOpenAbout}>{isVi ? "Giới thiệu" : "About us"}</FooterLink>
+              <FooterLink onClick={onOpenContact}>{isVi ? "Liên hệ & hỗ trợ" : "Contact & support"}</FooterLink>
+              <FooterLink onClick={onOpenContact}>{isVi ? "Hợp tác & tuyển dụng" : "Partnerships & careers"}</FooterLink>
+            </FooterGroup>
+          </div>
 
-            <div className="flex items-center gap-2 relative">
-              <span className="font-semibold text-slate-400">{isVi ? "Ngôn ngữ" : "Language"}</span>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setShowLangMenu(!showLangMenu)}
-                  aria-haspopup="listbox"
-                  aria-expanded={showLangMenu}
-                  className="inline-flex items-center gap-1 text-white font-medium hover:underline cursor-pointer py-1"
-                >
-                  <span>{isVi ? "Tiếng Việt" : "English"}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform ${showLangMenu ? "rotate-180" : ""}`}
-                  />
-                </button>
+          <div className="md:col-span-3 flex flex-col gap-10">
+            {/* Chưa có ứng dụng di động: chỉ ghi "Sắp có", không trỏ đi đâu. */}
+            <FooterGroup title={isVi ? "Ứng dụng" : "Apps"}>
+              {["iOS", "Android"].map((os) => (
+                <li key={os} className="flex flex-wrap items-center gap-2 text-base font-medium leading-[22px] tracking-[0.2px] text-white/50">
+                  {isVi ? `Ứng dụng ${os}` : `${os} app`}
+                  <span className="whitespace-nowrap px-2 py-0.5 rounded-full bg-white/[0.08] text-white text-xs font-semibold leading-4">
+                    {isVi ? "Sắp có" : "Soon"}
+                  </span>
+                </li>
+              ))}
+            </FooterGroup>
+            <FooterGroup title={isVi ? "Liên hệ" : "Contact"}>
+              <li>
+                <a href={`tel:${CONTACT.phone}`} className={linkClass}>
+                  {CONTACT.phoneDisplay}
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${CONTACT.email}`} className={linkClass}>
+                  {CONTACT.email}
+                </a>
+              </li>
+              <li className="text-sm font-medium tracking-[0.2px] text-[#ADADAD] max-w-xs">{CONTACT.address}</li>
+            </FooterGroup>
+          </div>
 
-                {showLangMenu && (
-                  <div className="absolute bottom-full right-0 mb-1 w-32 bg-[#1A1A1A] border border-white/20 rounded-md shadow-xl py-1 z-30">
-                    {(
-                      [
-                        ["vi", "Tiếng Việt"],
-                        ["en", "English"],
-                      ] as const
-                    ).map(([code, label]) => (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => {
-                          setLang(code);
-                          setShowLangMenu(false);
-                        }}
-                        className={`w-full text-left px-3 py-1.5 text-xs transition cursor-pointer ${
-                          lang === code
-                            ? "bg-blue-600 text-white font-bold"
-                            : "text-slate-300 hover:bg-white/10 hover:text-white"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+          {/* Hàng cuối: bản quyền | link phụ · vạch ngăn · ngôn ngữ (chừa chỗ bên phải cho nút gia sư nổi) */}
+          <p className="col-span-2 text-sm font-medium tracking-[0.2px] text-[#ADADAD]">© 2026 DMKLab Education.</p>
+          <div className="col-span-2 md:col-span-6 md:pr-20 flex flex-wrap items-center gap-x-8 gap-y-4 text-sm font-medium tracking-[0.2px] text-[#ADADAD]">
+            <div className="flex gap-5">
+              <button type="button" onClick={onOpenAbout} className="hover:text-white transition-colors cursor-pointer">
+                {isVi ? "Giới thiệu" : "About"}
+              </button>
+              <button type="button" onClick={onOpenContact} className="hover:text-white transition-colors cursor-pointer">
+                {isVi ? "Liên hệ" : "Contact"}
+              </button>
+              <button type="button" onClick={onOpenArticles} className="hover:text-white transition-colors cursor-pointer">
+                {isVi ? "Bài viết" : "Articles"}
+              </button>
+            </div>
+            <span aria-hidden="true" className="w-px h-5 bg-white/[0.08]" />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowLangMenu(!showLangMenu)}
+                aria-haspopup="listbox"
+                aria-expanded={showLangMenu}
+                aria-label={isVi ? "Đổi ngôn ngữ" : "Change language"}
+                className="inline-flex items-center gap-1 hover:text-white transition-colors cursor-pointer"
+              >
+                <span>{isVi ? "Tiếng Việt" : "English"}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showLangMenu ? "rotate-180" : ""}`} />
+              </button>
+              {showLangMenu && (
+                <div className="absolute bottom-full left-0 mb-2 w-36 bg-[#222222] border border-white/10 rounded-xl shadow-lg py-1 z-30">
+                  {(
+                    [
+                      ["vi", "Tiếng Việt"],
+                      ["en", "English"],
+                    ] as const
+                  ).map(([code, label]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => {
+                        setLang(code);
+                        setShowLangMenu(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 text-sm transition cursor-pointer ${
+                        lang === code ? "bg-white/10 text-white font-semibold" : "text-white/60 hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
+
+        <Wordmark />
       </footer>
-    </>
+      <BackToTop label={isVi ? "Lên đầu trang" : "Back to top"} />
+    </div>
+  );
+};
+
+const linkClass = "text-base font-medium leading-[22px] tracking-[0.2px] text-white hover:text-white/70 transition-colors";
+
+const FooterGroup: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <div className="flex flex-col gap-5">
+    <h3 className="text-sm font-medium leading-5 tracking-[0.2px] text-[#ADADAD]">{title}</h3>
+    <ul className="flex flex-col gap-2">{children}</ul>
+  </div>
+);
+
+const FooterLink: React.FC<{ onClick?: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
+  <li>
+    <button type="button" onClick={onClick} className={`${linkClass} text-left cursor-pointer`}>
+      {children}
+    </button>
+  </li>
+);
+// Chữ DMKLab khổng lồ ở đáy footer: mỗi lần cuộn tới, từng chữ nảy từ dưới lên (CSS .dmk-wordmark trong globals.css).
+const Wordmark: React.FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setShown(entry.isIntersecting), { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} aria-hidden="true" className={`dmk-wordmark mt-24 md:mt-36 ${shown ? "is-shown" : ""}`}>
+      {"DMKLab".split("").map((ch, i) => (
+        <span key={i} style={{ "--i": i } as React.CSSProperties}>
+          {ch}
+        </span>
+      ))}
+    </div>
+  );
+};
+// Nút lên đầu trang ghim ở góc trái dưới (góc phải đã có nút gia sư AI); chỉ hiện khi đã cuộn xuống quá một màn hình.
+// Trên điện thoại đặt cao hơn để không đè thanh điều hướng dưới.
+const BackToTop: React.FC<{ label: string }> = ({ label }) => {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > window.innerHeight);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        window.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        })
+      }
+      aria-label={label}
+      title={label}
+      tabIndex={visible ? 0 : -1}
+      aria-hidden={!visible}
+      className={`fixed left-4 bottom-20 md:left-5 md:bottom-5 z-40 grid place-items-center w-12 h-12 rounded-xl bg-[#222222] text-white border border-white/10 shadow-lg hover:bg-[#333333] active:scale-95 transition-all duration-300 cursor-pointer ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3 pointer-events-none"
+      }`}
+    >
+      <ArrowUp className="w-5 h-5" />
+    </button>
   );
 };

@@ -27,6 +27,9 @@ ENV NODE_ENV=production
 ENV DOCKER_BUILD=1
 
 # Biến NEXT_PUBLIC_* được nhúng vào mã trình duyệt lúc build, nên phải có ở bước này.
+# Địa chỉ API mà trình duyệt gọi (vd /api/v1 khi đi qua nginx). Để trống thì dùng http://localhost:8080/api/v1.
+ARG NEXT_PUBLIC_API_URL=""
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 # Google OAuth Client ID là giá trị công khai (không phải bí mật).
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
 ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID

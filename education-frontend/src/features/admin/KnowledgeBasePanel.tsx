@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, FileText, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
+import { BookOpen, FileText, RefreshCw, Sparkles, Trash2, Upload } from "@/components/icons";
 import { api, KNOWLEDGE_ACCEPT, KnowledgeDocumentItem, KnowledgeTopic } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
 

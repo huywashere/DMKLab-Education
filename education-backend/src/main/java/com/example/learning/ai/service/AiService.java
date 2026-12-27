@@ -14,6 +14,9 @@ import com.example.learning.ai.repository.ChatSessionRepository;
 import com.example.learning.ai.usage.AiUsageService;
 import com.example.learning.content.entity.Lesson;
 import com.example.learning.content.repository.LessonRepository;
+import com.example.learning.platform.ratelimit.RateLimitPolicy;
+import com.example.learning.platform.ratelimit.RateLimitResult;
+import com.example.learning.platform.ratelimit.RateLimiterService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -29,11 +32,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
  * Gia sư AI: kiểm hạn mức → che thông tin cá nhân → tìm tài liệu trong đúng chủ đề (RAG)
- * → hỏi OpenAI (gpt-4o-mini) → nếu không được thì dùng bộ máy viết sẵn.
+ * → hỏi lần lượt các model của tầng dễ/khó (app.ai.tiers) → hết model thì dùng bộ máy viết sẵn.
  * Phần gọi OpenAI nằm ngoài transaction để không giữ kết nối DB trong lúc chờ mạng.
  */
 @Slf4j
@@ -52,6 +56,7 @@ public class AiService {
     private final AiProperties aiProperties;
     private final RuleBasedTutor ruleBasedTutor;
     private final TransactionTemplate tx;
+    private final RateLimiterService rateLimiter;
 
     @Value("${app.ai.openai.student-daily-quota:30}")
     private int dailyQuota = 30;
@@ -77,7 +82,8 @@ public class AiService {
     public AiService(ChatSessionRepository sessionRepository, ChatMessageRepository messageRepository,
                      LessonRepository lessonRepository, KnowledgeRetriever retriever, OpenAiClient openAiClient,
                      AiUsageService usageService, AiProperties aiProperties, RuleBasedTutor ruleBasedTutor,
-                     PlatformTransactionManager transactionManager) {
+                     PlatformTransactionManager transactionManager, RateLimiterService rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.lessonRepository = lessonRepository;
@@ -98,6 +104,8 @@ public class AiService {
         // Không lưu và không gửi thông tin cá nhân ra ngoài: thay bằng nhãn đã ẩn.
         String message = maskPii(originalMessage);
         String studentAnswer = req.getStudentAnswer() != null ? maskPii(req.getStudentAnswer().trim()) : null;
+        // Ảnh không lưu vào DB, chỉ gửi cho model đọc được ảnh ở lượt này.
+        String image = req.getImageDataUrl();
 
         // Bước 1 (transaction ngắn): khóa theo user, kiểm hạn mức, lấy phiên + lịch sử, lưu tin của học sinh.
         Prepared p = tx.execute(status -> {
@@ -122,10 +130,58 @@ public class AiService {
             }
             List<Message> history = loadHistory(session.getId());
             messageRepository.save(ChatMessage.builder()
-                    .sessionId(session.getId()).senderRole("USER").content(message).tokensUsed(0).build());
+                    .sessionId(session.getId()).senderRole("USER").content(image != null ? message + "\n[Em gửi kèm 1 ảnh]" : message).tokensUsed(0).build());
             return new Prepared(session.getId(), usedToday, history);
         });
 
+        Turn t = answerTurn(userId, req, message, studentAnswer, image, p.history());
+
+        // Bước 5 (transaction ngắn): lưu câu trả lời.
+        tx.executeWithoutResult(status -> messageRepository.save(ChatMessage.builder()
+                .sessionId(p.sessionId()).senderRole("ASSISTANT").content(t.output().reply).tokensUsed(t.tokens()).build()));
+
+        int remaining = Math.max(0, (int) (dailyQuota - (p.usedToday() + 1)));
+        return toResponse(p.sessionId(), t, safetyWarning, remaining);
+    }
+
+    /**
+     * Khách chưa đăng nhập: giới hạn theo IP mỗi ngày, không lưu phiên hay tin nhắn vào DB.
+     * Ngữ cảnh hội thoại do trình duyệt gửi kèm (vài tin gần nhất), cũng được che thông tin cá nhân.
+     */
+    public AiChatDto.ChatResponse processGuestChat(String clientKey, AiChatDto.ChatRequest req) {
+        RateLimitResult quota = rateLimiter.checkRateLimit(RateLimitPolicy.AI_GUEST_DAILY, clientKey);
+        if (!quota.isAllowed()) {
+            throw new AiQuotaExceededException("Em đã hỏi " + quota.getMaxRequests()
+                    + " câu hôm nay khi chưa đăng nhập. Em đăng nhập để hỏi tiếp nhé!",
+                    quota.getMaxRequests(), quota.getRetryAfterSeconds());
+        }
+        String originalMessage = req.getMessage() != null ? req.getMessage().trim() : "";
+        String safetyWarning = detectPiiAndHarmfulContent(originalMessage);
+        String message = maskPii(originalMessage);
+        String studentAnswer = req.getStudentAnswer() != null ? maskPii(req.getStudentAnswer().trim()) : null;
+        Turn t = answerTurn(null, req, message, studentAnswer, req.getImageDataUrl(), guestHistory(req.getHistory()));
+        return toResponse(null, t, safetyWarning, (int) quota.getRemainingRequests());
+    }
+
+    /** Lịch sử khách gửi kèm: giữ tối đa history-messages tin cuối, cắt 2000 ký tự, che thông tin cá nhân. */
+    private List<Message> guestHistory(List<AiChatDto.HistoryItem> items) {
+        if (items == null || items.isEmpty()) return List.of();
+        int limit = Math.max(0, Math.min(10, aiProperties.getHistoryMessages()));
+        List<Message> out = new ArrayList<>();
+        for (AiChatDto.HistoryItem h : items.subList(Math.max(0, items.size() - limit), items.size())) {
+            if (h == null || h.content() == null) continue;
+            String content = maskPii(h.content().length() > 2000 ? h.content().substring(0, 2000) : h.content());
+            out.add("assistant".equals(h.role()) ? Message.assistant(content) : Message.user(content));
+        }
+        return out;
+    }
+
+    private record Turn(TutorOutput output, String engine, String model, int tokens, String mode, int gradeLevel, int sourcesFound) {
+    }
+
+    /** Bước 2–4 dùng chung cho học sinh và khách: chủ đề → tài liệu → hỏi các model của tầng → dự phòng. */
+    private Turn answerTurn(UUID userId, AiChatDto.ChatRequest req, String message, String studentAnswer,
+                            String image, List<Message> history) {
         String mode = req.getMode() != null ? req.getMode().toUpperCase() : "SOCRATIC";
 
         // Bước 2: xác định chủ đề (ưu tiên bài học thật trong DB).
@@ -148,53 +204,55 @@ public class AiService {
                 + (studentAnswer != null ? " " + studentAnswer : "");
         List<KnowledgeRetriever.RetrievedChunk> sources = safeRetrieve(searchText, scope, userId);
 
-        // Bước 4: hỏi OpenAI, không được thì dùng bộ máy viết sẵn.
+        // Bước 4: hỏi lần lượt các model của tầng (dễ/khó), hết model thì dùng bộ máy viết sẵn.
         TutorOutput output = null;
         String engine = ENGINE_FALLBACK;
         String model = null;
         int tokens = 0;
-        if (canUseLlm()) {
-            try {
-                List<Message> messages = TutorPromptBuilder.buildTutorMessages(mode, topic, sources, p.history(), message, studentAnswer);
-                OpenAiClient.ChatResult result = openAiClient.chat(messages, true);
-                usageService.recordChat(userId, result.model(), result.promptTokens(), result.completionTokens());
-                output = TutorResponseParser.parse(result.content(), sources.size());
-                output.citations = citationsFrom(sources, output.usedSources);
-                engine = ENGINE_OPENAI;
-                model = result.model();
-                tokens = result.promptTokens() + result.completionTokens();
-            } catch (RuntimeException e) {
-                log.warn("[AI_TUTOR] OpenAI không trả lời được, dùng bộ máy dự phòng: {}", e.getMessage());
-                output = null;
-            }
+        // Câu kèm ảnh (thường là đề bài chụp) đi tầng khó và chỉ gửi cho model đọc được ảnh.
+        boolean hard = image != null || isHardQuestion(mode, message, studentAnswer);
+        List<Message> messages = TutorPromptBuilder.buildTutorMessages(mode, topic, sources, history, message, studentAnswer);
+        if (image != null) {
+            int last = messages.size() - 1;
+            messages.set(last, Message.userWithImage(messages.get(last).content(), image));
+        }
+        LlmAnswer<TutorOutput> answer = askModels(aiProperties.chain(hard, req.getPreferredModel(), image != null), hard, userId,
+                messages, content -> TutorResponseParser.parse(content, sources.size()));
+        if (answer != null) {
+            output = answer.value();
+            output.citations = citationsFrom(sources, output.usedSources);
+            engine = ENGINE_OPENAI;
+            model = answer.result().model();
+            tokens = answer.result().promptTokens() + answer.result().completionTokens();
         }
         if (output == null) {
             output = fallbackTutor(mode, gradeLevel, message, topic, studentAnswer, sources);
+            if (image != null) {
+                output.reply = "Thầy chưa xem được ảnh lúc này. Em gõ lại đề bài trong ảnh giúp thầy nhé.\n\n" + output.reply;
+            }
             tokens = output.reply.length() / 4;
         }
+        return new Turn(output, engine, model, tokens, mode, gradeLevel, sources.size());
+    }
 
-        // Bước 5 (transaction ngắn): lưu câu trả lời.
-        final String reply = output.reply;
-        final int usedTokens = tokens;
-        tx.executeWithoutResult(status -> messageRepository.save(ChatMessage.builder()
-                .sessionId(p.sessionId()).senderRole("ASSISTANT").content(reply).tokensUsed(usedTokens).build()));
-
-        int remaining = Math.max(0, (int) (dailyQuota - (p.usedToday() + 1)));
+    private static AiChatDto.ChatResponse toResponse(UUID sessionId, Turn t, String safetyWarning, int remaining) {
+        TutorOutput output = t.output();
         return AiChatDto.ChatResponse.builder()
-                .sessionId(p.sessionId())
+                .sessionId(sessionId)
                 .reply(output.reply)
-                .socraticHint("SOCRATIC".equals(mode))
-                .mode(mode)
-                .gradeLevel(gradeLevel)
+                .socraticHint("SOCRATIC".equals(t.mode()))
+                .mode(t.mode())
+                .gradeLevel(t.gradeLevel())
                 .stepByStepHints(output.stepByStepHints)
                 .interactiveQuiz(output.interactiveQuiz)
                 .citations(output.citations)
                 .misconceptionReason(output.misconceptionReason)
+                .finalAnswer(output.finalAnswer)
                 .safetyWarning(safetyWarning)
                 .dailyQuotaRemaining(remaining)
-                .engine(engine)
-                .model(model)
-                .knowledgeSourcesFound(sources.size())
+                .engine(t.engine())
+                .model(t.model())
+                .knowledgeSourcesFound(t.sourcesFound())
                 .timestamp(Instant.now())
                 .build();
     }
@@ -218,20 +276,16 @@ public class AiService {
         String engine = ENGINE_FALLBACK;
         String model = null;
         int tokens = 0;
-        if (canUseLlm()) {
-            try {
-                OpenAiClient.ChatResult result = openAiClient.chat(
-                        TutorPromptBuilder.buildAdminMessages(sources, p.history(), question), true);
-                usageService.recordChat(userId, result.model(), result.promptTokens(), result.completionTokens());
-                TutorOutput out = TutorResponseParser.parse(result.content(), sources.size());
-                reply = out.reply;
-                citations = citationsFrom(sources, out.usedSources);
-                engine = ENGINE_OPENAI;
-                model = result.model();
-                tokens = result.promptTokens() + result.completionTokens();
-            } catch (RuntimeException e) {
-                log.warn("[AI_ADMIN] OpenAI không trả lời được, dùng bộ máy dự phòng: {}", e.getMessage());
-            }
+        // Tra cứu quản trị dùng tầng khó: câu hỏi dài, cần tổng hợp nhiều tài liệu.
+        LlmAnswer<TutorOutput> answer = askModels(aiProperties.chain(true), true, userId,
+                TutorPromptBuilder.buildAdminMessages(sources, p.history(), question),
+                content -> TutorResponseParser.parse(content, sources.size()));
+        if (answer != null) {
+            reply = answer.value().reply;
+            citations = citationsFrom(sources, answer.value().usedSources);
+            engine = ENGINE_OPENAI;
+            model = answer.result().model();
+            tokens = answer.result().promptTokens() + answer.result().completionTokens();
         }
         if (reply == null) {
             reply = ruleBasedTutor.generateAdminGuidanceResponse(question);
@@ -272,13 +326,57 @@ public class AiService {
                 .toList();
     }
 
-    private boolean canUseLlm() {
-        if (!openAiClient.isConfigured()) return false;
+    /** Phiên học gần nhất của chính người dùng (tối đa 50 tin cuối), để khung chat hiện lại cả câu trả lời của thầy/cô. */
+    public AiChatDto.LatestSession latestLearningSession(UUID userId) {
+        return sessionRepository.findFirstByUserIdAndSessionTypeOrderByCreatedAtDesc(userId, "LEARNING")
+                .map(s -> {
+                    List<ChatMessage> all = messageRepository.findBySessionIdOrderByCreatedAtAsc(s.getId());
+                    List<AiChatDto.MessageItem> items = all.subList(Math.max(0, all.size() - 50), all.size()).stream()
+                            .map(m -> AiChatDto.MessageItem.builder().id(m.getId()).senderRole(m.getSenderRole())
+                                    .content(m.getContent()).createdAt(m.getCreatedAt()).build())
+                            .toList();
+                    return new AiChatDto.LatestSession(s.getId(), items);
+                })
+                .orElse(new AiChatDto.LatestSession(null, List.of()));
+    }
+
+    public List<AiChatDto.ModelOption> availableModels() {
+        return aiProperties.available().stream()
+                .map(n -> new AiChatDto.ModelOption(n.name(), n.provider().getModel(), n.provider().isVision()))
+                .toList();
+    }
+
+    record LlmAnswer<T>(T value, OpenAiClient.ChatResult result) {
+    }
+
+    /** Thử lần lượt các model của tầng; model lỗi, hết hạn mức hoặc trả JSON hỏng thì sang model sau. null = hết model. */
+    private <T> LlmAnswer<T> askModels(List<AiProperties.NamedProvider> chain, boolean hard, UUID userId,
+                                       List<Message> messages, Function<String, T> parse) {
+        if (chain.isEmpty()) return null;
         if (usageService.isBudgetExhausted()) {
-            log.warn("[AI] Đã chạm trần ngân sách OpenAI tháng này, dùng bộ máy dự phòng.");
-            return false;
+            log.warn("[AI] Đã chạm trần ngân sách AI tháng này, dùng bộ máy dự phòng.");
+            return null;
         }
-        return true;
+        for (AiProperties.NamedProvider np : chain) {
+            try {
+                OpenAiClient.ChatResult result = openAiClient.chat(np.provider(), messages, true);
+                usageService.recordChat(userId, np.provider(), result.model(), result.promptTokens(), result.completionTokens());
+                return new LlmAnswer<>(parse.apply(result.content()), result);
+            } catch (RuntimeException e) {
+                log.warn("[AI] Model '{}' ({}) không trả lời được, thử model sau: {}", np.name(), hard ? "khó" : "dễ", e.getMessage());
+            }
+        }
+        return null;
+    }
+
+    private static final Pattern HARD_PATTERN = Pattern.compile(
+            "(?iu)\\d\\s*[-+*/x×÷:^=<>]\\s*\\d|[=√∫∑π]|giải|chứng minh|phương trình|bất phương trình|bài toán|tại sao|vì sao|so sánh|phân tích|lập luận");
+
+    /** Câu khó: có bài làm cần chấm, chế độ luyện tập/chẩn đoán lỗi, có phép tính hoặc cần lập luận, hoặc dài. */
+    static boolean isHardQuestion(String mode, String message, String studentAnswer) {
+        if (studentAnswer != null && !studentAnswer.isBlank()) return true;
+        if ("ERROR_DIAGNOSIS".equals(mode) || "PRACTICE".equals(mode)) return true;
+        return message.length() > 160 || HARD_PATTERN.matcher(message).find();
     }
 
     private List<KnowledgeRetriever.RetrievedChunk> safeRetrieve(String query, KnowledgeRetriever.Scope scope, UUID userId) {
@@ -300,7 +398,12 @@ public class AiService {
         List<Message> out = new ArrayList<>();
         for (ChatMessage m : recent) {
             String content = m.getContent().length() > 2000 ? m.getContent().substring(0, 2000) : m.getContent();
-            out.add("ASSISTANT".equals(m.getSenderRole()) ? Message.assistant(content) : Message.user(content));
+            // Câu trả lời của thầy/cô (từ trang quản trị) là lời của phía dạy, không phải của học sinh.
+            out.add(switch (m.getSenderRole()) {
+                case "ASSISTANT" -> Message.assistant(content);
+                case "TEACHER" -> Message.assistant("(Thầy/cô trả lời trực tiếp) " + content);
+                default -> Message.user(content);
+            });
         }
         return out;
     }

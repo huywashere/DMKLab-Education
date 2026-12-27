@@ -5,6 +5,48 @@
 
 ---
 
+## 🗺️ 0. SƠ ĐỒ HẠ TẦNG PRODUCTION
+
+Toàn bộ chạy trên **một VPS** bằng `docker-compose.prod.yml`. Chỉ nginx mở cổng 80/443 ra Internet; mọi dịch vụ khác chỉ nghe `127.0.0.1` hoặc mạng nội bộ Docker. Frontend và API cùng tên miền nên không cần CORS, cookie đăng nhập dùng `SameSite=Lax`.
+
+```mermaid
+flowchart LR
+  U[Học sinh / Admin<br/>trình duyệt] -->|HTTPS 443| N[nginx_gateway<br/>SSL + rate limit]
+  U -. PDF, ảnh bìa, video HLS .-> C[(Cloudinary CDN)]
+  U -. upload trực tiếp có chữ ký .-> C
+  N -->|/| F[frontend<br/>Next.js :3000]
+  N -->|/api/| B[backend<br/>Spring Boot :8080]
+  N -->|/ws| L[live_gateway<br/>Go :8087]
+  N -->|/ai-stream| A[ai_proxy<br/>Go :8086]
+  B --> P[(postgres 16<br/>+ pgvector)]
+  B --> R[(redis 7)]
+  B -->|Admin API, ký upload| C
+  B -->|LLM| G[Gemini / Groq / OpenAI]
+  L -->|INTERNAL_API_KEY| B
+  L --> R
+  A --> R
+  CB[certbot] -. gia hạn 12h .-> N
+  PM[prometheus + grafana<br/>+ alertmanager] -.-> B
+```
+
+| Dịch vụ | Mặc định chạy | Vai trò |
+| :--- | :--- | :--- |
+| `nginx_gateway` | Có | Cổng công khai duy nhất, SSL Let's Encrypt (tự tạo chứng chỉ tạm khi chưa có), tự nạp lại chứng chỉ mỗi 6 giờ |
+| `frontend` | Có | Next.js; chờ backend healthy mới khởi động |
+| `backend` | Có | API, gia sư AI, thư viện sách, Flyway migration |
+| `postgres`, `redis` | Có | Dữ liệu, cache, rate limit |
+| `live_gateway`, `ai_proxy` | Có | Realtime và streaming AI (nginx cần hai dịch vụ này để khởi động) |
+| `certbot` | Có | Gia hạn chứng chỉ |
+| `prometheus`, `grafana`, `alertmanager` | Có | Giám sát; mở qua SSH tunnel |
+| `minio` | Không (`--profile minio`) | Chỉ khi `STORAGE_PROVIDER=minio` |
+| `video_worker` | Không (`--profile transcoder`) | Chỉ khi lưu video trên R2/MinIO; Cloudinary tự chuyển mã HLS |
+
+**Dữ liệu cần sao lưu:** volume `postgres_data` (script `scripts/backup-db.sh`, mục 6.3) và tệp `.env`. Media nằm trên Cloudinary; chứng chỉ trong `certbot_conf` cấp lại được.
+
+**Biến thể: frontend trên Vercel.** Đặt `NEXT_PUBLIC_API_URL=https://<DOMAIN_NAME>/api/v1` trên Vercel, thêm `https://<app>.vercel.app` vào `EXTRA_CORS_ORIGINS` (bắt đầu bằng dấu phẩy) và đặt `AUTH_COOKIE_SAME_SITE=None` trong `.env` của VPS.
+
+---
+
 ## 📋 1. YÊU CẦU CẤU HÌNH VPS (VIRTUAL PRIVATE SERVER)
 
 | Tiêu chí | Cấu hình tối thiểu | Cấu hình khuyến nghị (Production >1,000 học sinh) |
@@ -76,30 +118,32 @@ cp .env.production.example .env
 nano .env
 ```
 
-Điền các thông tin quan trọng:
-```ini
-# 1. Tên miền thực tế của bạn
-DOMAIN_NAME=dmklab.edu.vn
-LETSENCRYPT_EMAIL=admin@dmklab.edu.vn
+Tạo các khoá ngẫu nhiên (mỗi lệnh ra một giá trị, dán vào `.env`):
+```bash
+openssl rand -base64 64 | tr -d '\n'; echo   # JWT_SECRET
+openssl rand -hex 32                         # INTERNAL_API_KEY
+openssl rand -base64 32                      # DB_PASSWORD
+openssl rand -base64 24                      # GRAFANA_PASSWORD
+```
 
-# 2. Khóa bảo mật JWT và mật khẩu cơ sở dữ liệu
-DB_PASSWORD=TaoMatKhauDatabaseManhTaiDay2026!
-JWT_SECRET=TaoKhoaBiMatJWTDaiHon64KyTuVoiDoPhucTapCao2026
+Điền các biến (xem chú thích đầy đủ trong `.env.production.example`):
 
-# 3. API Key cho Gia sư Trí tuệ Nhân tạo Socratic AI (Miễn phí)
-# Lấy Gemini miễn phí tại: https://aistudio.google.com/app/apikey
-GEMINI_API_KEY=AIzaSy...
-AI_PROVIDER=gemini
-GEMINI_MODEL=gemini-2.5-flash
+| Nhóm | Biến | Bắt buộc |
+| :--- | :--- | :--- |
+| Tên miền | `DOMAIN_NAME`, `LETSENCRYPT_EMAIL` | Có |
+| Bí mật | `DB_PASSWORD`, `JWT_SECRET`, `INTERNAL_API_KEY`, `GRAFANA_PASSWORD` | Có: thiếu là compose dừng ngay và báo tên biến |
+| Media | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Có (thư viện sách, video, tài liệu) |
+| Gia sư AI | `GEMINI_API_KEY`, `GROQ_API_KEY` (miễn phí), `OPENAI_API_KEY` (trả phí) | Ít nhất 1 khoá; thiếu hết thì dùng câu trả lời viết sẵn |
+| Admin đầu tiên | `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` | Lần deploy đầu; đăng nhập xong xoá mật khẩu |
+| Đăng nhập SSO | `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID` | Không (trống = tắt) |
+| Email | `RESEND_API_KEY` | Không (trống = không gửi thư) |
 
-# 4. Lưu trữ Video bài giảng (Cloudflare R2 - Miễn phí băng thông tải về)
-STORAGE_PROVIDER=r2
-R2_ACCOUNT_ID=8ab295e87a2c019d45e543666d9b4b0e
-R2_ACCESS_KEY_ID=xxx
-R2_SECRET_ACCESS_KEY=xxx
-R2_PUBLIC_URL=https://media.dmklab.edu.vn
+```bash
+chmod 600 .env   # chỉ chủ máy đọc được tệp chứa bí mật
 ```
 *(Bấm `Ctrl + O` -> `Enter` để lưu, `Ctrl + X` để thoát nano).*
+
+> Đổi `GOOGLE_CLIENT_ID` / `MICROSOFT_CLIENT_ID` thì phải build lại frontend (`docker compose -f docker-compose.prod.yml build frontend`), vì giá trị được nhúng vào JavaScript lúc build.
 
 ---
 
@@ -113,9 +157,9 @@ Script triển khai sẽ tự động:
 - Biên dịch song song toàn bộ các container:
   - `education_postgres` (PostgreSQL 16 + pgvector)
   - `education_redis` (Redis 7 In-Memory Caching)
-  - `education_backend` (Spring Boot 3.4 & Java 21)
+  - `education_backend` (Spring Boot 3.3 & Java 21)
   - `education_frontend` (Next.js 16.4 & React 19)
-  - `education_video_worker` (Go & FFmpeg Transcoder)
+  - `education_video_worker` (Go & FFmpeg Transcoder, chỉ khi bật `--profile transcoder`)
   - `education_ai_proxy` (Go SSE Streaming Proxy)
   - `education_live_gateway` (Go WebSocket Hub)
   - `education_nginx_gateway` (Nginx Reverse Proxy & SSL)
@@ -132,7 +176,7 @@ Sau khi script chạy xong, bạn sẽ thấy thông báo:
 🔌 API Backend Gateway  : https://dmklab.edu.vn/api/v1
 📚 Swagger UI API Docs  : https://dmklab.edu.vn/api/swagger-ui.html
 🤖 Gia sư Socratic AI   : Kích hoạt (SSE Streaming 25ms/token)
-🎥 Trình nén video HLS  : Kích hoạt (Transcoder Worker)
+🎥 Video HLS            : Cloudinary tự chuyển mã
 ====================================================================
 ```
 
@@ -210,5 +254,5 @@ Vì lý do bảo mật, cổng Grafana (`3001`) và Prometheus (`9090`) được
    ```
 2. Mở trình duyệt trên máy tính và truy cập: `http://localhost:3001`
    - **Tài khoản**: `admin`
-   - **Mật khẩu**: Giá trị `GRAFANA_PASSWORD` trong file `.env` (mặc định: `AdminSecure2026@Pass`).
+   - **Mật khẩu**: Giá trị `GRAFANA_PASSWORD` trong file `.env` (bắt buộc, không có mặc định).
 3. Bạn sẽ theo dõi được toàn bộ biểu đồ CPU, RAM, JVM Garbage Collection, số lượng học sinh đang online và thời gian phản hồi API theo thời gian thực.

@@ -11,6 +11,9 @@ import com.example.learning.ai.knowledge.KnowledgeRetriever;
 import com.example.learning.ai.llm.OpenAiClient;
 import com.example.learning.ai.usage.AiUsageService;
 import com.example.learning.content.repository.LessonRepository;
+import com.example.learning.platform.ratelimit.RateLimitPolicy;
+import com.example.learning.platform.ratelimit.RateLimitResult;
+import com.example.learning.platform.ratelimit.RateLimiterService;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 class AiServiceTest {
@@ -39,9 +43,11 @@ class AiServiceTest {
     private final KnowledgeRetriever retriever = mock(KnowledgeRetriever.class);
     private final OpenAiClient openAiClient = mock(OpenAiClient.class);
     private final AiUsageService usageService = mock(AiUsageService.class);
+    private final AiProperties properties = new AiProperties();
+    private final RateLimiterService rateLimiter = mock(RateLimiterService.class);
     private final AiService service = new AiService(sessionRepository, messageRepository, lessonRepository,
-            retriever, openAiClient, usageService, new AiProperties(), new RuleBasedTutor(),
-            mock(PlatformTransactionManager.class));
+            retriever, openAiClient, usageService, properties, new RuleBasedTutor(),
+            mock(PlatformTransactionManager.class), rateLimiter);
 
     private final UUID userId = UUID.randomUUID();
     private final UUID otherUserId = UUID.randomUUID();
@@ -164,22 +170,21 @@ class AiServiceTest {
 
     @Test
     void usesFallbackWhenOpenAiNotConfigured() {
-        when(openAiClient.isConfigured()).thenReturn(false);
 
         AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Phân số là gì?", null));
 
         assertEquals(AiService.ENGINE_FALLBACK, res.getEngine());
         assertFalse(res.getReply().isBlank());
-        verify(openAiClient, never()).chat(any(), anyBoolean());
+        verify(openAiClient, never()).chat(any(), any(), anyBoolean());
     }
 
     @Test
     void usesOpenAiAndKeepsOnlyCitationsOfRetrievedSourcesItUsed() {
-        when(openAiClient.isConfigured()).thenReturn(true);
+        properties.getOpenai().setApiKey("sk-test");
         when(retriever.retrieve(any(), any(), eq(userId))).thenReturn(List.of(
                 chunk("Phân số lớp 4", "Phân số gồm tử số và mẫu số."),
                 chunk("Hỗn số", "Hỗn số gồm phần nguyên và phần phân số.")));
-        when(openAiClient.chat(any(), eq(true))).thenReturn(new OpenAiClient.ChatResult(
+        when(openAiClient.chat(any(), any(), eq(true))).thenReturn(new OpenAiClient.ChatResult(
                 "{\"reply\":\"Em thử nghĩ xem mẫu số cho biết gì? [1]\",\"stepByStepHints\":[\"Nhìn mẫu số\"],"
                         + "\"usedSources\":[1, 7]}", 120, 40, "gpt-4o-mini"));
 
@@ -190,7 +195,7 @@ class AiServiceTest {
         assertEquals(2, res.getKnowledgeSourcesFound());
         assertEquals(1, res.getCitations().size());
         assertTrue(res.getCitations().get(0).getTitle().contains("Phân số lớp 4"));
-        verify(usageService).recordChat(userId, "gpt-4o-mini", 120, 40);
+        verify(usageService).recordChat(userId, properties.getOpenai(), "gpt-4o-mini", 120, 40);
         ArgumentCaptor<ChatMessage> captor = ArgumentCaptor.forClass(ChatMessage.class);
         verify(messageRepository, times(2)).save(captor.capture());
         assertEquals(160, captor.getAllValues().get(1).getTokensUsed());
@@ -198,8 +203,8 @@ class AiServiceTest {
 
     @Test
     void fallsBackWhenOpenAiFails() {
-        when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.chat(any(), anyBoolean())).thenThrow(new OpenAiClient.LlmException("HTTP 500", null));
+        properties.getOpenai().setApiKey("sk-test");
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenThrow(new OpenAiClient.LlmException("HTTP 500", null));
 
         AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Phân số là gì?", null));
 
@@ -210,29 +215,186 @@ class AiServiceTest {
 
     @Test
     void doesNotCallOpenAiWhenMonthlyBudgetExhausted() {
-        when(openAiClient.isConfigured()).thenReturn(true);
+        properties.getOpenai().setApiKey("sk-test");
         when(usageService.isBudgetExhausted()).thenReturn(true);
 
         AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Phân số là gì?", null));
 
         assertEquals(AiService.ENGINE_FALLBACK, res.getEngine());
-        verify(openAiClient, never()).chat(any(), anyBoolean());
+        verify(openAiClient, never()).chat(any(), any(), anyBoolean());
     }
 
     @Test
     void sendsMaskedMessageToOpenAi() {
-        when(openAiClient.isConfigured()).thenReturn(true);
-        when(openAiClient.chat(any(), anyBoolean())).thenReturn(
+        properties.getOpenai().setApiKey("sk-test");
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenReturn(
                 new OpenAiClient.ChatResult("{\"reply\":\"Thầy hiểu rồi.\"}", 10, 5, "gpt-4o-mini"));
 
         service.processLearningChat(userId, request("Gọi em số 0912345678 nhé", null));
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<OpenAiClient.Message>> captor = ArgumentCaptor.forClass(List.class);
-        verify(openAiClient).chat(captor.capture(), eq(true));
+        verify(openAiClient).chat(any(), captor.capture(), eq(true));
         assertTrue(captor.getValue().stream().noneMatch(m -> m.content().contains("0912345678")));
     }
 
+    @Test
+    void easyAndHardQuestionsUseTheirOwnTierAndSkipFailingModels() {
+        properties.getOpenai().setApiKey("sk-test");
+        AiProperties.Provider groq = provider("gsk-test", "llama-3.3-70b-versatile");
+        AiProperties.Provider gemini = provider("gm-test", "gemini-2.5-flash");
+        properties.getProviders().put("groq", groq);
+        properties.getProviders().put("gemini", gemini);
+        properties.getProviders().put("deepseek", provider("", "deepseek-chat")); // chưa có khoá: bị bỏ qua
+        properties.getTiers().setEasy(List.of("deepseek", "groq", "openai"));
+        properties.getTiers().setHard(List.of("gemini", "openai"));
+        when(openAiClient.chat(eq(groq), any(), eq(true))).thenThrow(new OpenAiClient.LlmException("HTTP 429", null));
+        when(openAiClient.chat(eq(properties.getOpenai()), any(), eq(true))).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Chào em!\"}", 10, 5, "gpt-4o-mini"));
+        when(openAiClient.chat(eq(gemini), any(), eq(true))).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Em thử quy đồng mẫu số nhé.\"}", 20, 8, "gemini-2.5-flash"));
+
+        // Câu dễ: groq lỗi 429 → sang openai.
+        assertEquals("gpt-4o-mini", service.processLearningChat(userId, request("Chào thầy", null)).getModel());
+        // Câu khó (có phép tính): gemini đứng đầu tầng khó, groq không được gọi thêm.
+        assertEquals("gemini-2.5-flash", service.processLearningChat(userId, request("1/2 + 1/3 bằng bao nhiêu?", null)).getModel());
+        verify(openAiClient, times(1)).chat(eq(groq), any(), anyBoolean());
+        verify(usageService).recordChat(userId, gemini, "gemini-2.5-flash", 20, 8);
+    }
+
+    @Test
+    void allModelsFailingFallsBackToRuleBasedTutor() {
+        properties.getOpenai().setApiKey("sk-test");
+        properties.getProviders().put("groq", provider("gsk-test", "llama-3.3-70b-versatile"));
+        properties.getTiers().setEasy(List.of("groq", "openai"));
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenThrow(new OpenAiClient.LlmException("HTTP 500", null));
+
+        AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Phân số là gì?", null));
+
+        assertEquals(AiService.ENGINE_FALLBACK, res.getEngine());
+        verify(openAiClient, times(2)).chat(any(), any(), anyBoolean());
+    }
+
+    @Test
+    void classifiesHardQuestions() {
+        assertFalse(AiService.isHardQuestion("SOCRATIC", "Chào thầy", null));
+        assertFalse(AiService.isHardQuestion("SOCRATIC", "Phân số là gì?", null));
+        assertTrue(AiService.isHardQuestion("SOCRATIC", "Tính 12 x 7", null));
+        assertTrue(AiService.isHardQuestion("SOCRATIC", "Giải phương trình 2x = 6", null));
+        assertTrue(AiService.isHardQuestion("SOCRATIC", "Vì sao lá cây màu xanh?", null));
+        assertTrue(AiService.isHardQuestion("SOCRATIC", "Đúng không ạ", "x = 3"));
+        assertTrue(AiService.isHardQuestion("PRACTICE", "Cho em bài tập", null));
+    }
+
+    @Test
+    void chosenModelGoesFirstAndImagesOnlyGoToVisionModels() {
+        properties.getOpenai().setApiKey("sk-test"); // gpt-4o-mini đọc được ảnh
+        AiProperties.Provider groq = provider("gsk-test", "openai/gpt-oss-120b"); // không đọc được ảnh
+        properties.getProviders().put("groq", groq);
+        properties.getTiers().setEasy(List.of("groq", "openai"));
+        properties.getTiers().setHard(List.of("groq", "openai"));
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Em thử nhé\"}", 10, 5, "gpt-4o-mini"));
+
+        // Học sinh chọn openai: openai được thử trước dù tầng xếp groq đầu.
+        AiChatDto.ChatRequest chosen = request("Chào thầy", null);
+        chosen.setPreferredModel("openai");
+        service.processLearningChat(userId, chosen);
+        verify(openAiClient).chat(eq(properties.getOpenai()), any(), anyBoolean());
+        verify(openAiClient, never()).chat(eq(groq), any(), anyBoolean());
+
+        // Kèm ảnh và chọn groq: groq không đọc được ảnh nên bị bỏ, ảnh đi tới openai.
+        AiChatDto.ChatRequest withImage = request("Bài này làm sao ạ?", null);
+        withImage.setPreferredModel("groq");
+        withImage.setImageDataUrl("data:image/png;base64,iVBORw0KGgo=");
+        service.processLearningChat(userId, withImage);
+        verify(openAiClient, never()).chat(eq(groq), any(), anyBoolean());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OpenAiClient.Message>> sent = ArgumentCaptor.forClass(List.class);
+        verify(openAiClient, times(2)).chat(eq(properties.getOpenai()), sent.capture(), anyBoolean());
+        List<OpenAiClient.Message> last = sent.getAllValues().get(1);
+        assertEquals("data:image/png;base64,iVBORw0KGgo=", last.get(last.size() - 1).imageDataUrl());
+        // Ảnh không được lưu vào lịch sử chat, chỉ ghi chú là có ảnh.
+        ArgumentCaptor<ChatMessage> saved = ArgumentCaptor.forClass(ChatMessage.class);
+        verify(messageRepository, atLeastOnce()).save(saved.capture());
+        assertTrue(saved.getAllValues().stream().noneMatch(m -> m.getContent().contains("base64")));
+        assertTrue(saved.getAllValues().stream().anyMatch(m -> m.getContent().contains("[Em gửi kèm 1 ảnh]")));
+    }
+
+    @Test
+    void listsOnlyModelsWithKeys() {
+        properties.getProviders().put("groq", provider("gsk-test", "openai/gpt-oss-120b"));
+        properties.getProviders().put("gemini", provider("", "gemini-2.5-flash"));
+
+        List<AiChatDto.ModelOption> models = service.availableModels();
+
+        assertEquals(List.of(new AiChatDto.ModelOption("groq", "openai/gpt-oss-120b", false)), models);
+    }
+
+    @Test
+    void teacherRepliesReachTheModelAsTutorSideMessages() {
+        properties.getOpenai().setApiKey("sk-test");
+        UUID sid = UUID.randomUUID();
+        when(sessionRepository.findByIdAndUserIdAndSessionType(sid, userId, "LEARNING"))
+                .thenReturn(Optional.of(ChatSession.builder().id(sid).userId(userId).sessionType("LEARNING").build()));
+        when(messageRepository.findTop20BySessionIdOrderByCreatedAtDesc(sid)).thenReturn(List.of(
+                ChatMessage.builder().sessionId(sid).senderRole("TEACHER").content("Em nhớ rút gọn phân số nhé.").build()));
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Đúng rồi.\"}", 10, 5, "gpt-4o-mini"));
+
+        service.processLearningChat(userId, request("Vâng ạ", sid));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OpenAiClient.Message>> sent = ArgumentCaptor.forClass(List.class);
+        verify(openAiClient).chat(any(), sent.capture(), anyBoolean());
+        assertTrue(sent.getValue().stream().anyMatch(m -> "assistant".equals(m.role())
+                && m.content().contains("Thầy/cô trả lời trực tiếp") && m.content().contains("rút gọn")));
+    }
+
+    @Test
+    void guestGetsAnAnswerWithItsOwnMaskedHistoryAndNothingIsSaved() {
+        properties.getOpenai().setApiKey("sk-test");
+        when(rateLimiter.checkRateLimit(RateLimitPolicy.AI_GUEST_DAILY, "1.2.3.4"))
+                .thenReturn(RateLimitResult.builder().allowed(true).maxRequests(10).remainingRequests(7).build());
+        when(openAiClient.chat(any(), any(), anyBoolean())).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Đúng rồi, 1/4.\"}", 10, 5, "gpt-4o-mini"));
+        AiChatDto.ChatRequest req = request("Đáp án là 1/4 ạ", null);
+        req.setHistory(List.of(new AiChatDto.HistoryItem("user", "Tính 3/4 - 1/2, gọi em 0912345678"),
+                new AiChatDto.HistoryItem("assistant", "Em quy đồng mẫu số nhé.")));
+
+        AiChatDto.ChatResponse res = service.processGuestChat("1.2.3.4", req);
+
+        assertEquals("Đúng rồi, 1/4.", res.getReply());
+        assertNull(res.getSessionId());
+        assertEquals(7, res.getDailyQuotaRemaining());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<OpenAiClient.Message>> sent = ArgumentCaptor.forClass(List.class);
+        verify(openAiClient).chat(any(), sent.capture(), anyBoolean());
+        assertTrue(sent.getValue().stream().anyMatch(m -> m.content().contains("Tính 3/4 - 1/2")));
+        assertTrue(sent.getValue().stream().noneMatch(m -> m.content().contains("0912345678")));
+        verify(usageService).recordChat(isNull(), any(), eq("gpt-4o-mini"), eq(10), eq(5));
+        verifyNoInteractions(sessionRepository, messageRepository);
+    }
+
+    @Test
+    void guestOverDailyLimitIsAskedToLogInAndNoModelIsCalled() {
+        when(rateLimiter.checkRateLimit(RateLimitPolicy.AI_GUEST_DAILY, "1.2.3.4"))
+                .thenReturn(RateLimitResult.builder().allowed(false).maxRequests(10).retryAfterSeconds(3600).build());
+
+        AiQuotaExceededException ex = assertThrows(AiQuotaExceededException.class,
+                () -> service.processGuestChat("1.2.3.4", request("Tính 3/4 - 1/2", null)));
+
+        assertTrue(ex.getMessage().contains("đăng nhập"));
+        assertEquals(3600, ex.getRetryAfterSeconds());
+        verifyNoInteractions(openAiClient, sessionRepository, messageRepository);
+    }
+    private AiProperties.Provider provider(String key, String model) {
+        AiProperties.Provider p = new AiProperties.Provider();
+        p.setApiKey(key);
+        p.setBaseUrl("https://api.example.test/v1");
+        p.setModel(model);
+        return p;
+    }
     private KnowledgeRetriever.RetrievedChunk chunk(String title, String content) {
         return new KnowledgeRetriever.RetrievedChunk(UUID.randomUUID(), UUID.randomUUID(), title, "UPLOAD",
                 "tai-lieu.pdf", null, 0, content, 0.8, "SEMANTIC");

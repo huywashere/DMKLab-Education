@@ -53,12 +53,22 @@ public class AdminLessonController {
 
     public record PublicationInput(boolean published) {}
 
+    public record LessonUpdate(
+            @NotNull UUID subjectId,
+            @NotBlank @Size(max = 200) String title,
+            @Size(max = 2000) String description,
+            @Size(max = 1000) String videoUrl,
+            @Min(0) @Max(86_400) int durationSeconds,
+            @Min(0) @Max(10_000) int displayOrder) {}
+
     public record LessonView(UUID id, UUID subjectId, String subject, String grade,
-                             String title, String videoUrl, int durationSeconds, boolean published) {
+                             String title, String description, String videoUrl, int durationSeconds,
+                             int displayOrder, boolean published) {
         static LessonView from(Lesson lesson) {
             return new LessonView(lesson.getId(), lesson.getSubject().getId(),
                     lesson.getSubject().getName(), lesson.getSubject().getGrade().getName(),
-                    lesson.getTitle(), lesson.getVideoUrl(), lesson.getVideoDurationSeconds(), lesson.isPublished());
+                    lesson.getTitle(), lesson.getDescription(), lesson.getVideoUrl(), lesson.getVideoDurationSeconds(),
+                    lesson.getDisplayOrder(), lesson.isPublished());
         }
     }
 
@@ -88,6 +98,28 @@ public class AdminLessonController {
         contentService.evictContentCaches();
         audit(principal, "CREATE_LESSON", saved.getId(),
                 "Tạo bài giảng \"" + saved.getTitle() + "\" (" + (saved.isPublished() ? "đã xuất bản" : "bản nháp") + ")");
+        return ResponseEntity.ok(ApiResponse.success(LessonView.from(saved)));
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public ResponseEntity<ApiResponse<LessonView>> update(@PathVariable UUID id,
+                                                          @Valid @RequestBody LessonUpdate input,
+                                                          @AuthenticationPrincipal UserPrincipal principal) {
+        Lesson lesson = lessons.findWithSubjectAndGradeById(id)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy bài giảng"));
+        if (!lesson.getSubject().getId().equals(input.subjectId())) {
+            lesson.setSubject(subjects.findById(input.subjectId())
+                    .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy môn học")));
+        }
+        lesson.setTitle(input.title().trim());
+        lesson.setDescription(input.description() == null || input.description().isBlank() ? null : input.description().trim());
+        lesson.setVideoUrl(normalizeVideoUrl(input.videoUrl()));
+        lesson.setVideoDurationSeconds(input.durationSeconds());
+        lesson.setDisplayOrder(input.displayOrder());
+        Lesson saved = lessons.save(lesson);
+        contentService.evictContentCaches();
+        audit(principal, "UPDATE_LESSON", id, "Sửa bài giảng \"" + saved.getTitle() + "\"");
         return ResponseEntity.ok(ApiResponse.success(LessonView.from(saved)));
     }
 

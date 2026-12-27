@@ -23,7 +23,7 @@ import {
   Lock,
   ChevronRight,
   TrendingUp,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface ParentPortalProps {
   currentUser?: User;

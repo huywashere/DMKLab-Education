@@ -9,7 +9,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -33,14 +35,16 @@ public class ContentService {
     @Cacheable(value = CacheConfig.CACHE_LESSON_DETAIL, key = "#lessonId.toString()")
     public Lesson getLessonById(UUID lessonId) {
         log.debug("[DB_FETCH] Truy vấn chi tiết bài học {} từ PostgreSQL", lessonId);
+        // Đường công khai: bài nháp coi như không tồn tại (admin xem nháp qua /admin/lessons).
         return lessonRepository.findById(lessonId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy bài giảng: " + lessonId));
+                .filter(Lesson::isPublished)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy bài giảng"));
     }
 
     @Cacheable(value = CacheConfig.CACHE_LESSON_QUIZ, key = "#lessonId.toString()")
     public List<QuizQuestion> getQuizByLesson(UUID lessonId) {
         log.debug("[DB_FETCH] Truy vấn câu hỏi quiz bài học {} từ PostgreSQL", lessonId);
-        return quizRepository.findByLessonIdOrderByDisplayOrderAsc(lessonId);
+        return quizRepository.findByLessonIdAndLessonPublishedTrueOrderByDisplayOrderAsc(lessonId);
     }
 
     @Cacheable(value = CacheConfig.CACHE_RECENT_LESSONS, key = "'recent'")

@@ -15,6 +15,8 @@ public interface ChatSessionRepository extends JpaRepository<ChatSession, UUID> 
 
     List<ChatSession> findByUserIdAndSessionTypeOrderByCreatedAtDesc(UUID userId, String sessionType);
 
+    List<ChatSession> findByUserIdOrderByCreatedAtAsc(UUID userId);
+
     Optional<ChatSession> findFirstByUserIdAndSessionTypeOrderByCreatedAtDesc(UUID userId, String sessionType);
 
     Optional<ChatSession> findByIdAndUserIdAndSessionType(UUID id, UUID userId, String sessionType);

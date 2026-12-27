@@ -22,5 +22,9 @@ if [ -f "/etc/nginx/nginx.conf.template" ]; then
     envsubst '${DOMAIN_NAME}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 fi
 
+# Certbot gia hạn chứng chỉ 12 tiếng/lần nhưng nginx chỉ đọc chứng chỉ lúc khởi động:
+# nạp lại mỗi 6 tiếng để không phát chứng chỉ đã hết hạn sau 90 ngày.
+(while :; do sleep 21600; nginx -s reload 2>/dev/null || true; done) &
+
 # Execute CMD
 exec "$@"

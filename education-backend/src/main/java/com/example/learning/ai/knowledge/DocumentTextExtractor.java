@@ -16,6 +16,13 @@ public final class DocumentTextExtractor {
 
     private static final int MAX_PDF_PAGES = 300;
 
+    /** Tệp đọc được nhưng không có lớp chữ (PDF ảnh scan): có thể OCR. */
+    public static class NoTextException extends IllegalArgumentException {
+        NoTextException() {
+            super("Không trích được nội dung chữ từ tài liệu (PDF scan ảnh cần OCR trước khi nạp).");
+        }
+    }
+
     private DocumentTextExtractor() {
     }
 
@@ -37,10 +44,13 @@ public final class DocumentTextExtractor {
             case "txt", "md" -> decodeUtf8(bytes);
             default -> throw new IllegalArgumentException("Chỉ hỗ trợ tài liệu .pdf, .txt hoặc .md.");
         };
+        return requireText(text);
+    }
+
+    /** Chuẩn hoá; ít hơn 20 ký tự coi như không có chữ. */
+    static String requireText(String text) {
         String normalized = TextChunker.normalize(text);
-        if (normalized.length() < 20) {
-            throw new IllegalArgumentException("Không trích được nội dung chữ từ tài liệu (PDF scan ảnh cần OCR trước khi nạp).");
-        }
+        if (normalized.length() < 20) throw new NoTextException();
         return normalized;
     }
 

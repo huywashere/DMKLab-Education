@@ -81,3 +81,6 @@ __pycache__/
 venv/
 env/
 
+
+# Log của backend chạy local (kể cả bản nén .log.gz)
+education-backend/logs/

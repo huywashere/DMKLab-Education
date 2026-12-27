@@ -61,6 +61,72 @@ test.describe("Hành trình khách & đăng nhập", () => {
     await expect(page.getByText(/đóng cửa sổ này|hoàn tất đăng nhập/i)).toBeVisible();
   });
 
+  test("8. Tài khoản bật 2FA: nhập mật khẩu xong phải nhập mã, mã gửi kèm mfaToken", async ({ page }) => {
+    await page.route("**/api/v1/auth/login", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: { mfaRequired: true, mfaToken: "mfa-token-123" } }),
+      })
+    );
+    let secondStep: { mfaToken?: string; code?: string } = {};
+    await page.route("**/api/v1/auth/2fa/login", (route) => {
+      secondStep = route.request().postDataJSON();
+      return route.fulfill({
+        status: 400,
+        contentType: "application/json",
+        body: JSON.stringify({ success: false, message: "Mã xác thực không đúng." }),
+      });
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /^đăng nhập$/i }).first().click();
+    await page.getByPlaceholder(/username hoặc email/i).fill("co_lan");
+    await page.getByPlaceholder(/mật khẩu/i).fill("Mat-khau-cua-co");
+    await page.getByRole("button", { name: /^đăng nhập$/i }).last().click();
+
+    const codeInput = page.getByLabel("Mã xác thực");
+    await expect(codeInput).toBeVisible();
+    await codeInput.fill("12a34");
+    await expect(codeInput).toHaveValue("1234"); // chỉ giữ chữ số
+    await codeInput.fill("123456");
+    await page.getByRole("button", { name: "Xác nhận" }).click();
+    await expect(page.getByText("Mã xác thực không đúng.")).toBeVisible();
+    expect(secondStep).toEqual({ mfaToken: "mfa-token-123", code: "123456" });
+    // Sai mã không bị tính là sai mật khẩu.
+    await expect(page.getByText(/nhập sai \d\/5 lần/i)).toHaveCount(0);
+  });
+
+  test("9. Phụ huynh mở link đồng ý từ email", async ({ page }) => {
+    await page.route("**/api/v1/auth/consent/tok-abc", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: { fullName: "Bé Na", username: "be_na", status: "PENDING" } }),
+      })
+    );
+    let decision: { token?: string; approve?: boolean } = {};
+    await page.route("**/api/v1/auth/consent", (route) => {
+      decision = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: "Cảm ơn Quý phụ huynh đã xác nhận." }),
+      });
+    });
+
+    await page.goto("/parent-consent?token=tok-abc");
+    await expect(page.getByText("Bé Na")).toBeVisible();
+    await page.getByRole("button", { name: "Đồng ý cho con học" }).click();
+    await expect(page.getByText("Cảm ơn Quý phụ huynh đã xác nhận.")).toBeVisible();
+    expect(decision).toEqual({ token: "tok-abc", approve: true });
+  });
+
+  test("10. Link đồng ý thiếu token báo lỗi rõ ràng", async ({ page }) => {
+    await page.goto("/parent-consent");
+    await expect(page.getByText(/link xác nhận không đầy đủ/i)).toBeVisible();
+  });
+
   test("7. Tủ sách K-12 vẫn mở được", async ({ page }) => {
     await page.goto("/books");
     await expect(page).toHaveURL(/books/);

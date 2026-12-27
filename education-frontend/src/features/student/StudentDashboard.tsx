@@ -23,7 +23,7 @@ import {
   Network,
   Upload,
   AlertCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import { NumberTicker, SpotlightCard, ShimmerButton } from "@/components/ui";
 
 interface StudentDashboardProps {

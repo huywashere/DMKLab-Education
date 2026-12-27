@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowDownToLine, BookOpenText, Database, GraduationCap, HardDrive, ShieldCheck, Users } from "lucide-react";
+import { Activity, ArrowDownToLine, BookOpenText, Database, GraduationCap, HardDrive, ShieldCheck, Users } from "@/components/icons";
 import type { AdminOverviewReport, AdminUserItem } from "@/lib/api";
 
 type Props = {

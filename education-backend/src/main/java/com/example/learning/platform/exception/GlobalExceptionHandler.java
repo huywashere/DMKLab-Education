@@ -86,6 +86,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneral(Exception ex) {
+        // Lỗi Spring đã mang sẵn mã HTTP (404 sai đường dẫn, 405 sai phương thức, 415...): giữ mã đó, không biến thành 500.
+        if (ex instanceof org.springframework.web.ErrorResponse er && !er.getStatusCode().is5xxServerError()) {
+            int status = er.getStatusCode().value();
+            return ResponseEntity.status(status).body(ApiResponse.error(defaultMessageFor(status)));
+        }
         log.error("Unexpected error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error(GENERIC_ERROR_MESSAGE));

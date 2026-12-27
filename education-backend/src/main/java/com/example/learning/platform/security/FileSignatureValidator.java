@@ -13,7 +13,8 @@ public class FileSignatureValidator {
 
     // Danh sách các định dạng hợp lệ cho nền tảng giáo dục K-12
     private static final List<String> ALLOWED_EXTENSIONS = List.of(
-            "mp4", "m4v", "mov", "webm", "png", "jpg", "jpeg", "webp", "pdf", "svg"
+            // Word chỉ nhận .docx: .doc/.docm có thể chứa macro, không nên phát cho học sinh tải về.
+            "mp4", "m4v", "mov", "webm", "png", "jpg", "jpeg", "webp", "pdf", "svg", "docx"
     );
 
     // Danh sách phần mở rộng nguy hiểm cấm tuyệt đối (Web Shells / Executables)

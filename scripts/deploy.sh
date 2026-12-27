@@ -25,11 +25,10 @@ if [ ! -f .env ]; then
     if [ -f .env.production.example ]; then
         echo -e "${YELLOW}[CẢNH BÁO] Chưa tìm thấy file .env! Đang tự động sao chép từ .env.production.example...${NC}"
         cp .env.production.example .env
-        echo -e "${GREEN}Đã tạo file .env. Vui lòng mở file .env để kiểm tra/chỉnh sửa tên miền và API key nếu cần.${NC}"
-    elif [ -f .env.example ]; then
-        echo -e "${YELLOW}[CẢNH BÁO] Chưa tìm thấy file .env! Đang tự động sao chép từ .env.example...${NC}"
-        cp .env.example .env
-        echo -e "${GREEN}Đã tạo file .env từ .env.example.${NC}"
+        chmod 600 .env
+        # Dừng lại: deploy với tệp mẫu chưa điền bí mật thì compose sẽ báo thiếu biến, hoặc tệ hơn là chạy với giá trị mẫu.
+        echo -e "${GREEN}Đã tạo file .env. Điền tên miền, mật khẩu và khoá bí mật (xem chú thích trong file) rồi chạy lại script này.${NC}"
+        exit 1
     else
         echo -e "${RED}[LỖI] Không tìm thấy file .env hoặc .env.example!${NC}"
         exit 1
@@ -107,8 +106,8 @@ fi
 # 5. Cấp chứng chỉ SSL Let's Encrypt tự động nếu có cấu hình Domain thực
 echo -e "\n${BLUE}[5/5] Kiểm tra và thiết lập chứng chỉ SSL HTTPS...${NC}"
 if [ "$DOMAIN" != "localhost" ]; then
-    # Kiểm tra xem đã có chứng chỉ Let's Encrypt thật chưa
-    if docker compose -f "$COMPOSE_FILE" exec -T nginx_gateway test -f "/etc/nginx/ssl/live/${DOMAIN}/fullchain.pem" 2>/dev/null; then
+    # Chứng chỉ thật = certbot có tệp renewal cho tên miền. Không kiểm fullchain.pem: nginx luôn tự tạo bản tạm ở đó.
+    if docker compose -f "$COMPOSE_FILE" exec -T nginx_gateway test -f "/etc/nginx/ssl/renewal/${DOMAIN}.conf" 2>/dev/null; then
         echo -e "${GREEN}Đã phát hiện chứng chỉ SSL cho tên miền ${DOMAIN}.${NC}"
     else
         echo -e "Đang thực hiện cấp chứng chỉ Let's Encrypt chính thức..."
@@ -136,7 +135,7 @@ else
     echo -e "🔌 API Backend (Local)  : ${CYAN}http://localhost:8080/api/v1${NC}"
 fi
 echo -e "🤖 Gia sư Socratic AI   : ${GREEN}Kích hoạt (SSE Streaming 25ms/token)${NC}"
-echo -e "🎥 Trình nén video HLS  : ${GREEN}Kích hoạt (Transcoder Worker)${NC}"
+echo -e "🎥 Video HLS            : ${GREEN}Cloudinary tự chuyển mã (worker riêng chỉ bật với --profile transcoder)${NC}"
 echo -e "📊 Grafana Dashboard    : ${MAGENTA}ssh -L 3001:localhost:3001 root@${VPS_IP:-vps_ip}${NC} -> ${CYAN}http://localhost:3001${NC}"
-echo -e "   Tài khoản Grafana    : admin / ${GRAFANA_PASSWORD:-AdminSecure2026@Pass}"
+echo -e "   Tài khoản Grafana    : ${GRAFANA_USER:-admin} / (mật khẩu GRAFANA_PASSWORD trong .env)"
 echo -e "====================================================================\n"

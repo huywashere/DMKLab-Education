@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BookReaderPage } from "@/features/books/BookReaderPage";
+import { CloudLibrary } from "@/features/books/CloudLibrary";
 import { SocraticChatbot } from "@/features/student/SocraticChatbot";
 
 export default function DedicatedBooksPage() {
@@ -58,6 +59,13 @@ export default function DedicatedBooksPage() {
       />
 
       <main className="flex-1">
+        <CloudLibrary
+          onAskTutor={(doc) => {
+            setActiveBookTitle(doc.title);
+            setActiveChapterTitle("");
+            setIsAiChatOpen(true);
+          }}
+        />
         <BookReaderPage
           onBackToHome={() => {
             window.location.href = "/";

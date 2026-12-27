@@ -49,6 +49,7 @@ class CloudinaryStorageServiceTest {
 
     @Test
     void createsSignedVideoUploadWithoutLeakingSecret() {
+        properties.getCloudinary().setHlsEager(""); // eager có test riêng bên dưới
         StorageDto.PresignedUploadResponse res = service.createPresignedUploadUrl(
                 "Toán lớp 5 - phân số.mp4", "video/mp4", 5_000_000L, "videos");
 
@@ -113,13 +114,15 @@ class CloudinaryStorageServiceTest {
     }
 
     @Test
-    void eagerHlsIsSignedOnlyWhenConfiguredAndOnlyForVideos() {
+    void eagerHlsIsSignedByDefaultOnlyForVideosAndCanBeTurnedOff() {
+        properties.getCloudinary().setHlsEager("");
         assertFalse(service.createPresignedUploadUrl("a.mp4", "video/mp4", 10L, "videos")
                 .getFormFields().containsKey("eager"));
 
-        properties.getCloudinary().setHlsEager("sp_auto,f_m3u8");
+        properties.getCloudinary().setHlsEager(new StorageProperties().getCloudinary().getHlsEager());
         Map<String, String> video = service.createPresignedUploadUrl("a.mp4", "video/mp4", 10L, "videos").getFormFields();
-        assertEquals("sp_auto,f_m3u8", video.get("eager"));
+        // Phải tạo đúng bản mà URL phát sp_auto/<id>.m3u8 sẽ đọc.
+        assertEquals("sp_auto/m3u8", video.get("eager"));
         assertEquals("true", video.get("eager_async"));
         // Chữ ký phải bao gồm eager và eager_async, nếu không Cloudinary từ chối.
         Map<String, String> signed = new TreeMap<>(video);

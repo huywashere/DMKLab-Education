@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, Home, BookOpen, ArrowLeft } from "lucide-react";
+import { Compass, Home, BookOpen, ArrowLeft } from "@/components/icons";
 
 export default function NotFound() {
   return (

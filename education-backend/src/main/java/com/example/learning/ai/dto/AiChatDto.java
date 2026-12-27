@@ -1,6 +1,7 @@
 package com.example.learning.ai.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -40,8 +41,8 @@ public class AiChatDto {
         @Size(max = 100, message = "Tên môn học tối đa 100 ký tự")
         private String contextSubject;
 
-        @Pattern(regexp = "(?i)SOCRATIC|GRADE_ADAPTED|PRACTICE|ERROR_DIAGNOSIS|CITE_LESSON",
-                message = "Chế độ phải là SOCRATIC, GRADE_ADAPTED, PRACTICE, ERROR_DIAGNOSIS hoặc CITE_LESSON")
+        @Pattern(regexp = "(?i)SOCRATIC|SOLVE|GRADE_ADAPTED|PRACTICE|ERROR_DIAGNOSIS|CITE_LESSON",
+                message = "Chế độ phải là SOCRATIC, SOLVE, GRADE_ADAPTED, PRACTICE, ERROR_DIAGNOSIS hoặc CITE_LESSON")
         private String mode;
 
         @Min(value = 1, message = "Khối lớp phải từ 1 đến 12")
@@ -50,6 +51,35 @@ public class AiChatDto {
 
         @Size(max = MAX_MESSAGE_LENGTH, message = "Câu trả lời tối đa " + MAX_MESSAGE_LENGTH + " ký tự")
         private String studentAnswer;
+
+        /** Model học sinh chọn (tên trong GET /ai/models). Trống hoặc "auto" = tự chọn theo tầng. */
+        @Pattern(regexp = "[a-z0-9_-]{1,30}", message = "Tên model không hợp lệ")
+        private String preferredModel;
+
+        public static final int MAX_IMAGE_DATA_URL = 3_000_000;
+
+        /** Ảnh đề bài dạng data URL PNG/JPEG/WEBP, tối đa khoảng 2 MB. */
+        @Size(max = MAX_IMAGE_DATA_URL, message = "Ảnh quá lớn, tối đa khoảng 2 MB")
+        @Pattern(regexp = "data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}", message = "Ảnh phải là PNG, JPEG hoặc WEBP")
+        private String imageDataUrl;
+
+        /** Chỉ dùng cho khách chưa đăng nhập (máy chủ không lưu phiên của khách): vài tin gần nhất để gia sư hiểu ngữ cảnh. */
+        @Valid
+        @Size(max = 10, message = "Lịch sử tối đa 10 tin")
+        private List<HistoryItem> history;
+    }
+
+    public record HistoryItem(
+            @Pattern(regexp = "user|assistant", message = "Vai trò phải là user hoặc assistant") String role,
+            @NotBlank @Size(max = ChatRequest.MAX_MESSAGE_LENGTH) String content) {
+    }
+
+    /** Phiên học gần nhất của học sinh; sessionId null khi chưa hỏi lần nào. */
+    public record LatestSession(UUID sessionId, List<MessageItem> messages) {
+    }
+
+    /** Một model học sinh có thể chọn. Không chứa khoá hay địa chỉ máy chủ. */
+    public record ModelOption(String id, String model, boolean vision) {
     }
 
     @Data
@@ -70,6 +100,8 @@ public class AiChatDto {
         private InteractiveQuizDto interactiveQuiz;
         private List<CitationDto> citations;
         private String misconceptionReason;
+        /** Kết quả cuối cùng của bài tập (chế độ giải bài), để giao diện hiện nổi bật. Reply cũng có dòng "Đáp án: ...". */
+        private String finalAnswer;
         private String safetyWarning;
         /** "OPENAI" khi model thật trả lời, "FALLBACK" khi dùng bộ máy viết sẵn. */
         private String engine;

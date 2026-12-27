@@ -2,28 +2,19 @@
 
 import { useRouter } from "next/navigation";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { User, Grade, Lesson } from "@/types";
 import { MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import dynamic from "next/dynamic";
+import { PageLoader } from "@/components/ui/Loader";
 import { Homepage } from "@/features/student/homepage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 
-// Fast lightweight loading skeleton for code-split components
-const ViewSkeleton = () => (
-  <div className="max-w-5xl mx-auto px-4 py-16 space-y-6 animate-pulse">
-    <div className="h-8 bg-slate-200 rounded-lg w-1/3 mx-auto" />
-    <div className="h-4 bg-slate-200 rounded w-2/3 mx-auto" />
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8">
-      <div className="h-48 bg-slate-200 rounded-2xl" />
-      <div className="h-48 bg-slate-200 rounded-2xl" />
-      <div className="h-48 bg-slate-200 rounded-2xl" />
-    </div>
-  </div>
-);
+// Hiện khi một trang tách mã (dynamic import) đang tải.
+const ViewSkeleton = () => <PageLoader />;
 
 // Code-split dynamic imports: loaded on-demand only when user opens each view
 const LessonRoom = dynamic(
@@ -62,24 +53,37 @@ const BookReaderPage = dynamic(
   { loading: () => <ViewSkeleton /> }
 );
 
+type View =
+  | "home"
+  | "dashboard"
+  | "lesson"
+  | "admin"
+  | "login"
+  | "register"
+  | "profile"
+  | "about"
+  | "articles"
+  | "books"
+  | "contact";
+
+// Các trang được ghi lên thanh địa chỉ (/?view=...), để tải lại hay gửi link vẫn mở đúng trang.
+const URL_VIEWS: View[] = ["dashboard", "login", "register", "profile", "about", "articles", "books", "contact"];
+
+/** Đường dẫn của một trang: bài học dùng /?lessonId=... (trang /dashboard cũng mở bài bằng dạng này). */
+function urlFor(view: View, lessonId: string | null): string {
+  if (view === "lesson" && lessonId) return `/?lessonId=${encodeURIComponent(lessonId)}`;
+  if (URL_VIEWS.includes(view)) return `/?view=${view}`;
+  return "/";
+}
+
 export default function HomePage() {
   const router = useRouter();
   // Mặc định là khách; chỉ coi là đã đăng nhập khi backend xác nhận token (/auth/me).
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]); // Lớp 5
-  const [activeView, setActiveView] = useState<
-    | "home"
-    | "dashboard"
-    | "lesson"
-    | "admin"
-    | "login"
-    | "register"
-    | "profile"
-    | "about"
-    | "articles"
-    | "books"
-    | "contact"
-  >("home");
+  const [activeView, setActiveView] = useState<View>("home");
+  // Id bài đang mở (kể cả khi đang tải), dùng cho thanh địa chỉ.
+  const [lessonId, setLessonId] = useState<string | null>(null);
   // Bài đang mở và các bài cùng môn, lấy từ danh mục thật (/catalog).
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null);
   const [lessonPlaylist, setLessonPlaylist] = useState<Lesson[]>([]);
@@ -92,6 +96,7 @@ export default function HomePage() {
   // Câu hỏi soạn sẵn (ví dụ "Hỏi AI về đoạn này" trong video) để điền vào khung chat.
   const [chatDraft, setChatDraft] = useState<string | undefined>(undefined);
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
+  const isGuestRef = useRef(false);
 
   useEffect(() => {
     // 1. Check backend connection & live grades
@@ -112,12 +117,13 @@ export default function HomePage() {
     api
       .getMyProfile()
       .then((profile) => {
-        if (profile) {
-          setCurrentUser(profile);
-        }
+        if (!profile) throw new Error("guest");
+        setCurrentUser(profile);
       })
       .catch(() => {
-        // không xác nhận được phiên: vẫn là khách
+        // Không xác nhận được phiên: vẫn là khách. Link tới trang cần đăng nhập thì chuyển sang đăng nhập.
+        isGuestRef.current = true;
+        setActiveView((v) => (v === "profile" || v === "dashboard" ? "login" : v));
       });
 
     api
@@ -127,12 +133,14 @@ export default function HomePage() {
   }, []);
 
   const handleLoginSuccess = (user: User) => {
+    isGuestRef.current = false;
     setCurrentUser(user);
     setActiveView("profile");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleRegisterSuccess = (user: User) => {
+    isGuestRef.current = false;
     setCurrentUser(user);
     setActiveView("profile");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -140,6 +148,7 @@ export default function HomePage() {
 
   const handleLogout = () => {
     api.clearToken();
+    isGuestRef.current = true;
     setCurrentUser(null);
     setActiveView("login");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -148,10 +157,10 @@ export default function HomePage() {
   /** Mở bài học thật: tải chi tiết bài và danh sách bài cùng môn từ backend. */
   async function openLessonById(lessonId: string, preview?: Lesson) {
     setLessonError(null);
-    if (preview) {
-      setSelectedLesson(preview);
-      setLessonPlaylist([]);
-    }
+    setLessonId(lessonId);
+    // Không có bản xem trước thì hiện "Đang mở", không để bài cũ hiện trong lúc tải.
+    setSelectedLesson(preview ?? null);
+    setLessonPlaylist([]);
     setActiveView("lesson");
     window.scrollTo({ top: 0, behavior: "smooth" });
     try {
@@ -169,22 +178,50 @@ export default function HomePage() {
     }
   }
 
+  // Chuyển bài trong danh sách của phòng học: cập nhật gia sư AI và thanh địa chỉ.
+  const handleActiveLessonChange = useCallback((lesson: Lesson) => {
+    setChatLesson(lesson);
+    setLessonId(lesson.id);
+  }, []);
+
   const handleOpenLesson = (lesson: Lesson) => {
     void openLessonById(lesson.id, lesson);
   };
 
-  // Mở thẳng một bài từ đường dẫn /?lessonId=... (ví dụ từ trang /dashboard), một lần khi tải trang.
-  const lessonIdHandledRef = useRef(false);
+  /** Mở trang theo thanh địa chỉ: /?lessonId=..., /?view=..., hoặc trang chủ. */
+  function applyUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const lessonIdParam = params.get("lessonId");
+    const viewParam = params.get("view") as View | null;
+    if (lessonIdParam) return void openLessonById(lessonIdParam);
+    const view = viewParam && URL_VIEWS.includes(viewParam) ? viewParam : "home";
+    setActiveView(isGuestRef.current && (view === "profile" || view === "dashboard") ? "login" : view);
+  }
+
+  // Đọc thanh địa chỉ một lần khi tải trang, và mỗi lần bấm Back/Forward của trình duyệt.
+  const urlReadyRef = useRef(false);
   useEffect(() => {
-    if (lessonIdHandledRef.current) return;
-    lessonIdHandledRef.current = true;
-    const lessonIdParam = new URLSearchParams(window.location.search).get("lessonId");
-    if (lessonIdParam) {
-      // Đặt trong timeout để không gọi setState đồng bộ ngay trong effect.
-      setTimeout(() => void openLessonById(lessonIdParam), 0);
-    }
+    // Đặt trong timeout để không gọi setState đồng bộ ngay trong effect.
+    const timer = setTimeout(() => {
+      urlReadyRef.current = true;
+      applyUrl();
+    }, 0);
+    window.addEventListener("popstate", applyUrl);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("popstate", applyUrl);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Ghi trang đang xem lên thanh địa chỉ (mỗi lần đổi trang là một mục trong lịch sử, nên Back hoạt động).
+  useEffect(() => {
+    if (!urlReadyRef.current) return;
+    const target = urlFor(activeView, lessonId);
+    if (target !== window.location.pathname + window.location.search) {
+      window.history.pushState(null, "", target);
+    }
+  }, [activeView, lessonId]);
 
   const handleCompleteLesson = () => {
     if (currentUser) {
@@ -215,7 +252,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#0B1120] pb-14 md:pb-0">
       <Header
         currentUser={currentUser}
         activeView={
@@ -271,6 +308,11 @@ export default function HomePage() {
             selectedGrade={selectedGrade}
             onOpenLesson={handleOpenLesson}
             onOpenAiChat={() => setIsAiChatOpen(true)}
+            onOpenRegister={() => {
+              setActiveView("register");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onOpenContact={handleOpenContact}
           />
         )}
 
@@ -377,7 +419,7 @@ export default function HomePage() {
         )}
 
         {activeView === "lesson" && selectedLesson && (
-          <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <div className="max-w-7xl w-full mx-auto pt-6">
             <LessonRoom
               currentLesson={selectedLesson}
               playlist={lessonPlaylist}
@@ -390,7 +432,7 @@ export default function HomePage() {
                 setIsAiChatOpen(true);
               }}
               onCompleteLesson={handleCompleteLesson}
-              onActiveLessonChange={setChatLesson}
+              onActiveLessonChange={handleActiveLessonChange}
             />
           </div>
         )}

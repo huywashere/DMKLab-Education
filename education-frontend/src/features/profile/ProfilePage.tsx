@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { User } from "@/types";
-import { api } from "@/lib/api";
+import { api, type AuthSession } from "@/lib/api";
 import {
   User as UserIcon,
   Flame,
@@ -31,37 +31,31 @@ import {
   AlertTriangle,
   ChevronRight,
   TrendingUp,
-} from "lucide-react";
+} from "@/components/icons";
 import {
-  FcRating,
-  FcDiploma1,
-  FcDiploma2,
-  FcReadingEbook,
-  FcBarChart,
-  FcSafe,
-  FcKey,
-  FcCheckmark,
-  FcIdea,
-  FcCalendar,
-  FcApproval,
-  FcGraduationCap,
-} from "react-icons/fc";
-import {
-  PiStudentFill,
-  PiGraduationCapFill,
-  PiFireFill,
-  PiTrophyFill,
-  PiLightningFill,
-  PiBooksFill,
   PiAtomFill,
+  PiBookOpenTextDuotone,
   PiBrainFill,
-  PiSparkleFill,
+  PiCalendarBlankDuotone,
+  PiCertificateDuotone,
+  PiChartBarDuotone,
+  PiCheckCircleDuotone,
+  PiFireFill,
+  PiFunctionDuotone,
+  PiGraduationCapDuotone,
+  PiGraduationCapFill,
+  PiLightbulbDuotone,
+  PiMedalDuotone,
   PiPencilSimpleFill,
-  PiShieldCheckFill,
+  PiRobotFill,
+  PiSealCheckDuotone,
+  PiSignOutBold,
+  PiSparkleFill,
+  PiStarDuotone,
+  PiStudentFill,
+  PiTrophyFill,
+  PiVaultDuotone,
 } from "react-icons/pi";
-import { FaArrowRightFromBracket, FaStar } from "react-icons/fa6";
-import { TbMathFunction } from "react-icons/tb";
-import { RiRobot2Fill, RiSparklingFill } from "react-icons/ri";
 import { AVATAR_OPTIONS, PROFILE_BADGES } from "./profileData";
 
 interface ProfilePageProps {
@@ -72,6 +66,37 @@ interface ProfilePageProps {
   onOpenAiChat?: () => void;
 }
 
+interface DeviceSession {
+  id: string;
+  device: string;
+  browser: string;
+  ip: string;
+  lastActive: string;
+  isCurrent: boolean;
+  type: "laptop" | "smartphone" | "tablet";
+}
+
+/** Tên thiết bị đọc từ User-Agent: chỉ để người dùng nhận ra máy của mình, không dùng cho bảo mật. */
+function toDeviceSession(s: AuthSession): DeviceSession {
+  const ua = s.userAgent || "";
+  const type = /iPad|Tablet/i.test(ua) ? "tablet" : /iPhone|Android.*Mobile|Mobile/i.test(ua) ? "smartphone" : "laptop";
+  const os = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android"
+    : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "Thiết bị không rõ";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox"
+    : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : ua ? "Ứng dụng khác" : "Không rõ trình duyệt";
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(s.lastUsedAt).getTime()) / 60000));
+  const ago = minutes < 1 ? "vừa xong" : minutes < 60 ? `${minutes} phút trước`
+    : minutes < 1440 ? `${Math.round(minutes / 60)} giờ trước` : `${Math.round(minutes / 1440)} ngày trước`;
+  return {
+    id: s.id,
+    device: os,
+    browser,
+    ip: s.ipAddress || "không rõ",
+    lastActive: s.current ? "Đang dùng" : `Hoạt động ${ago}`,
+    isCurrent: s.current,
+    type,
+  };
+}
 export const ProfilePage: React.FC<ProfilePageProps> = ({
   currentUser,
   onUpdateUser,
@@ -100,72 +125,174 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [copiedToken, setCopiedToken] = useState(false);
   const rawToken = api.getToken() || "Chưa có token (Phiên khách)";
 
-  // Email verification state
-  const [isEmailVerified, setIsEmailVerified] = useState(true);
+  // Xác minh email bằng mã 6 số gửi qua email.
+  const isEmailVerified = Boolean(currentUser.emailVerified);
   const [isSendingVerifyEmail, setIsSendingVerifyEmail] = useState(false);
-  const [emailVerifyMsg, setEmailVerifyMsg] = useState<string | null>(null);
+  const [emailVerifyMsg, setEmailVerifyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [emailCode, setEmailCode] = useState("");
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
 
-  // Active Sessions State
-  const [sessions, setSessions] = useState([
-    {
-      id: "sess-win-01",
-      device: "Windows 11 PC",
-      browser: "Google Chrome 134",
-      ip: "192.168.1.105 (Hà Nội, VN)",
-      lastActive: "Đang hoạt động (Thiết bị này)",
-      isCurrent: true,
-      type: "laptop",
-    },
-    {
-      id: "sess-ios-02",
-      device: "iPhone 15 Pro",
-      browser: "Mobile Safari 18",
-      ip: "14.241.12.88 (TP. Hồ Chí Minh, VN)",
-      lastActive: "Hoạt động 2 giờ trước",
-      isCurrent: false,
-      type: "smartphone",
-    },
-    {
-      id: "sess-pad-03",
-      device: "iPad Air 5",
-      browser: "Safari Tablet",
-      ip: "113.161.45.22 (Đà Nẵng, VN)",
-      lastActive: "Hoạt động hôm qua",
-      isCurrent: false,
-      type: "tablet",
-    },
-  ]);
+  // Thiết bị đang đăng nhập: lấy từ backend (bảng auth_sessions).
+  const [sessions, setSessions] = useState<DeviceSession[]>([]);
+  const [sessionsVersion, setSessionsVersion] = useState(0);
   const [sessionActionMsg, setSessionActionMsg] = useState<string | null>(null);
 
-  // 2FA TOTP State
-  const [is2FaEnabled, setIs2FaEnabled] = useState(
-    currentUser.role === "ADMIN" || currentUser.role === "SUPER_ADMIN"
-  );
-  const [show2FaModal, setShow2FaModal] = useState(false);
+  // Xác thực 2 lớp (TOTP): bí mật do máy chủ tạo, chỉ hiện một lần lúc thiết lập.
+  const is2FaEnabled = Boolean(currentUser.twoFactorEnabled);
+  const [twoFaStep, setTwoFaStep] = useState<null | "setup" | "recovery" | "disable">(null);
+  const [twoFaSetup, setTwoFaSetup] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [twoFaCode, setTwoFaCode] = useState("");
+  const [twoFaPassword, setTwoFaPassword] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [twoFaError, setTwoFaError] = useState<string | null>(null);
+  const [twoFaBusy, setTwoFaBusy] = useState(false);
 
-  const handleSendVerificationEmail = () => {
+  // Tải dữ liệu và xoá tài khoản.
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteCode, setDeleteCode] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [dataBusy, setDataBusy] = useState(false);
+
+  const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+
+  const handleSendVerificationEmail = async () => {
     setIsSendingVerifyEmail(true);
     setEmailVerifyMsg(null);
-    setTimeout(() => {
+    try {
+      setEmailVerifyMsg({ ok: true, text: await api.sendEmailVerificationCode() });
+      setEmailCodeSent(true);
+    } catch (err) {
+      setEmailVerifyMsg({ ok: false, text: errorText(err, "Không gửi được mã xác minh.") });
+    } finally {
       setIsSendingVerifyEmail(false);
-      setEmailVerifyMsg(
-        "✓ Đã gửi email xác minh đến " + currentUser.email + ". Vui lòng kiểm tra hộp thư!"
-      );
-    }, 800);
+    }
   };
 
-  const handleRevokeSession = (sessionId: string) => {
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    setSessionActionMsg("Đã thu hồi phiên đăng nhập và vô hiệu hóa JWT trên thiết bị.");
-    setTimeout(() => setSessionActionMsg(null), 3000);
+  const handleVerifyEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSendingVerifyEmail(true);
+    try {
+      onUpdateUser(await api.verifyEmail(emailCode));
+      setEmailVerifyMsg({ ok: true, text: "Email đã được xác minh." });
+      setEmailCode("");
+      setEmailCodeSent(false);
+    } catch (err) {
+      setEmailVerifyMsg({ ok: false, text: errorText(err, "Mã xác minh không đúng.") });
+    } finally {
+      setIsSendingVerifyEmail(false);
+    }
   };
 
-  const handleRevokeAllOtherSessions = () => {
-    setSessions((prev) => prev.filter((s) => s.isCurrent));
-    setSessionActionMsg("Đã thu hồi thành công toàn bộ phiên đăng nhập trên các thiết bị khác!");
-    setTimeout(() => setSessionActionMsg(null), 3500);
+  const closeTwoFa = () => {
+    setTwoFaStep(null);
+    setTwoFaSetup(null);
+    setTwoFaCode("");
+    setTwoFaPassword("");
+    setRecoveryCodes([]);
+    setTwoFaError(null);
   };
 
+  const startTwoFaSetup = async () => {
+    setTwoFaError(null);
+    setTwoFaBusy(true);
+    try {
+      setTwoFaSetup(await api.setupTwoFactor());
+      setTwoFaStep("setup");
+    } catch (err) {
+      setTwoFaError(errorText(err, "Không tạo được mã thiết lập."));
+    } finally {
+      setTwoFaBusy(false);
+    }
+  };
+
+  const handleEnableTwoFa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTwoFaBusy(true);
+    setTwoFaError(null);
+    try {
+      setRecoveryCodes(await api.enableTwoFactor(twoFaCode));
+      setTwoFaStep("recovery");
+      setTwoFaCode("");
+      onUpdateUser({ ...currentUser, twoFactorEnabled: true });
+    } catch (err) {
+      setTwoFaError(errorText(err, "Mã xác thực không đúng."));
+    } finally {
+      setTwoFaBusy(false);
+    }
+  };
+
+  const handleDisableTwoFa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTwoFaBusy(true);
+    setTwoFaError(null);
+    try {
+      await api.disableTwoFactor(twoFaPassword, twoFaCode);
+      onUpdateUser({ ...currentUser, twoFactorEnabled: false });
+      closeTwoFa();
+    } catch (err) {
+      setTwoFaError(errorText(err, "Không tắt được xác thực 2 lớp."));
+    } finally {
+      setTwoFaBusy(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setDataBusy(true);
+    try {
+      const url = URL.createObjectURL(await api.exportMyData());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `dmklab-du-lieu-${currentUser.username}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setSessionActionMsg(errorText(err, "Không tải được dữ liệu."));
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDataBusy(true);
+    setDeleteError(null);
+    try {
+      await api.deleteMyAccount(deletePassword, is2FaEnabled ? deleteCode : undefined);
+      setShowDeleteModal(false);
+      onLogout();
+    } catch (err) {
+      setDeleteError(errorText(err, "Không xoá được tài khoản."));
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== "security") return;
+    api.getSessions()
+      .then((list) => setSessions(list.map(toDeviceSession)))
+      .catch((err: Error) => setSessionActionMsg(err.message));
+  }, [activeTab, sessionsVersion]);
+
+  const handleRevokeSession = async (sessionId: string) => {
+    try {
+      await api.revokeSession(sessionId);
+      setSessionActionMsg("Đã đăng xuất thiết bị. Thiết bị đó phải đăng nhập lại.");
+    } catch (err) {
+      setSessionActionMsg((err as Error).message);
+    }
+    setSessionsVersion((v) => v + 1);
+  };
+
+  const handleRevokeAllOtherSessions = async () => {
+    try {
+      setSessionActionMsg(await api.revokeOtherSessions());
+    } catch (err) {
+      setSessionActionMsg((err as Error).message);
+    }
+    setSessionsVersion((v) => v + 1);
+  };
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsUpdating(true);
@@ -305,7 +432,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <span>{currentUser.email}</span>
                     <span>•</span>
                     <span className="inline-flex items-center gap-1">
-                      <FcCalendar className="w-3.5 h-3.5" />
+                      <PiCalendarBlankDuotone className="w-3.5 h-3.5 text-rose-500" />
                       <span>Tham gia từ Tháng 10, 2026</span>
                     </span>
                   </p>
@@ -330,7 +457,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   onClick={onLogout}
                   className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 font-bold text-xs transition cursor-pointer flex items-center gap-1.5 active:scale-95"
                 >
-                  <FaArrowRightFromBracket className="w-3.5 h-3.5 text-rose-500" />
+                  <PiSignOutBold className="w-3.5 h-3.5 text-rose-500" />
                   <span>Đăng xuất</span>
                 </button>
               </div>
@@ -342,7 +469,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {/* Card 1: Energy Points (XP) */}
               <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/50 flex items-center gap-3.5 shadow-2xs group hover:scale-101 transition-transform">
                 <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/60 text-amber-500 flex items-center justify-center shrink-0 shadow-xs">
-                  <FcRating className="w-7 h-7" />
+                  <PiStarDuotone className="w-7 h-7 text-amber-500" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
@@ -378,7 +505,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {/* Card 3: Badges Achieved */}
               <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/50 flex items-center gap-3.5 shadow-2xs group hover:scale-101 transition-transform">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/60 flex items-center justify-center shrink-0 shadow-xs">
-                  <FcDiploma1 className="w-7 h-7" />
+                  <PiCertificateDuotone className="w-7 h-7 text-indigo-500" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
@@ -396,7 +523,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {/* Card 4: Completed Lessons (Replaces the dry JWT HMAC-512 jargon) */}
               <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/50 flex items-center gap-3.5 shadow-2xs group hover:scale-101 transition-transform">
                 <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center shrink-0 shadow-xs">
-                  <FcReadingEbook className="w-7 h-7" />
+                  <PiBookOpenTextDuotone className="w-7 h-7 text-sky-500" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
@@ -425,7 +552,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
-            <FcBarChart className="w-4 h-4" />
+            <PiChartBarDuotone className="w-4 h-4 text-emerald-500" />
             <span>Tổng quan & Lộ trình học</span>
           </button>
 
@@ -437,7 +564,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
-            <FcDiploma2 className="w-4 h-4" />
+            <PiMedalDuotone className="w-4 h-4 text-amber-600" />
             <span>Bộ sưu tập Huy hiệu DMKLab (4/6)</span>
           </button>
 
@@ -449,7 +576,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
-            <FcSafe className="w-4 h-4" />
+            <PiVaultDuotone className="w-4 h-4 text-slate-500" />
             <span>Bảo mật & Phiên JWT</span>
           </button>
         </div>
@@ -488,7 +615,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <div className="flex items-center justify-between text-xs font-bold">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-blue-100 dark:bg-blue-950 text-[#1865F2] flex items-center justify-center">
-                          <TbMathFunction className="w-3.5 h-3.5" />
+                          <PiFunctionDuotone className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-slate-800 dark:text-slate-200">Toán học 10 • Đại số & Hình học không gian</span>
                       </div>
@@ -528,7 +655,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <div className="flex items-center justify-between text-xs font-bold">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-600 flex items-center justify-center">
-                          <FcIdea className="w-3.5 h-3.5" />
+                          <PiLightbulbDuotone className="w-3.5 h-3.5 text-amber-400" />
                         </div>
                         <span className="text-slate-800 dark:text-slate-200">Hóa học 10 • Cấu tạo nguyên tử & Bảng tuần hoàn</span>
                       </div>
@@ -548,7 +675,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     <div className="flex items-center justify-between text-xs font-bold">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
-                          <RiRobot2Fill className="w-3.5 h-3.5" />
+                          <PiRobotFill className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-slate-800 dark:text-slate-200">Lập trình Python & Tư duy Trí Tuệ Nhân Tạo</span>
                       </div>
@@ -585,7 +712,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071326] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 flex items-center justify-center shrink-0">
-                        <FcCheckmark className="w-5 h-5" />
+                        <PiCheckCircleDuotone className="w-5 h-5 text-emerald-500" />
                       </div>
                       <div>
                         <p className="font-bold text-slate-900 dark:text-slate-100">
@@ -602,7 +729,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071326] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 text-[#1865F2] flex items-center justify-center shrink-0">
-                        <FcRating className="w-5 h-5" />
+                        <PiStarDuotone className="w-5 h-5 text-amber-500" />
                       </div>
                       <div>
                         <p className="font-bold text-slate-900 dark:text-slate-100">
@@ -642,7 +769,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {/* Student School & Account Card */}
               <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-4">
                 <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <FcGraduationCap className="w-5 h-5" />
+                  <PiGraduationCapDuotone className="w-5 h-5 text-indigo-600" />
                   <h3 className="font-black text-sm text-slate-900 dark:text-white">
                     Thông tin học tập & Trường lớp
                   </h3>
@@ -679,7 +806,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="bg-gradient-to-br from-[#0B2138] to-[#0A2540] text-white rounded-3xl p-6 shadow-md space-y-3 relative overflow-hidden">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-[#14BF96]">
-                    <RiSparklingFill className="w-4 h-4 animate-spin" />
+                    <PiSparkleFill className="w-4 h-4 animate-spin" />
                   </div>
                   <div>
                     <h4 className="font-black text-sm">Gia sư DMK AI Tutor</h4>
@@ -704,7 +831,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2">
-                    <FcApproval className="w-5 h-5" />
+                    <PiSealCheckDuotone className="w-5 h-5 text-emerald-500" />
                     <h4 className="font-black text-xs text-slate-900 dark:text-white">
                       Mục tiêu tuần này
                     </h4>
@@ -746,7 +873,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                  <FcDiploma1 className="w-6 h-6" />
+                  <PiCertificateDuotone className="w-6 h-6 text-indigo-500" />
                   <span>Bộ sưu tập Huy hiệu DMKLab</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -966,79 +1093,144 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               {emailVerifyMsg && (
-                <div className="mb-4 p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{emailVerifyMsg}</span>
+                <div
+                  role="status"
+                  className={`mb-4 p-3 rounded-2xl border text-xs flex items-center gap-2 ${
+                    emailVerifyMsg.ok
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                      : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300"
+                  }`}
+                >
+                  {emailVerifyMsg.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                  <span>{emailVerifyMsg.text}</span>
                 </div>
               )}
 
               <div className="space-y-4 text-xs">
-                {/* Email Verification Status */}
                 <div className="p-3.5 bg-slate-50 dark:bg-[#071328] rounded-2xl border border-slate-200/80 dark:border-slate-800">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-2 gap-2">
                     <span className="font-bold text-slate-700 dark:text-slate-300">Email tài khoản:</span>
-                    <span className="font-mono text-slate-600 dark:text-slate-400">{currentUser.email}</span>
+                    <span className="font-mono text-slate-600 dark:text-slate-400 truncate">{currentUser.email}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Trạng thái xác thực:</span>
+                    <span className="text-slate-500 dark:text-slate-400">Trạng thái xác minh:</span>
                     {isEmailVerified ? (
                       <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full text-[11px]">
                         <Check className="w-3.5 h-3.5" />
-                        Đã xác minh (Verified)
+                        Đã xác minh
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-400 bg-amber-100/70 px-2.5 py-0.5 rounded-full text-[11px]">
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-full text-[11px]">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         Chưa xác minh
                       </span>
                     )}
                   </div>
-                  <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleSendVerificationEmail}
-                      disabled={isSendingVerifyEmail}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition cursor-pointer"
-                    >
-                      {isSendingVerifyEmail ? "Đang gửi..." : "Gửi lại email xác thực"}
-                    </button>
-                  </div>
+                  {!isEmailVerified && (
+                    <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                      {emailCodeSent && (
+                        <form onSubmit={handleVerifyEmail} className="flex gap-2">
+                          <label htmlFor="email_verify_code" className="sr-only">Mã xác minh email</label>
+                          <input
+                            id="email_verify_code"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            required
+                            value={emailCode}
+                            onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
+                            placeholder="Mã 6 số trong email"
+                            className="flex-1 min-h-11 px-3 font-mono tracking-widest bg-white dark:bg-[#0B172E] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingVerifyEmail || emailCode.length !== 6}
+                            className="min-h-11 px-4 rounded-xl bg-[#1865F2] hover:bg-[#1557D0] text-white font-bold disabled:opacity-50 cursor-pointer"
+                          >
+                            Xác minh
+                          </button>
+                        </form>
+                      )}
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={handleSendVerificationEmail}
+                          disabled={isSendingVerifyEmail}
+                          className="min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition cursor-pointer disabled:opacity-50"
+                        >
+                          {isSendingVerifyEmail ? "Đang gửi..." : emailCodeSent ? "Gửi lại mã" : "Gửi mã xác minh"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* 2FA / TOTP Section */}
                 <div className="p-3.5 bg-slate-50 dark:bg-[#071328] rounded-2xl border border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-2">
                       <QrCode className="w-4 h-4 text-purple-600" />
-                      <span className="font-bold text-slate-800 dark:text-slate-200">
-                        Xác thực 2 yếu tố (TOTP / OTP):
-                      </span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200">Xác thực 2 lớp:</span>
                     </div>
                     <span
-                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-black uppercase px-2 py-0.5 rounded-full ${
                         is2FaEnabled
                           ? "bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300"
-                          : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          : "bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-400"
                       }`}
                     >
-                      {is2FaEnabled ? "Đang Bật" : "Chưa kích hoạt"}
+                      {is2FaEnabled ? "Đang bật" : "Chưa bật"}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
-                    Kích hoạt mã xác thực 6 chữ số qua ứng dụng Google Authenticator để gia tăng an toàn.
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mb-3">
+                    {is2FaEnabled
+                      ? "Mỗi lần đăng nhập cần thêm mã 6 số từ ứng dụng Authenticator trên điện thoại."
+                      : "Khuyên dùng cho giáo viên và quản trị viên: kẻ biết mật khẩu vẫn không đăng nhập được nếu không có điện thoại của bạn."}
                   </p>
+                  {twoFaError && !twoFaStep && <p role="alert" className="mb-2 text-[11px] text-rose-700">{twoFaError}</p>}
                   <button
                     type="button"
-                    onClick={() => setShow2FaModal(true)}
-                    className="w-full py-2 px-3 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 rounded-xl font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                    disabled={twoFaBusy}
+                    onClick={() => (is2FaEnabled ? setTwoFaStep("disable") : startTwoFaSetup())}
+                    className={`w-full min-h-11 px-3 rounded-xl font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 border ${
+                      is2FaEnabled
+                        ? "bg-white dark:bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
+                        : "bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800"
+                    }`}
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Cấu hình ứng dụng Google Authenticator (MFA)</span>
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{is2FaEnabled ? "Tắt xác thực 2 lớp" : "Bật xác thực 2 lớp"}</span>
                   </button>
                 </div>
               </div>
             </div>
 
+            {/* Dữ liệu cá nhân: tải về và xoá tài khoản (Nghị định 13/2023) */}
+            <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
+              <h3 className="font-black text-sm text-slate-900 dark:text-white mb-1">Dữ liệu của bạn</h3>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400 mb-4">
+                Tải về hồ sơ, tiến độ học và lịch sử trò chuyện với gia sư AI dưới dạng tệp JSON, hoặc xoá tài khoản.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={handleExportData}
+                  disabled={dataBusy}
+                  className="flex-1 min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Tải dữ liệu của tôi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setShowDeleteModal(true);
+                  }}
+                  className="flex-1 min-h-11 px-3 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold cursor-pointer"
+                >
+                  Xoá tài khoản
+                </button>
+              </div>
+            </div>
             {/* Active Sessions & Session Revocation Card */}
             <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
               <div className="flex items-center justify-between mb-4">
@@ -1127,68 +1319,139 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         )}
       </div>
 
-      {/* 2FA SETUP MODAL */}
-      {show2FaModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B172E] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      {/* XÁC THỰC 2 LỚP: thiết lập, mã dự phòng, tắt */}
+      {twoFaStep && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="twofa_title">
+          <div className="bg-white dark:bg-[#0B172E] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
+              <h3 id="twofa_title" className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-purple-600" />
-                <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                  Thiết Lập Xác Thực 2 Yếu Tố (TOTP)
-                </h3>
-              </div>
-              <button
-                onClick={() => setShow2FaModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold text-xs cursor-pointer"
-              >
-                ✕
-              </button>
+                {twoFaStep === "disable" ? "Tắt xác thực 2 lớp" : twoFaStep === "recovery" ? "Lưu mã dự phòng" : "Bật xác thực 2 lớp"}
+              </h3>
+              {twoFaStep !== "recovery" && (
+                <button type="button" onClick={closeTwoFa} aria-label="Đóng" className="min-h-11 min-w-11 text-slate-500 hover:text-slate-800 dark:hover:text-white font-bold cursor-pointer">
+                  ✕
+                </button>
+              )}
             </div>
 
-            <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
-              <p>
-                1. Mở ứng dụng <strong>Google Authenticator</strong> hoặc <strong>Authy</strong> trên điện thoại của bạn.
-              </p>
+            {twoFaError && <p role="alert" className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">{twoFaError}</p>}
 
-              <div className="flex justify-center p-4 bg-slate-50 dark:bg-[#071328] rounded-2xl border border-slate-200 dark:border-slate-800">
-                <div className="text-center">
-                  <div className="w-36 h-36 bg-white border-2 border-slate-800 rounded-xl p-2 mx-auto flex items-center justify-center shadow-inner">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=otpauth://totp/DMKLab:${currentUser.username}?secret=JBSWY3DPEHPK3PXP&issuer=DMKLabEducation`}
-                      alt="2FA QR Code"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <span className="block mt-2 font-mono font-bold text-[11px] text-slate-700 bg-slate-200 dark:bg-slate-700 dark:text-slate-200 px-2 py-0.5 rounded">
-                    Khóa bí mật: JBSW Y3DP EHPK 3PXP
-                  </span>
+            {twoFaStep === "setup" && twoFaSetup && (
+              <form onSubmit={handleEnableTwoFa} className="space-y-4">
+                <p>
+                  1. Cài ứng dụng <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong> hoặc ứng dụng TOTP bất kỳ trên điện thoại.
+                </p>
+                <div>
+                  <p className="mb-2">2. Trong ứng dụng chọn thêm tài khoản, nhập khoá thiết lập sau (loại: theo thời gian):</p>
+                  <p className="font-mono font-bold text-sm text-center tracking-wider break-all p-3 bg-slate-100 dark:bg-[#071328] rounded-xl select-all">
+                    {twoFaSetup.secret.match(/.{1,4}/g)?.join(" ")}
+                  </p>
+                  <a href={twoFaSetup.otpauthUri} className="mt-2 inline-flex min-h-11 items-center font-bold text-[#1865F2] hover:underline">
+                    Đang dùng điện thoại? Mở thẳng ứng dụng Authenticator
+                  </a>
+                </div>
+                <div>
+                  <label htmlFor="twofa_enable_code" className="block mb-1.5">3. Nhập mã 6 số ứng dụng đang hiện:</label>
+                  <input
+                    id="twofa_enable_code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    maxLength={6}
+                    required
+                    value={twoFaCode}
+                    onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ""))}
+                    className="w-full min-h-11 text-center font-mono text-lg font-black tracking-[0.4em] bg-slate-50 dark:bg-[#071328] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <button type="submit" disabled={twoFaBusy || twoFaCode.length !== 6} className="w-full min-h-11 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold shadow-md cursor-pointer disabled:opacity-50">
+                  {twoFaBusy ? "Đang kiểm tra..." : "Bật xác thực 2 lớp"}
+                </button>
+              </form>
+            )}
+
+            {twoFaStep === "recovery" && (
+              <div className="space-y-4">
+                <p>
+                  Đã bật xác thực 2 lớp. Nếu mất điện thoại, bạn dùng một trong các <strong>mã dự phòng</strong> sau để đăng nhập (mỗi mã dùng một lần).
+                  Hãy chép hoặc in ra và cất ở nơi an toàn: mã chỉ hiện <strong>một lần</strong>.
+                </p>
+                <ul className="grid grid-cols-2 gap-2 font-mono font-bold text-sm text-center p-3 bg-slate-100 dark:bg-[#071328] rounded-xl select-all">
+                  {recoveryCodes.map((c) => <li key={c}>{c}</li>)}
+                </ul>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText(recoveryCodes.join("\n"))}
+                    className="flex-1 min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    Sao chép
+                  </button>
+                  <button type="button" onClick={closeTwoFa} className="flex-1 min-h-11 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold cursor-pointer">
+                    Tôi đã lưu mã
+                  </button>
                 </div>
               </div>
+            )}
 
-              <p>
-                2. Quét mã QR ở trên hoặc nhập khóa bí mật thủ công. Mỗi 30 giây ứng dụng sẽ sinh mã 6 số để bạn đăng nhập.
-              </p>
-
-              <div className="p-3 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl text-purple-900 dark:text-purple-300 text-[11px]">
-                ✓ Tính năng 2FA được kích hoạt tự động theo chuẩn RFC 6238 bảo vệ tài khoản DMKLab.
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIs2FaEnabled(true);
-                  setShow2FaModal(false);
-                }}
-                className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs shadow-md transition cursor-pointer"
-              >
-                Hoàn tất & Lưu cài đặt 2FA
-              </button>
-            </div>
+            {twoFaStep === "disable" && (
+              <form onSubmit={handleDisableTwoFa} className="space-y-3">
+                <p>Tắt xác thực 2 lớp làm tài khoản kém an toàn hơn. Xác nhận bằng mật khẩu và một mã từ ứng dụng (hoặc mã dự phòng).</p>
+                <div>
+                  <label htmlFor="twofa_disable_password" className="block font-bold mb-1">Mật khẩu</label>
+                  <input id="twofa_disable_password" type="password" autoComplete="current-password" required value={twoFaPassword} onChange={(e) => setTwoFaPassword(e.target.value)}
+                    className="w-full min-h-11 px-3 bg-slate-50 dark:bg-[#071328] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label htmlFor="twofa_disable_code" className="block font-bold mb-1">Mã xác thực</label>
+                  <input id="twofa_disable_code" autoComplete="one-time-code" required maxLength={9} value={twoFaCode} onChange={(e) => setTwoFaCode(e.target.value.trim())}
+                    className="w-full min-h-11 px-3 font-mono tracking-widest bg-slate-50 dark:bg-[#071328] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <button type="submit" disabled={twoFaBusy} className="w-full min-h-11 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold cursor-pointer disabled:opacity-50">
+                  {twoFaBusy ? "Đang xử lý..." : "Tắt xác thực 2 lớp"}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}
 
+      {/* XOÁ TÀI KHOẢN */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete_title">
+          <form onSubmit={handleDeleteAccount} className="bg-white dark:bg-[#0B172E] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-3">
+            <h3 id="delete_title" className="font-black text-sm text-rose-700 dark:text-rose-400">Xoá tài khoản vĩnh viễn?</h3>
+            <p>
+              Họ tên, email, ảnh đại diện và lịch sử trò chuyện với gia sư AI sẽ bị xoá; bạn bị đăng xuất khỏi mọi thiết bị và
+              <strong> không thể khôi phục</strong>. Tiến độ học được giữ ở dạng ẩn danh cho thống kê của lớp.
+              Nên tải dữ liệu về trước khi xoá.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">Tài khoản tạo bằng Google/Microsoft chưa có mật khẩu: dùng &quot;Quên mật khẩu&quot; ở trang đăng nhập để đặt mật khẩu trước.</p>
+            {deleteError && <p role="alert" className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">{deleteError}</p>}
+            <div>
+              <label htmlFor="delete_password" className="block font-bold mb-1">Mật khẩu</label>
+              <input id="delete_password" type="password" autoComplete="current-password" required value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)}
+                className="w-full min-h-11 px-3 bg-slate-50 dark:bg-[#071328] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            {is2FaEnabled && (
+              <div>
+                <label htmlFor="delete_code" className="block font-bold mb-1">Mã xác thực 2 lớp</label>
+                <input id="delete_code" autoComplete="one-time-code" required maxLength={9} value={deleteCode} onChange={(e) => setDeleteCode(e.target.value.trim())}
+                  className="w-full min-h-11 px-3 font-mono tracking-widest bg-slate-50 dark:bg-[#071328] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button type="button" onClick={() => setShowDeleteModal(false)} className="flex-1 min-h-11 rounded-xl border border-slate-300 dark:border-slate-700 font-bold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800">
+                Huỷ
+              </button>
+              <button type="submit" disabled={dataBusy} className="flex-1 min-h-11 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold cursor-pointer disabled:opacity-50">
+                {dataBusy ? "Đang xoá..." : "Xoá tài khoản"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {/* EDIT PROFILE MODAL */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4">

@@ -47,7 +47,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 long issuedAt = tokenProvider.getIssuedAtEpochSeconds(jwt);
 
                 // Kiểm tra xem Token này đã bị thu hồi hoặc đưa vào Blacklist chưa
-                if (jwtBlacklistService.isTokenRevoked(jwt, userId, issuedAt)) {
+                UUID sessionId = tokenProvider.getSessionIdFromToken(jwt);
+                // "sid:<id>" được SessionService đưa vào danh sách đen khi một thiết bị bị đăng xuất.
+                if (jwtBlacklistService.isTokenRevoked(jwt, userId, issuedAt)
+                        || (sessionId != null && jwtBlacklistService.isTokenRevoked("sid:" + sessionId, null, null))) {
                     log.warn("[JWT_REJECTED] Token đã bị thu hồi hoặc đăng xuất: userId={}", userId);
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);

@@ -16,4 +16,10 @@ public class AiQuotaExceededException extends RuntimeException {
         this.dailyQuota = dailyQuota;
         this.retryAfterSeconds = retryAfterSeconds;
     }
+
+    public AiQuotaExceededException(String message, int dailyQuota, long retryAfterSeconds) {
+        super(message);
+        this.dailyQuota = dailyQuota;
+        this.retryAfterSeconds = retryAfterSeconds;
+    }
 }

@@ -13,6 +13,11 @@ class UploadPolicyTest {
         assertEquals(UploadPolicy.MediaCategory.VIDEO, policy.validate("bai1.mp4", "video/mp4", 5_000_000L).category());
         assertEquals(UploadPolicy.MediaCategory.IMAGE, policy.validate("anh.JPG", "image/jpeg", 1000L).category());
         assertEquals(UploadPolicy.MediaCategory.DOCUMENT, policy.validate("de.pdf", "application/pdf", 1000L).category());
+        assertEquals(UploadPolicy.MediaCategory.DOCUMENT, policy.validate("giao-an.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", 1000L).category());
+        assertEquals("raw", CloudinaryStorageService.resourceTypeFor(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        assertEquals("image", CloudinaryStorageService.resourceTypeFor("application/pdf"));
     }
 
     @Test
@@ -30,7 +35,7 @@ class UploadPolicyTest {
     void rejectsDangerousAndUnsupportedFiles() {
         assertThrows(UploadPolicy.UnsafeFilenameException.class, () -> policy.validate("shell.php.png", "image/png", 10L));
         assertThrows(UploadPolicy.UnsafeFilenameException.class, () -> policy.validate("../a.png", "image/png", 10L));
-        assertThrows(UploadPolicy.UnsafeFilenameException.class, () -> policy.validate("a.docx", "application/msword", 10L));
+        assertThrows(UploadPolicy.UnsafeFilenameException.class, () -> policy.validate("a.doc", "application/msword", 10L));
         assertThrows(IllegalArgumentException.class, () -> policy.validate(null, "image/png", 10L));
     }
 

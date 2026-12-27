@@ -37,9 +37,10 @@ public class StorageProperties {
         private String signatureAlgorithm = "sha1";
         /**
          * Biến đổi "eager" yêu cầu Cloudinary tạo sẵn bản HLS ngay khi tải video lên (chạy nền),
-         * ví dụ "sp_auto,f_m3u8". Để trống thì Cloudinary tạo HLS ở lần phát đầu tiên.
+         * khớp đúng URL phát sp_auto/&lt;id&gt;.m3u8 (sp_auto phải đứng riêng, không ghép thêm biến đổi khác).
+         * Để trống thì Cloudinary chỉ chuyển mã ở lần phát đầu: người xem đầu tiên phải chờ và hình dễ mờ.
          */
-        private String hlsEager = "";
+        private String hlsEager = "sp_auto/m3u8";
 
         public boolean isConfigured() {
             return cloudName != null && !cloudName.isBlank()

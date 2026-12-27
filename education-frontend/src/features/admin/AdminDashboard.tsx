@@ -9,7 +9,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Edit3,
   GraduationCap,
+  Mail,
+  MessageSquare,
   History,
   Plus,
   RefreshCw,
@@ -23,7 +26,7 @@ import {
   Users,
   Video,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { User } from "@/types";
 import { api, AdminLesson, AdminOverviewReport, AdminUserItem, BackendAuditLog } from "@/lib/api";
 import { getErrorMessage } from "@/lib/utils";
@@ -32,6 +35,11 @@ import { AdminModuleStatus } from "@/features/admin/AdminModuleStatus";
 import { AdminMediaPanel } from "@/features/admin/AdminMediaPanel";
 import { AdminSecurityPanel } from "@/features/admin/AdminSecurityPanel";
 import { KnowledgeBasePanel } from "@/features/admin/KnowledgeBasePanel";
+import { AdminLessonEditor } from "@/features/admin/AdminLessonEditor";
+import { AdminContactInbox } from "@/features/admin/AdminContactInbox";
+import { AdminAiConversations } from "@/features/admin/AdminAiConversations";
+import { CloudLibrary } from "@/features/books/CloudLibrary";
+import { AdminOpsPanel } from "@/features/admin/AdminOpsPanel";
 
 /** Báo cáo tổng quan, người dùng (theo vai trò) và nhật ký kiểm toán, tải song song. */
 const fetchDashboardData = (role: string) =>
@@ -43,6 +51,8 @@ export type AdminTabType =
   | "media"
   | "curriculum"
   | "rbac"
+  | "contact"
+  | "ai_questions"
   | "teacher"
   | "parent"
   | "audit"
@@ -125,6 +135,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [curriculumError, setCurriculumError] = useState<string | null>(null);
 
   const [showAddLessonModal, setShowAddLessonModal] = useState(false);
+  const [editingLesson, setEditingLesson] = useState<AdminLesson | null>(null);
   const [newLessonTitle, setNewLessonTitle] = useState("");
   const [newLessonGrade, setNewLessonGrade] = useState("Lớp 5");
   const [newLessonSubject, setNewLessonSubject] = useState("Toán học");
@@ -207,6 +218,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       refreshAuditLogs();
     } catch (err) {
       alert("Không thể thay đổi trạng thái: " + getErrorMessage(err, "lỗi không xác định"));
+    }
+  };
+
+  // Cùng quy tắc với AdminController.checkCanManage ở backend; backend vẫn là nơi kiểm tra cuối cùng.
+  const isSuperAdmin = currentUser.role === "SUPER_ADMIN";
+  const canManage = (u: AdminUserItem) =>
+    u.id !== currentUser.id && (isSuperAdmin || (u.role !== "ADMIN" && u.role !== "SUPER_ADMIN"));
+  const assignableRoles = isSuperAdmin
+    ? ["STUDENT", "TEACHER", "PARENT", "ADMIN", "SUPER_ADMIN"]
+    : ["STUDENT", "TEACHER", "PARENT"];
+
+  const handleChangeRole = async (u: AdminUserItem, role: string) => {
+    if (role === u.role) return;
+    if (!confirm(`Đổi vai trò của @${u.username} từ ${u.role} sang ${role}? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`)) return;
+    try {
+      const updated = await api.changeUserRole(u.id, role);
+      setUserList((prev) => prev.map((item) => (item.id === u.id ? updated : item)));
+      refreshAuditLogs();
+    } catch (err) {
+      alert("Không thể đổi vai trò: " + getErrorMessage(err, "lỗi không xác định"));
     }
   };
 
@@ -346,6 +377,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               { key: "curriculum", label: "Quản Lý Bài Học & Phân Trang", icon: BookOpen },
               { key: "media", label: "Tối Ưu CDN, HLS & Caching", icon: Video },
               { key: "rbac", label: "Người Dùng & Phân Quyền", icon: Users },
+    { key: "contact", label: "Hộp Thư Liên Hệ", icon: Mail },
+              { key: "ai_questions", label: "Hỏi Đáp Gia Sư AI", icon: MessageSquare },
               { key: "teacher", label: "Không Gian Giáo Viên", icon: GraduationCap },
               { key: "parent", label: "Cổng Phụ Huynh", icon: UserCheck },
               { key: "ai", label: "Trợ Lý AI Quản Trị", icon: Bot },
@@ -389,9 +422,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* 2. Tab Quản Lý Media & Video */}
-      {activeTab === "media" && <AdminMediaPanel onActivity={refreshAuditLogs} />}
+      {/* Bên dưới: mọi tài liệu đang có trên Cloudinary (kể cả tệp tải thẳng trên trang Cloudinary), như học sinh thấy ở trang Sách. */}
+      {activeTab === "media" && (<><AdminMediaPanel onActivity={refreshAuditLogs} /><CloudLibrary /></>)}
+      {activeTab === "contact" && <AdminContactInbox onActivity={refreshAuditLogs} />}
+      {activeTab === "ai_questions" && <AdminAiConversations onActivity={refreshAuditLogs} />}
 
-      {activeTab === "security" && <AdminSecurityPanel />}
+      {activeTab === "security" && (<><AdminSecurityPanel /><AdminOpsPanel onActivity={refreshAuditLogs} /></>)}
 
       {activeTab === "rbac" && (
         <div className="space-y-5 bg-white p-4 text-sm dark:bg-[#111] sm:p-6 lg:p-8">
@@ -409,7 +445,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white dark:border-[#333] dark:bg-[#1a1a1a] dark:text-slate-200"
               >
                 <option value="ALL">Tất cả vai trò</option>
                 <option value="SUPER_ADMIN">SUPER_ADMIN</option>
@@ -422,8 +458,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
-              <thead className="bg-slate-100 text-slate-700 font-bold">
+            <table className="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden dark:border-[#2a2a2a]">
+              <thead className="bg-slate-100 text-slate-700 font-bold dark:bg-[#1a1a1a] dark:text-slate-300 dark:border-[#2a2a2a]">
                 <tr>
                   <th className="p-3">Họ và Tên</th>
                   <th className="p-3">Tên đăng nhập / Email</th>
@@ -433,15 +469,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="p-3 text-right">Phiên & Hành Động</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-[#262626] dark:text-slate-300">
                 {userList
                   .filter((u) => roleFilter === "ALL" || u.role === roleFilter)
                   .slice((rbacPage - 1) * rbacPageSize, rbacPage * rbacPageSize)
                   .map((u) => {
                     const isRevoked = revokedUserIds.includes(u.id);
                     return (
-                      <tr key={u.id} className="hover:bg-slate-50/80 transition">
-                        <td className="p-3 font-bold text-slate-900">
+                      <tr key={u.id} className="hover:bg-slate-50/80 transition dark:hover:bg-white/5">
+                        <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
                           <div className="flex items-center gap-2">
                             <img
                               src={
@@ -454,11 +490,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span>{u.fullName}</span>
                           </div>
                         </td>
-                        <td className="p-3 font-mono text-[11px] text-slate-600">
+                        <td className="p-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
                           <div>@{u.username}</div>
-                          <div className="text-slate-400">{maskPiiDetails(u.email)}</div>
+                          <div className="text-slate-400 dark:text-slate-500">{maskPiiDetails(u.email)}</div>
                         </td>
                         <td className="p-3">
+                          {canManage(u) ? (
+                            <select
+                              value={u.role}
+                              onChange={(e) => handleChangeRole(u, e.target.value)}
+                              aria-label={`Vai trò của @${u.username}`}
+                              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 dark:border-[#333] dark:bg-[#1a1a1a] dark:text-slate-200"
+                            >
+                              {(assignableRoles.includes(u.role) ? assignableRoles : [u.role, ...assignableRoles]).map((r) => (
+                                <option key={r} value={r}>{r}</option>
+                              ))}
+                            </select>
+                          ) : (
                           <span
                             className={`font-bold px-2 py-0.5 rounded text-[10px] ${
                               u.role === "SUPER_ADMIN"
@@ -472,6 +520,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           >
                             {u.role}
                           </span>
+                          )}
                         </td>
                         <td className="p-3 font-bold text-amber-600">
                           {u.energyPoints.toLocaleString()} pts
@@ -504,9 +553,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             </button>
                             <button
                               onClick={() => handleToggleUser(u.id, u.active)}
-                              className={`text-[10px] font-bold px-2.5 py-1 rounded transition cursor-pointer ${
+                              disabled={!canManage(u)}
+                              title={canManage(u) ? undefined : "Không thể khoá tài khoản này"}
+                              className={`text-[10px] font-bold px-2.5 py-1 rounded transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                                 u.active
-                                  ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                  ? "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#222] dark:text-slate-300 dark:hover:bg-[#2e2e2e]"
                                   : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
                               }`}
                             >
@@ -537,7 +588,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       setRbacPageSize(Number(e.target.value));
                       setRbacPage(1);
                     }}
-                    className="px-2 py-1 bg-white border border-slate-200 rounded-lg font-bold text-slate-700"
+                    className="px-2 py-1 bg-white border border-slate-200 rounded-lg font-bold text-slate-700 dark:border-[#333] dark:bg-[#1a1a1a] dark:text-slate-200"
                   >
                     <option value={10}>10 tài khoản / trang</option>
                     <option value={25}>25 tài khoản / trang</option>
@@ -550,18 +601,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     disabled={rbacPage <= 1}
                     onClick={() => setRbacPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-[#333] dark:hover:bg-white/10 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Trang trước</span>
                   </button>
-                  <span className="px-3 py-1 font-mono font-bold bg-slate-100 rounded-lg text-slate-800">
+                  <span className="px-3 py-1 font-mono font-bold bg-slate-100 rounded-lg text-slate-800 dark:bg-[#1f1f1f] dark:text-slate-200">
                     Trang {rbacPage} / {totalPages}
                   </span>
                   <button
                     disabled={rbacPage >= totalPages}
                     onClick={() => setRbacPage((p) => p + 1)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-[#333] dark:hover:bg-white/10 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
                   >
                     <span>Trang sau</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1063,7 +1114,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   className={`px-3 py-1.5 rounded-xl font-bold text-xs transition shrink-0 cursor-pointer ${
                     selectedCurriculumGrade === `Lớp ${g}`
                       ? "bg-[#1865F2] text-white shadow-xs"
-                      : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#222] dark:hover:bg-[#2e2e2e] dark:text-slate-200"
                   }`}
                 >
                   Lớp {g}
@@ -1073,9 +1124,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Lessons Table */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden">
+          <div className="border border-slate-200 rounded-xl overflow-hidden dark:border-[#2a2a2a]">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+              <thead className="bg-slate-100 text-slate-700 font-bold dark:bg-[#1a1a1a] dark:text-slate-300 dark:border-[#2a2a2a] border-b border-slate-200">
                 <tr>
                   <th className="p-3">Tên Bài Giảng</th>
                   <th className="p-3">Môn & Khối Lớp</th>
@@ -1084,7 +1135,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="p-3 text-right">Thao Tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
+              <tbody className="divide-y divide-slate-100 text-slate-700 dark:divide-[#262626] dark:text-slate-300">
                 {(() => {
                   const filteredLessons = managedLessons.filter(
                     (l) => l.grade === selectedCurriculumGrade
@@ -1105,19 +1156,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }
 
                   return pagedLessons.map((lesson) => (
-                    <tr key={lesson.id} className="hover:bg-slate-50 transition">
-                      <td className="p-3 font-bold text-slate-900">
+                    <tr key={lesson.id} className="hover:bg-slate-50 transition dark:hover:bg-white/5">
+                      <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-md bg-blue-50 text-[#1865F2] flex items-center justify-center shrink-0">
+                          <div className="w-6 h-6 rounded-md bg-blue-50 text-[#1865F2] flex items-center justify-center shrink-0 dark:bg-blue-500/15 dark:text-blue-300">
                             <Video className="w-3.5 h-3.5" />
                           </div>
                           <span>{lesson.title}</span>
                         </div>
                       </td>
-                      <td className="p-3 font-medium text-slate-600">
+                      <td className="p-3 font-medium text-slate-600 dark:text-slate-400">
                         {lesson.subject} · {lesson.grade}
                       </td>
-                      <td className="p-3 text-slate-500 font-mono">
+                      <td className="p-3 text-slate-500 font-mono dark:text-slate-400">
                         {Math.round(lesson.durationSeconds / 60)} phút
                       </td>
                       <td className="p-3">
@@ -1144,6 +1195,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </button>
                       </td>
                       <td className="p-3 text-right">
+                        <div className="inline-flex gap-1.5">
+                        <button
+                          onClick={() => setEditingLesson(lesson)}
+                          className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#222] dark:text-slate-200 dark:hover:bg-[#2e2e2e] transition cursor-pointer"
+                          title="Sửa bài giảng và câu hỏi"
+                          aria-label={`Sửa bài giảng ${lesson.title}`}
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={async () => {
                             if (!confirm(`Bạn có chắc chắn muốn xóa bài giảng: "${lesson.title}"?`)) return;
@@ -1155,11 +1215,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               alert(error instanceof Error ? error.message : "Không thể xóa bài giảng.");
                             }
                           }}
-                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer"
+                          className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25 transition cursor-pointer"
                           title="Xóa bài giảng"
+                          aria-label={`Xóa bài giảng ${lesson.title}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
+                        </div>
                       </td>
                     </tr>
                   ));
@@ -1184,7 +1246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       setCurriculumPageSize(Number(e.target.value));
                       setCurriculumPage(1);
                     }}
-                    className="px-2 py-1 bg-white border border-slate-200 rounded-lg font-bold text-slate-700"
+                    className="px-2 py-1 bg-white border border-slate-200 rounded-lg font-bold text-slate-700 dark:border-[#333] dark:bg-[#1a1a1a] dark:text-slate-200"
                   >
                     <option value={10}>10 bài học / trang</option>
                     <option value={25}>25 bài học / trang</option>
@@ -1199,18 +1261,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     disabled={curriculumPage <= 1}
                     onClick={() => setCurriculumPage((p) => Math.max(1, p - 1))}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-[#333] dark:hover:bg-white/10 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Trang trước</span>
                   </button>
-                  <span className="px-3 py-1 font-mono font-bold bg-slate-100 rounded-lg text-slate-800">
+                  <span className="px-3 py-1 font-mono font-bold bg-slate-100 rounded-lg text-slate-800 dark:bg-[#1f1f1f] dark:text-slate-200">
                     Trang {curriculumPage} / {totalPages}
                   </span>
                   <button
                     disabled={curriculumPage >= totalPages}
                     onClick={() => setCurriculumPage((p) => p + 1)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 dark:border-[#333] dark:hover:bg-white/10 disabled:opacity-40 transition cursor-pointer font-bold flex items-center gap-1"
                   >
                     <span>Trang sau</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -1219,6 +1281,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             );
           })()}
+
+          {editingLesson && (
+            <AdminLessonEditor
+              key={editingLesson.id}
+              lesson={editingLesson}
+              onClose={() => setEditingLesson(null)}
+              onSaved={(updated) => {
+                setManagedLessons((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                setEditingLesson(updated);
+                refreshAuditLogs();
+              }}
+            />
+          )}
 
           {/* Modal Thêm Bài Giảng Mới */}
           {showAddLessonModal && (

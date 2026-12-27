@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, BookOpen, Database, HardDrive, School, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { Activity, BookOpen, Database, HardDrive, School, ShieldCheck, Sparkles, Users } from "@/components/icons";
 import type { AdminOverviewReport } from "@/lib/api";
 
 type Module = "reliability" | "ai_quality" | "teacher" | "parent";

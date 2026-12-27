@@ -19,7 +19,7 @@ class InternalApiKeyFilterTest {
     @Test
     void rejectsMissingOrWrongKey() throws Exception {
         when(environment.getProperty("INTERNAL_API_KEY")).thenReturn("secret-for-internal-services");
-        for (String path : new String[]{"/api/v1/internal/progress/batch-sync", "/api/v1/admin/media/transcode-callback"}) {
+        for (String path : new String[]{"/api/v1/internal/progress/batch-sync", "/api/v1/internal/media/transcode-callback"}) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
             request.addHeader("X-Internal-Api-Key", "wrong");
             MockHttpServletResponse response = new MockHttpServletResponse();

@@ -12,7 +12,7 @@ import {
   Search,
   FolderHeart,
   ChevronRight,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface BookmarksModalProps {
   onSelectLesson?: (lessonId: string) => void;

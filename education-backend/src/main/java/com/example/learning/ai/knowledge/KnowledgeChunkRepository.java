@@ -1,5 +1,6 @@
 package com.example.learning.ai.knowledge;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -13,7 +14,8 @@ public interface KnowledgeChunkRepository extends JpaRepository<KnowledgeChunk, 
 
     List<KnowledgeChunk> findByDocumentIdOrderByChunkIndexAsc(UUID documentId);
 
-    List<KnowledgeChunk> findTop200ByEmbeddingIsNullOrderByCreatedAtAsc();
+    /** Đoạn chưa có vector hoặc vector tạo bằng model khác model hiện tại. */
+    List<KnowledgeChunk> findByEmbeddingIsNullOrEmbeddingModelNot(String embeddingModel, Pageable page);
 
     long countByDocumentIdAndEmbeddingIsNotNull(UUID documentId);
 

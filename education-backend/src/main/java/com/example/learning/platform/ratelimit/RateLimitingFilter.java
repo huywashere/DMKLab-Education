@@ -127,6 +127,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (uri.startsWith("/api/v1/auth/register") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.AUTH_REGISTER;
         }
+        // Bước mã 2FA và link phụ huynh (không cần đăng nhập), gửi mã email, xoá tài khoản (kiểm mật khẩu).
+        // Bật/tắt 2FA và nhập mã email đã có giới hạn sai 5 lần riêng cho từng tài khoản.
+        if ((uri.equals("/api/v1/auth/2fa/login") || uri.equals("/api/v1/auth/email/send-code")
+                || uri.equals("/api/v1/auth/consent") || uri.equals("/api/v1/auth/account"))
+                && !"GET".equalsIgnoreCase(method)) {
+            return RateLimitPolicy.AUTH_PASSWORD_CHANGE;
+        }
         if (uri.startsWith("/api/v1/auth/change-password") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.AUTH_PASSWORD_CHANGE;
         }

@@ -35,7 +35,7 @@ import {
   Share2,
   FileCheck,
   Info,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   Textbook,
   BookChapter,
@@ -1458,7 +1458,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     Tải Lên File Sách & Trình Bày Lại
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Hỗ trợ tệp .pdf, .epub, .docx, .txt, .md hoặc dán văn bản trực tiếp
+                    Hỗ trợ tệp .txt, .md hoặc dán văn bản trực tiếp
                   </p>
                 </div>
               </div>
@@ -1477,7 +1477,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center hover:border-blue-500 transition cursor-pointer relative bg-slate-50/50 dark:bg-slate-900/40">
                 <input
                   type="file"
-                  accept=".txt,.md,.pdf,.epub,.docx,.json"
+                  accept=".txt,.md"
                   onChange={handleFileUpload}
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />

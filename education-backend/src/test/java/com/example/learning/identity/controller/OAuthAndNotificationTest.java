@@ -54,6 +54,12 @@ class OAuthAndNotificationTest {
     @Spy
     private RefreshTokenCookie refreshTokenCookie = new RefreshTokenCookie(true, "Lax", "/api/v1/auth");
 
+    @Mock
+    private com.example.learning.identity.service.SessionService sessionService;
+
+    @Mock
+    private com.example.learning.audit.service.AuditService auditService;
+
     @InjectMocks
     private AuthController authController;
 
@@ -98,7 +104,7 @@ class OAuthAndNotificationTest {
         when(userService.existsByEmail("an.nguyen@thcs-chuvanan.edu.vn")).thenReturn(false);
         when(userService.registerOrLoginOAuth(any(AuthDto.OAuthLoginRequest.class))).thenReturn(mockStudent);
         when(userService.toDto(mockStudent)).thenReturn(userDto);
-        when(tokenProvider.generateToken(mockStudent)).thenReturn("mock.jwt.google.token");
+        when(sessionService.start(eq(mockStudent), any())).thenReturn(new com.example.learning.identity.service.SessionService.Issued(mockStudent, java.util.UUID.randomUUID(), "mock.jwt.google.token", "mock.refresh"));
         when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
 
         AuthDto.OAuthLoginRequest req = AuthDto.OAuthLoginRequest.builder()

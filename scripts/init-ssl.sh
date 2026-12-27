@@ -51,6 +51,12 @@ if [ "${STAGING:-0}" -eq 1 ]; then
     STAGING_ARG="--staging"
 fi
 
+# Nginx tự tạo chứng chỉ tạm (self-signed) ở live/${DOMAIN}. Certbot không ghi đè thư mục nó không quản lý
+# mà tạo live/${DOMAIN}-0001, khiến nginx vẫn dùng chứng chỉ tạm. Xoá chứng chỉ tạm nếu certbot chưa quản lý tên miền này.
+docker compose -f "$COMPOSE_FILE" run --rm --entrypoint sh certbot -c \
+    "[ -f /etc/letsencrypt/renewal/${DOMAIN}.conf ] || rm -rf /etc/letsencrypt/live/${DOMAIN}"
+
+# --keep-until-expiring: chạy lại script không xin chứng chỉ mới (Let's Encrypt giới hạn 5 lần/tuần cho một tên miền).
 docker compose -f "$COMPOSE_FILE" run --rm --entrypoint "\
     certbot certonly --webroot -w /var/www/certbot \
     $STAGING_ARG \
@@ -58,7 +64,7 @@ docker compose -f "$COMPOSE_FILE" run --rm --entrypoint "\
     --email ${EMAIL} \
     --rsa-key-size 4096 \
     --agree-tos \
-    --force-renewal \
+    --keep-until-expiring \
     --non-interactive" certbot
 
 # 3. Nạp lại cấu hình Nginx để nhận chứng chỉ mới tức thì mà không làm rớt kết nối

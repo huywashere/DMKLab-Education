@@ -12,6 +12,8 @@ class TutorOutput {
     AiChatDto.InteractiveQuizDto interactiveQuiz;
     List<AiChatDto.CitationDto> citations = new ArrayList<>();
     String misconceptionReason;
+    /** Kết quả cuối cùng của bài tập (chế độ giải bài); null khi không phải bài tập. */
+    String finalAnswer;
     /** Số thứ tự (1-based) các tài liệu tham khảo mà câu trả lời đã dùng; null = không rõ. */
     List<Integer> usedSources;
 }

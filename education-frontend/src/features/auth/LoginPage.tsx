@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { User } from "@/types";
-import { api } from "@/lib/api";
+import { api, MfaRequiredError } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { MicrosoftSignInButton } from "@/components/MicrosoftSignInButton";
+import { Loader } from "@/components/ui/Loader";
 import {
   Eye,
   EyeOff,
@@ -14,7 +15,7 @@ import {
   ArrowLeft,
   AlertCircle,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface LoginPageProps {
   onSuccess: (user: User) => void;
@@ -33,6 +34,32 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Bước 2 khi tài khoản bật xác thực 2 lớp: máy chủ trả mfaToken (5 phút) thay vì phiên đăng nhập.
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+
+  const handleMfaSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaToken || !mfaCode.trim()) return;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const { user } = await api.loginTwoFactor(mfaToken, mfaCode.trim());
+      onSuccess(user);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Mã xác thực không đúng.";
+      setErrorMessage(message);
+      // Token 2FA hết hạn: quay lại bước mật khẩu.
+      if (message.includes("hết hạn")) {
+        setMfaToken(null);
+        setMfaCode("");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 1. Bảo vệ tài khoản: Brute-force lockout states
   const [failedAttempts, setFailedAttempts] = useState(0);
@@ -63,6 +90,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setIsSsoModalOpen(false);
       onSuccess(user);
     } catch (err: any) {
+      if (err instanceof MfaRequiredError) {
+        setIsSsoModalOpen(false);
+        setMfaToken(err.mfaToken);
+        return;
+      }
       setSsoError(err.message || "Đăng nhập SSO thất bại. Vui lòng kiểm tra lại kết nối.");
     } finally {
       setSsoLoading(false);
@@ -157,10 +189,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const { user } = await api.login(usernameOrEmail.trim(), password);
 
-      // Không có bước "2FA" giả ở trình duyệt: xác thực 2 lớp thật phải do backend kiểm tra.
       setFailedAttempts(0);
       onSuccess(user);
     } catch (err: any) {
+      if (err instanceof MfaRequiredError) {
+        // Mật khẩu đúng: không tính là lần sai, chuyển sang bước nhập mã.
+        setFailedAttempts(0);
+        setMfaToken(err.mfaToken);
+        setMfaCode("");
+        return;
+      }
       const nextFail = failedAttempts + 1;
       setFailedAttempts(nextFail);
 
@@ -169,12 +207,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         setLockedUntil(lockoutTime);
         setLockoutRemainingSec(15 * 60);
         setErrorMessage(
-          "🔒 BẢO VỆ BRUTE-FORCE: Bạn đã nhập sai mật khẩu 5 lần liên tiếp. Tài khoản đã bị tạm khóa 15 phút!"
+          "🔒 Bạn đã đăng nhập sai 5 lần liên tiếp. Vui lòng thử lại sau 15 phút."
         );
       } else {
         const remain = 5 - nextFail;
         setErrorMessage(
-          `${err.message || "Tài khoản hoặc mật khẩu không chính xác."} (Còn ${remain} lần thử trước khi tài khoản bị khóa 15 phút)`
+          `${err.message || "Tài khoản hoặc mật khẩu không chính xác."} (Còn ${remain} lần thử trước khi phải chờ 15 phút)`
         );
       }
     } finally {
@@ -309,7 +347,76 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         )}
 
-        {/* Đăng nhập bằng email / tên đăng nhập và mật khẩu */}
+        {mfaToken ? (
+          <form onSubmit={handleMfaSubmit} className="space-y-4" aria-labelledby="mfa_title">
+            <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <ShieldCheck className="w-5 h-5 text-[#1865F2] shrink-0 mt-0.5" />
+              <div>
+                <h2 id="mfa_title" className="text-sm font-extrabold text-slate-900">Xác thực 2 lớp</h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {useRecoveryCode
+                    ? "Nhập một mã dự phòng bạn đã lưu khi bật xác thực 2 lớp. Mỗi mã chỉ dùng được một lần."
+                    : "Mở ứng dụng Authenticator trên điện thoại và nhập mã 6 số của DMKLab."}
+                </p>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="mfa_code" className="block text-xs font-bold text-slate-700 mb-1.5">
+                {useRecoveryCode ? "Mã dự phòng" : "Mã xác thực"}
+              </label>
+              <input
+                id="mfa_code"
+                name="one-time-code"
+                autoComplete="one-time-code"
+                inputMode={useRecoveryCode ? "text" : "numeric"}
+                autoFocus
+                maxLength={useRecoveryCode ? 9 : 6}
+                value={mfaCode}
+                onChange={(e) =>
+                  setMfaCode(useRecoveryCode ? e.target.value.trim() : e.target.value.replace(/\D/g, ""))
+                }
+                placeholder={useRecoveryCode ? "abcd-efgh" : "123456"}
+                required
+                className="w-full text-center tracking-[0.4em] font-mono text-lg font-black py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full min-h-11 py-3 px-4 bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold text-sm rounded-full shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Loader size={16} />
+              ) : (
+                <span>Xác nhận</span>
+              )}
+            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecoveryCode(!useRecoveryCode);
+                  setMfaCode("");
+                }}
+                className="min-h-11 font-bold text-[#1865F2] hover:underline cursor-pointer"
+              >
+                {useRecoveryCode ? "Dùng mã từ ứng dụng" : "Không có điện thoại? Dùng mã dự phòng"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaToken(null);
+                  setMfaCode("");
+                  setErrorMessage(null);
+                }}
+                className="min-h-11 font-bold text-slate-500 hover:text-slate-700 cursor-pointer"
+              >
+                Quay lại
+              </button>
+            </div>
+          </form>
+        ) : (
+        /* Đăng nhập bằng email / tên đăng nhập và mật khẩu */
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login_username" className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -381,13 +488,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               className="w-full mt-2 py-3 px-4 bg-[#1865F2] hover:bg-[#1557D0] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
-                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <Loader size={16} />
               ) : (
                 <span>Đăng nhập</span>
               )}
             </button>
           </form>
-
+        )}
 
         {/* Footer switch to Register */}
         <div className="mt-6 text-center text-xs text-slate-500">
@@ -435,7 +542,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             {forgotStep === 1 ? (
               <form onSubmit={handleRequestOtp} className="space-y-4 text-xs">
                 <p className="text-slate-600 leading-relaxed">
-                  Nhập địa chỉ email tài khoản đã đăng ký trên hệ thống DMKLab. Hệ thống sẽ tạo mã OTP xác thực 6 chữ số có hiệu lực trong 10 phút.
+                  Nhập địa chỉ email tài khoản đã đăng ký trên hệ thống DMKLab. Hệ thống sẽ tạo mã OTP xác thực 6 chữ số có hiệu lực trong 15 phút.
                 </p>
                 <div>
                   <label htmlFor="forgot_email" className="block font-bold text-slate-700 mb-1">
@@ -490,7 +597,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
                 <div>
                   <label htmlFor="forgot_new_password" className="block font-bold text-slate-700 mb-1">
-                    Mật khẩu mới (tối thiểu 6 ký tự):
+                    Mật khẩu mới (tối thiểu 8 ký tự):
                   </label>
                   <input
                     id="forgot_new_password"
@@ -498,7 +605,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     autoComplete="new-password"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
+                    maxLength={72}
                     placeholder="Nhập mật khẩu mới..."
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
@@ -590,7 +698,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
                 {ssoLoading && (
                   <p className="flex items-center justify-center gap-2 text-[11px] text-slate-500 mt-2">
-                    <span className="inline-block w-3.5 h-3.5 border-2 border-[#1865F2] border-t-transparent rounded-full animate-spin" />
+                    <Loader size={14} />
                     {ssoProvider === "GOOGLE" ? "Đang xác minh với Google…" : "Đang xác minh với Microsoft…"}
                   </p>
                 )}

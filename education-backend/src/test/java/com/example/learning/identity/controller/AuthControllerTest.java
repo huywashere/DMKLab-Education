@@ -48,6 +48,12 @@ class AuthControllerTest {
     @Spy
     private RefreshTokenCookie refreshTokenCookie = new RefreshTokenCookie(true, "Lax", "/api/v1/auth");
 
+    @Mock
+    private com.example.learning.identity.service.SessionService sessionService;
+
+    @Mock
+    private com.example.learning.audit.service.AuditService auditService;
+
     @InjectMocks
     private AuthController authController;
 
@@ -82,7 +88,7 @@ class AuthControllerTest {
                 .build();
 
         when(userService.authenticate(anyString(), anyString())).thenReturn(mockUser);
-        when(tokenProvider.generateToken(any(User.class))).thenReturn("mocked.jwt.token");
+        when(sessionService.start(any(User.class), any())).thenReturn(new com.example.learning.identity.service.SessionService.Issued(mockUser, UUID.randomUUID(), "mocked.jwt.token", "mocked.refresh.token"));
         when(tokenProvider.getExpirationMs()).thenReturn(86400000L);
         when(userService.toDto(any(User.class))).thenReturn(mockUserDto);
 

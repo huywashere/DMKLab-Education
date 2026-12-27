@@ -2,7 +2,6 @@ package com.example.learning.platform.admin;
 
 import com.example.learning.audit.entity.AuditLog;
 import com.example.learning.audit.service.AuditService;
-import com.example.learning.content.repository.LessonRepository;
 import com.example.learning.identity.entity.User;
 import com.example.learning.identity.entity.UserRole;
 import com.example.learning.identity.repository.UserRepository;
@@ -38,11 +37,11 @@ public class AdminController {
 
     private final AdminReportService adminReportService;
     private final UserRepository userRepository;
-    private final LessonRepository lessonRepository;
     private final LearningProgressRepository learningProgressRepository;
     private final AuditService auditService;
     private final RateLimiterService rateLimiterService;
     private final JwtBlacklistService jwtBlacklistService;
+    private final com.example.learning.identity.service.SessionService sessionService;
     private final StorageService storageService;
     private final UploadPolicy uploadPolicy;
     private final org.springframework.cache.CacheManager cacheManager;
@@ -117,9 +116,16 @@ public class AdminController {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng với ID: " + userId));
+        checkCanManage(principal, user, null);
 
         user.setActive(req.isActive());
         userRepository.save(user);
+        evictProfile(userId);
+        if (!req.isActive()) {
+            // Khoá tài khoản thì đá ra khỏi mọi thiết bị luôn, không chờ token hết hạn.
+            jwtBlacklistService.revokeAllSessionsForUser(userId);
+            sessionService.revokeAll(userId, null);
+        }
 
         UUID adminId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
         auditService.logAction(
@@ -146,6 +152,77 @@ public class AdminController {
                 .build();
 
         return ResponseEntity.ok(ApiResponse.success("Đã cập nhật trạng thái người dùng", resItem));
+    }
+
+    @PatchMapping("/users/{userId}/role")
+    @Operation(summary = "Đổi vai trò người dùng (admin thường chỉ đổi giữa học sinh, giáo viên, phụ huynh)", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<AdminDto.AdminUserItem>> changeUserRole(
+            @PathVariable UUID userId,
+            @RequestBody AdminDto.UpdateRoleRequest req,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        UserRole newRole;
+        try {
+            newRole = UserRole.valueOf(String.valueOf(req.getRole()).trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Vai trò không hợp lệ: " + req.getRole());
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng với ID: " + userId));
+        checkCanManage(principal, user, newRole);
+
+        UserRole oldRole = user.getRole();
+        if (oldRole != newRole) {
+            user.setRole(newRole);
+            userRepository.save(user);
+            evictProfile(userId);
+            // Quyền mới áp dụng ngay; đăng xuất để giao diện của người đó tải lại đúng vai trò.
+            jwtBlacklistService.revokeAllSessionsForUser(userId);
+            sessionService.revokeAll(userId, null);
+            auditService.logAction(principal.getId(), "CHANGE_USER_ROLE", "USER", userId.toString(),
+                    "Đổi vai trò " + user.getUsername() + ": " + oldRole + " -> " + newRole,
+                    com.example.learning.platform.security.ClientIp.current());
+        }
+        return ResponseEntity.ok(ApiResponse.success("Đã cập nhật vai trò", toItem(user)));
+    }
+
+    /**
+     * Ai được sửa tài khoản nào: không ai tự khoá hay tự đổi vai trò của mình; admin thường không động vào
+     * tài khoản admin/super admin và không cấp quyền admin; chỉ super admin làm được các việc đó.
+     */
+    static void checkCanManage(UserPrincipal actor, User target, UserRole newRole) {
+        if (actor == null) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập");
+        }
+        if (actor.getId().equals(target.getId())) {
+            throw new IllegalArgumentException("Không thể tự khoá hoặc tự đổi vai trò của chính mình");
+        }
+        if (actor.getRole() == UserRole.SUPER_ADMIN) return;
+        boolean targetIsAdmin = target.getRole() == UserRole.ADMIN || target.getRole() == UserRole.SUPER_ADMIN;
+        boolean grantsAdmin = newRole == UserRole.ADMIN || newRole == UserRole.SUPER_ADMIN;
+        if (targetIsAdmin || grantsAdmin) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Chỉ super admin được quản lý tài khoản quản trị");
+        }
+    }
+
+    private void evictProfile(UUID userId) {
+        org.springframework.cache.Cache cache = cacheManager.getCache(com.example.learning.platform.config.CacheConfig.CACHE_USER_PROFILES);
+        if (cache != null) cache.evict(userId.toString());
+    }
+
+    private static AdminDto.AdminUserItem toItem(User user) {
+        return AdminDto.AdminUserItem.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .fullName(user.getFullName())
+                .role(user.getRole())
+                .active(user.isActive())
+                .energyPoints(user.getEnergyPoints())
+                .streakDays(user.getStreakDays())
+                .bio(user.getBio())
+                .avatarUrl(user.getAvatarUrl())
+                .createdAt(user.getCreatedAt())
+                .build();
     }
 
     @GetMapping("/roles")
@@ -238,7 +315,7 @@ public class AdminController {
                 ? req.getTargetQualities()
                 : List.of("360p", "720p", "1080p");
 
-        String callbackUrl = "http://backend:8080/api/v1/admin/media/transcode-callback";
+        String callbackUrl = "http://backend:8080" + com.example.learning.platform.media.TranscodeCallbackController.PATH;
 
         java.util.Map<String, Object> jobData = new java.util.HashMap<>();
         jobData.put("jobId", jobId);
@@ -278,36 +355,6 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Đã tiếp nhận tác vụ nén video HLS thành công!", res));
     }
 
-    @PostMapping("/media/transcode-callback")
-    @Operation(summary = "Webhook nhận kết quả xử lý HLS từ Golang Video Transcoder Worker")
-    public ResponseEntity<ApiResponse<String>> handleTranscodeCallback(
-            @RequestBody AdminDto.TranscodeCallbackRequest req) {
-
-        if (req.getLessonId() != null && !req.getLessonId().isBlank()) {
-            try {
-                UUID lId = UUID.fromString(req.getLessonId());
-                lessonRepository.findById(lId).ifPresent(lesson -> {
-                    if ("COMPLETED".equalsIgnoreCase(req.getStatus())) {
-                        lesson.setVideoUrl(req.getHlsMasterUrl());
-                        lessonRepository.save(lesson);
-                    }
-                });
-            } catch (Exception ignored) {
-            }
-        }
-
-        auditService.logAction(
-                UUID.fromString("11111111-1111-1111-1111-111111111111"),
-                "TRANSCODE_CALLBACK_" + req.getStatus(),
-                "VIDEO_HLS",
-                req.getJobId(),
-                "Golang Transcoder hoàn tất job " + req.getJobId() + " (" + req.getUploadedFiles() + " files HLS). Stream: " + req.getHlsMasterUrl(),
-                com.example.learning.platform.security.ClientIp.current()
-        );
-
-        return ResponseEntity.ok(ApiResponse.success("Đã ghi nhận kết quả chuyển đổi HLS từ Golang Worker."));
-    }
-
     @GetMapping("/security/ratelimit-stats")
     @Operation(summary = "Lấy thống kê hệ thống chống spam và giám sát Rate Limiting thời gian thực", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<RateLimiterService.RateLimitStats>> getRateLimitStats() {
@@ -330,6 +377,7 @@ public class AdminController {
             @PathVariable UUID userId,
             @AuthenticationPrincipal UserPrincipal principal) {
         jwtBlacklistService.revokeAllSessionsForUser(userId);
+        sessionService.revokeAll(userId, null); // để danh sách thiết bị của người dùng cũng trống
         UUID actorId = principal != null ? principal.getId() : UUID.fromString("11111111-1111-1111-1111-111111111111");
         auditService.logAction(actorId, "REVOKE_ALL_SESSIONS", "USER", userId.toString(), "Thu hồi toàn bộ phiên đăng nhập của người dùng qua JWT Blacklist", com.example.learning.platform.security.ClientIp.current());
         return ResponseEntity.ok(ApiResponse.success("Đã thu hồi thành công toàn bộ phiên đăng nhập của người dùng."));

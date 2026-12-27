@@ -147,6 +147,10 @@ jobs:
         env:
           JWT_SECRET: ci-only-dummy-jwt-secret-not-used-anywhere-0000000000
           INTERNAL_API_KEY: ci-only-dummy-internal-key
+          DB_PASSWORD: ci-only-dummy-db-password
+          GRAFANA_PASSWORD: ci-only-dummy-grafana-password
         run: |
           docker compose config --quiet
           echo "✅ docker-compose.yml configuration is valid syntax"
+          docker compose -f docker-compose.prod.yml config --quiet
+          echo "✅ docker-compose.prod.yml configuration is valid syntax"
