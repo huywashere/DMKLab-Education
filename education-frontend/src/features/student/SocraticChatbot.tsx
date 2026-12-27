@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { api, ApiError } from "@/lib/api";
 import { renderFormattedContent } from "./chatFormatting";
+import { Trash2 } from "@/components/icons";
 
 // Lời hỏi han linh vật thỉnh thoảng nói (bong bóng cạnh nút gia sư). Bấm vào thì mở chat và câu hỏi thành tin nhắn đầu.
 const NUDGES = [
@@ -198,6 +199,22 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     setNudge(null);
     onOpen?.();
   };
+  // Xoá cuộc trò chuyện: tài khoản thì máy chủ mở phiên mới rỗng (để AI không đọc lại tin cũ); khách chỉ có tin trên máy.
+  const hasChat = messages.some((m) => m.id !== "welcome");
+  const clearChat = async () => {
+    if (isTyping || !hasChat) return;
+    if (!window.confirm("Xoá toàn bộ cuộc trò chuyện này? Em sẽ bắt đầu lại từ đầu.")) return;
+    try {
+      if (currentUser) setSessionId(await api.startNewLearningSession());
+      setMessages((prev) => [prev[0]]);
+      setInput("");
+      setImage(null);
+      setAlert(null);
+    } catch (err) {
+      setAlert(err instanceof Error ? err.message : "Chưa xoá được cuộc trò chuyện, em thử lại nhé.");
+    }
+  };
+
   const dismissNudge = () => {
     sessionStorage.setItem(NUDGE_OFF_KEY, "1");
     setNudge(null);
@@ -407,6 +424,16 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
             {context ? `Đang hỏi về: ${context}` : "Giải từng bước, có đáp án"}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={clearChat}
+          disabled={!hasChat || isTyping}
+          className="w-9 h-9 rounded-full grid place-items-center text-[#6B6B6B] hover:text-[#B8431F] hover:bg-[#FCE4DB] dark:hover:bg-slate-800 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[#6B6B6B]"
+          title="Xoá cuộc trò chuyện"
+          aria-label="Xoá cuộc trò chuyện"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+        </button>
         <button
           onClick={onClose}
           className="w-9 h-9 rounded-full grid place-items-center text-[#6B6B6B] hover:text-[#111111] hover:bg-[#F3F3F3] dark:hover:bg-slate-800 dark:hover:text-white transition-colors cursor-pointer"

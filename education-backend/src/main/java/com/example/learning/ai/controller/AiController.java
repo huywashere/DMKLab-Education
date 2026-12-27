@@ -50,6 +50,12 @@ public class AiController {
         return ResponseEntity.ok(ApiResponse.success(aiService.latestLearningSession(principal.getId())));
     }
 
+    @PostMapping("/learning/new-session")
+    @Operation(summary = "Xoá cuộc trò chuyện trong khung chat: bắt đầu phiên học mới rỗng", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<UUID>> newLearningSession(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(aiService.startNewLearningSession(principal.getId())));
+    }
+
     @GetMapping("/models")
     @Operation(summary = "Các model AI đang bật (để chọn trong khung chat)", security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<ApiResponse<List<AiChatDto.ModelOption>>> models() {

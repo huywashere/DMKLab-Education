@@ -2,47 +2,21 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import {
-  BookOpen,
-  Presentation,
-  Network,
   Upload,
-  Search,
-  ZoomIn,
-  ZoomOut,
   Highlighter,
-  FileText,
   Volume2,
   VolumeX,
-  Play,
-  Pause,
   ChevronLeft,
   ChevronRight,
   Maximize2,
   Minimize2,
   Sparkles,
-  HelpCircle,
   CheckCircle2,
-  ArrowRight,
-  RotateCcw,
-  BookMarked,
   Printer,
-  Copy,
-  Check,
-  Compass,
-  Layers,
-  SlidersHorizontal,
   Bookmark,
-  Share2,
-  FileCheck,
-  Info,
 } from "@/components/icons";
-import {
-  Textbook,
-  BookChapter,
-  BookSection,
-  BookFormula,
-  K12_SAMPLE_BOOKS,
-} from "./book-data";
+import { Textbook, BookSection, K12_SAMPLE_BOOKS } from "./book-data";
+import { EYEBROW } from "@/features/student/home/pastel";
 import confetti from "canvas-confetti";
 
 interface BookReaderPageProps {
@@ -60,8 +34,13 @@ type ReaderMode = "reader" | "presentation" | "mindmap";
 type PaperTheme = "white" | "sepia" | "dark";
 type ReaderFont = "sans" | "serif" | "mono";
 
+const READER_MODES: ReadonlyArray<[ReaderMode, string]> = [
+  ["reader", "Đọc sách"],
+  ["presentation", "Trình chiếu"],
+  ["mindmap", "Sơ đồ & công thức"],
+];
+
 export const BookReaderPage: React.FC<BookReaderPageProps> = ({
-  onBackToHome,
   initialBookId = "toan-10-canh-dieu",
   onActiveContextChange,
 }) => {
@@ -85,7 +64,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
   // Typography & Theme Preferences
   const [fontSize, setFontSize] = useState<number>(16); // in px
   const [paperTheme, setPaperTheme] = useState<PaperTheme>("white");
-  const [readerFont, setReaderFont] = useState<ReaderFont>("serif");
+  const [readerFont, setReaderFont] = useState<ReaderFont>("sans");
   const [lineHeight, setLineHeight] = useState<number>(1.75);
 
   // Active Annotations: Highlighting & Sticky Notes
@@ -457,14 +436,14 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
         return "bg-[#0B1528] text-slate-100 border-slate-800";
       case "white":
       default:
-        return "bg-white text-slate-900 border-slate-200";
+        return "bg-white text-[#1D2540] border-[#1D2540]/10";
     }
   };
 
   const getFontFamilyClass = () => {
     switch (readerFont) {
       case "serif":
-        return "font-serif";
+        return "font-[family-name:var(--font-serif-display)]";
       case "mono":
         return "font-mono";
       case "sans":
@@ -474,202 +453,108 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#070D18] flex flex-col">
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          1. TOP APP BAR: Book Selector, Mode Switcher & Tools
-      ───────────────────────────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1528] border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* LEFT: Back Button + Book Title */}
-          <div className="flex items-center gap-3 min-w-0">
-            {onBackToHome && (
-              <button
-                type="button"
-                onClick={onBackToHome}
-                className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                title="Quay lại trang chủ"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-            )}
-
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs">
-              <BookOpen className="w-5 h-5" />
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <select
-                  value={selectedBookId}
-                  onChange={(e) => {
-                    setSelectedBookId(e.target.value);
-                    setCurrentChapterIdx(0);
-                    setPresentationSlideIdx(0);
-                  }}
-                  className="font-black text-sm text-slate-900 dark:text-white bg-transparent truncate border-none focus:outline-hidden cursor-pointer max-w-[200px] sm:max-w-[320px]"
-                >
-                  {booksList.map((book) => (
-                    <option
-                      key={book.id}
-                      value={book.id}
-                      className="bg-white dark:bg-[#0B1528] text-slate-900 dark:text-white"
-                    >
-                      [{book.grade}] {book.title}
-                    </option>
-                  ))}
-                </select>
-                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
-                  {currentBook.grade}
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" title="Trang sách đã được lưu vào bộ nhớ cache ngoại tuyến PWA">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Offline Ready
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {currentBook.publisher}
-              </p>
-            </div>
-          </div>
-
-          {/* CENTER: 3 Core Presentation Modes */}
-          <div className="hidden lg:flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setReaderMode("reader")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                readerMode === "reader"
-                  ? "bg-white dark:bg-[#070D18] text-blue-600 dark:text-blue-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-              }`}
-            >
-              <FileText className="w-4 h-4" />
-              <span>E-Reader Sách Số</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setReaderMode("presentation");
+    <div className="flex flex-col">
+      {/* Thanh công cụ của Studio đọc sách: tự xuống dòng khi hẹp nên không phần nào chồng lên nhau. */}
+      <header className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+        <div className="rounded-[28px] bg-white dark:bg-[#0B1528] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-4 sm:p-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <p className={EYEBROW}>Studio đọc sách</p>
+            <label htmlFor="reader-book" className="sr-only">
+              Chọn sách
+            </label>
+            <select
+              id="reader-book"
+              value={selectedBookId}
+              onChange={(e) => {
+                setSelectedBookId(e.target.value);
+                setCurrentChapterIdx(0);
                 setPresentationSlideIdx(0);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                readerMode === "presentation"
-                  ? "bg-white dark:bg-[#070D18] text-blue-600 dark:text-blue-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-              }`}
+              className="mt-1 w-full max-w-full truncate rounded-lg bg-transparent text-lg font-bold tracking-[-0.01em] text-[#1D2540] dark:text-white cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CC4A25]"
             >
-              <Presentation className="w-4 h-4" />
-              <span>Trình Chiếu Giảng Dạy</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setReaderMode("mindmap")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                readerMode === "mindmap"
-                  ? "bg-white dark:bg-[#070D18] text-blue-600 dark:text-blue-400 shadow-xs"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-              }`}
-            >
-              <Network className="w-4 h-4" />
-              <span>Sơ Đồ & Công Thức</span>
-            </button>
+              {booksList.map((book) => (
+                <option key={book.id} value={book.id} className="bg-white text-[#1D2540] dark:bg-[#0B1528] dark:text-white">
+                  {book.title} ({book.grade})
+                </option>
+              ))}
+            </select>
+            <p className="text-sm text-[#1D2540]/60 dark:text-white/60 truncate">
+              {currentBook.grade} · {currentBook.publisher}
+            </p>
           </div>
 
-          {/* RIGHT: Actions: Text-to-Speech, Upload New, AI Companion */}
+          <div
+            role="tablist"
+            aria-label="Chế độ xem sách"
+            className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-[#F3F1E7] dark:bg-white/5 p-1"
+          >
+            {READER_MODES.map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={readerMode === mode}
+                onClick={() => {
+                  setReaderMode(mode);
+                  setPresentationSlideIdx(0);
+                }}
+                className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  readerMode === mode
+                    ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                    : "text-[#1D2540]/70 hover:text-[#1D2540] dark:text-white/70 dark:hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex items-center gap-2">
-            {/* Audio Read Aloud */}
             <button
               type="button"
               onClick={handleToggleSpeech}
-              className={`p-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition cursor-pointer ${
+              aria-pressed={isSpeaking}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors cursor-pointer ${
                 isSpeaking
-                  ? "bg-emerald-600 text-white border-emerald-600 animate-pulse"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                  : "ring-1 ring-[#1D2540]/15 text-[#1D2540] hover:bg-[#FBFAF3] dark:ring-white/20 dark:text-white dark:hover:bg-white/5"
               }`}
-              title={isSpeaking ? "Dừng đọc to trang sách" : "Đọc to trang sách bằng giọng thuyết minh"}
             >
-              {isSpeaking ? (
-                <>
-                  <VolumeX className="w-4 h-4" />
-                  <span className="hidden sm:inline">Dừng đọc</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">Đọc sách</span>
-                </>
-              )}
+              {isSpeaking ? <VolumeX className="w-4 h-4" aria-hidden="true" /> : <Volume2 className="w-4 h-4" aria-hidden="true" />}
+              <span>{isSpeaking ? "Dừng đọc" : "Đọc to"}</span>
             </button>
 
-            {/* Upload Custom Book Button */}
             <button
               type="button"
               onClick={() => setShowUploadModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer shadow-xs"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] px-4 text-sm font-bold text-white transition-colors cursor-pointer"
             >
-              <Upload className="w-4 h-4" />
-              <span className="hidden sm:inline">Tải lên file sách</span>
+              <Upload className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tải lên tài liệu</span>
+              <span className="sm:hidden">Tải lên</span>
             </button>
 
-            {/* AI Textbook Companion Toggle */}
             <button
               type="button"
               onClick={() => setAiAssistantOpen(!aiAssistantOpen)}
-              className={`p-2 rounded-xl border transition cursor-pointer ${
+              aria-pressed={aiAssistantOpen}
+              aria-label="Trợ giảng đọc sách"
+              title="Trợ giảng đọc sách"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors cursor-pointer ${
                 aiAssistantOpen
-                  ? "bg-purple-600 text-white border-purple-600 shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                  : "ring-1 ring-[#1D2540]/15 text-[#1D2540] hover:bg-[#FBFAF3] dark:ring-white/20 dark:text-white dark:hover:bg-white/5"
               }`}
-              title="Mở trợ giảng AI đọc sách Socratic"
             >
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
-        </div>
-
-        {/* SUB-BAR FOR MOBILE MODE SWITCHER */}
-        <div className="flex lg:hidden items-center justify-around border-t border-slate-200 dark:border-slate-800 px-3 py-2 bg-slate-50 dark:bg-[#070D18]">
-          <button
-            type="button"
-            onClick={() => setReaderMode("reader")}
-            className={`flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-lg ${
-              readerMode === "reader" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Sách Số</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setReaderMode("presentation");
-              setPresentationSlideIdx(0);
-            }}
-            className={`flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-lg ${
-              readerMode === "presentation" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            <Presentation className="w-3.5 h-3.5" />
-            <span>Trình Chiếu</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReaderMode("mindmap")}
-            className={`flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-lg ${
-              readerMode === "mindmap" ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            <Network className="w-3.5 h-3.5" />
-            <span>Sơ Đồ</span>
-          </button>
         </div>
       </header>
 
       {/* Upload Feedback Toast */}
       {uploadFeedback && (
-        <div className="fixed top-20 right-6 z-50 bg-emerald-600 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4">
+        <div className="fixed top-24 right-6 z-50 bg-[#1D2540] text-white text-sm font-semibold px-4 py-3 rounded-full shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4">
           <CheckCircle2 className="w-4 h-4" />
           <span>{uploadFeedback}</span>
         </div>
@@ -682,13 +567,12 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
         {/* SIDEBAR: Table of Contents & Book Details (4 columns) */}
         <aside className="lg:col-span-3 space-y-4">
           {/* Chapter Table of Contents */}
-          <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-blue-600" />
-                <span>Mục Lục Chương Hồi</span>
+          <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5">
+            <div className="flex items-center justify-between mb-3 pb-3 border-b border-[#1D2540]/10 dark:border-white/10">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                <span>Mục lục</span>
               </h3>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#F3F1E7] dark:bg-white/10 text-[#1D2540]/70 dark:text-white/70">
                 {currentBook.chapters.length} chương
               </span>
             </div>
@@ -704,18 +588,18 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     if (synthRef.current) synthRef.current.cancel();
                     setIsSpeaking(false);
                   }}
-                  className={`w-full text-left p-2.5 rounded-xl transition cursor-pointer flex items-start gap-2.5 ${
+                  className={`w-full text-left p-3 rounded-2xl transition cursor-pointer flex items-start gap-2.5 ${
                     currentChapterIdx === idx
-                      ? "bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold"
-                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                      ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540] font-semibold"
+                      : "text-[#1D2540] dark:text-white/80 hover:bg-[#FBFAF3] dark:hover:bg-white/5 font-medium"
                   }`}
                 >
-                  <span className="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-[#E8E4FC] text-[#3A2F8F] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {ch.chapterNumber}
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs truncate">{ch.title}</p>
-                    <p className="text-xs text-slate-400 truncate mt-0.5">{ch.subtitle}</p>
+                    <p className="text-xs opacity-70 truncate mt-0.5">{ch.subtitle}</p>
                   </div>
                 </button>
               ))}
@@ -724,23 +608,22 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
           {/* Reader Preferences (Only active in Reader mode) */}
           {readerMode === "reader" && (
-            <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-4">
-              <h3 className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
-                <SlidersHorizontal className="w-4 h-4 text-blue-600" />
-                <span>Tùy Biến Trình Bày</span>
+            <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5 space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                <span>Tuỳ chỉnh trang đọc</span>
               </h3>
 
               {/* Font Size Adjuster */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 flex justify-between">
+                <label className="text-xs font-semibold text-[#1D2540]/80 dark:text-white/80 flex justify-between">
                   <span>Cỡ chữ hiển thị:</span>
-                  <span className="text-blue-600 font-mono">{fontSize}px</span>
+                  <span className="text-[#B8431F] font-mono">{fontSize}px</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setFontSize((p) => Math.max(13, p - 1))}
-                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold"
+                    className="h-9 w-9 shrink-0 rounded-full border border-[#1D2540]/15 dark:border-white/15 hover:bg-[#FBFAF3] dark:hover:bg-white/5 text-xs font-bold cursor-pointer"
                   >
                     A-
                   </button>
@@ -750,12 +633,12 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     max="24"
                     value={fontSize}
                     onChange={(e) => setFontSize(parseInt(e.target.value))}
-                    className="w-full accent-blue-600 cursor-pointer"
+                    className="w-full accent-[#CC4A25] cursor-pointer"
                   />
                   <button
                     type="button"
                     onClick={() => setFontSize((p) => Math.min(24, p + 1))}
-                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold"
+                    className="h-9 w-9 shrink-0 rounded-full border border-[#1D2540]/15 dark:border-white/15 hover:bg-[#FBFAF3] dark:hover:bg-white/5 text-xs font-bold cursor-pointer"
                   >
                     A+
                   </button>
@@ -764,60 +647,60 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Font Family Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-semibold text-[#1D2540]/80 dark:text-white/80">
                   Kiểu phông chữ:
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setReaderFont("serif")}
-                    className={`py-1.5 text-xs rounded-lg font-serif transition cursor-pointer border ${
+                    className={`h-9 text-xs rounded-full font-[family-name:var(--font-serif-display)] transition cursor-pointer border ${
                       readerFont === "serif"
-                        ? "bg-blue-600 text-white border-blue-600 font-bold"
-                        : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        ? "bg-[#1D2540] text-white border-[#1D2540] font-semibold"
+                        : "bg-[#FBFAF3] dark:bg-white/5 text-[#1D2540] dark:text-white/80 border-[#1D2540]/10 dark:border-white/10"
                     }`}
                   >
-                    Merriweather
+                    Có chân
                   </button>
                   <button
                     type="button"
                     onClick={() => setReaderFont("sans")}
-                    className={`py-1.5 text-xs rounded-lg font-sans transition cursor-pointer border ${
+                    className={`h-9 text-xs rounded-full font-sans transition cursor-pointer border ${
                       readerFont === "sans"
-                        ? "bg-blue-600 text-white border-blue-600 font-bold"
-                        : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        ? "bg-[#1D2540] text-white border-[#1D2540] font-semibold"
+                        : "bg-[#FBFAF3] dark:bg-white/5 text-[#1D2540] dark:text-white/80 border-[#1D2540]/10 dark:border-white/10"
                     }`}
                   >
-                    Inter Sans
+                    Không chân
                   </button>
                   <button
                     type="button"
                     onClick={() => setReaderFont("mono")}
-                    className={`py-1.5 text-xs rounded-lg font-mono transition cursor-pointer border ${
+                    className={`h-9 text-xs rounded-full font-mono transition cursor-pointer border ${
                       readerFont === "mono"
-                        ? "bg-blue-600 text-white border-blue-600 font-bold"
-                        : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        ? "bg-[#1D2540] text-white border-[#1D2540] font-semibold"
+                        : "bg-[#FBFAF3] dark:bg-white/5 text-[#1D2540] dark:text-white/80 border-[#1D2540]/10 dark:border-white/10"
                     }`}
                   >
-                    Monospace
+                    Đơn cách
                   </button>
                 </div>
               </div>
 
               {/* Paper Background Theme */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label className="text-xs font-semibold text-[#1D2540]/80 dark:text-white/80">
                   Màu giấy đọc sách:
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setPaperTheme("white")}
-                    className={`py-1.5 px-2 text-xs rounded-lg transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
+                    className={`h-9 px-2 text-xs rounded-full transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
                       paperTheme === "white"
-                        ? "ring-2 ring-blue-600 border-slate-300"
-                        : "border-slate-200"
-                    } bg-white text-slate-900`}
+                        ? "ring-2 ring-[#CC4A25] border-slate-300"
+                        : "border-[#1D2540]/10"
+                    } bg-white text-[#1D2540]`}
                   >
                     <span className="w-3 h-3 rounded-full bg-white border border-slate-300 shrink-0" />
                     <span>Trắng ngọc</span>
@@ -826,9 +709,9 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setPaperTheme("sepia")}
-                    className={`py-1.5 px-2 text-xs rounded-lg transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
+                    className={`h-9 px-2 text-xs rounded-full transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
                       paperTheme === "sepia"
-                        ? "ring-2 ring-amber-600 border-amber-300"
+                        ? "ring-2 ring-[#CC4A25] border-amber-300"
                         : "border-[#E8DCC2]"
                     } bg-[#FBF0D9] text-[#433422]`}
                   >
@@ -839,9 +722,9 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setPaperTheme("dark")}
-                    className={`py-1.5 px-2 text-xs rounded-lg transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
+                    className={`h-9 px-2 text-xs rounded-full transition cursor-pointer border font-bold flex items-center justify-center gap-1.5 ${
                       paperTheme === "dark"
-                        ? "ring-2 ring-blue-500 border-slate-700"
+                        ? "ring-2 ring-[#CC4A25] border-slate-700"
                         : "border-slate-800"
                     } bg-[#0B1528] text-white`}
                   >
@@ -855,10 +738,10 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
           {/* Sticky Notes History */}
           {stickyNotes.filter((n) => n.chapterId === currentChapter.id).length > 0 && (
-            <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-2">
-              <h3 className="text-xs font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider flex items-center gap-1.5">
+            <div className="bg-white dark:bg-[#0B1528] rounded-[24px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F] flex items-center gap-1.5">
                 <Bookmark className="w-4 h-4" />
-                <span>Ghi Chú Đã Lưu Trong Chương</span>
+                <span>Ghi chú trong chương</span>
               </h3>
               <div className="space-y-2 max-h-[220px] overflow-y-auto">
                 {stickyNotes
@@ -866,10 +749,10 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   .map((note) => (
                     <div
                       key={note.id}
-                      className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 space-y-1"
+                      className="p-3 rounded-2xl bg-[#FCE4DB] dark:bg-[#3A2420] text-xs text-[#8A3A22] dark:text-[#F8CDBF] space-y-1"
                     >
                       <p>{note.note}</p>
-                      <p className="text-xs text-amber-700 dark:text-amber-400 font-mono">
+                      <p className="text-xs opacity-70">
                         Lưu lúc: {note.timestamp}
                       </p>
                     </div>
@@ -886,20 +769,20 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           ───────────────────────────────────────────────────────────────────────── */}
           {readerMode === "reader" && (
             <div
-              className={`rounded-2xl border p-6 sm:p-10 shadow-xs space-y-8 transition-colors duration-200 ${getPaperClasses()} ${getFontFamilyClass()}`}
+              className={`rounded-[28px] border p-6 sm:p-10 space-y-8 transition-colors duration-200 ${getPaperClasses()} ${getFontFamilyClass()}`}
               style={{ fontSize: `${fontSize}px`, lineHeight }}
             >
               {/* Chapter Header */}
               <div className="border-b pb-6 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
+                  <span className="font-sans text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
                     Chương {currentChapter.chapterNumber} • {currentBook.subject}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs flex items-center gap-1 font-sans"
+                      className="h-9 px-3 rounded-full border border-current/15 hover:bg-black/5 dark:hover:bg-white/10 text-xs flex items-center gap-1.5 font-sans cursor-pointer"
                       title="In hoặc xuất PDF chương sách này"
                     >
                       <Printer className="w-3.5 h-3.5" />
@@ -907,20 +790,19 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     </button>
                   </div>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-black">{currentChapter.title}</h1>
+                <h1 className="font-sans text-2xl sm:text-3xl font-bold tracking-[-0.015em] text-balance">{currentChapter.title}</h1>
                 <p className="text-sm opacity-80 italic">{currentChapter.subtitle}</p>
               </div>
 
               {/* Chapter Summary Card */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 space-y-3 font-sans">
-                <h4 className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Trọng Tâm & Chuẩn Kiến Thức Đầu Ra</span>
+              <div className="p-5 rounded-[20px] bg-[#E8E4FC] dark:bg-[#272347] space-y-3 font-sans">
+                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-[#3A2F8F] dark:text-[#D6D0FA]">
+                  <span>Trọng tâm cần nắm</span>
                 </h4>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                <ul className="space-y-1.5 text-sm text-[#1D2540]/85 dark:text-white/85">
                   {currentChapter.summary.map((sum, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-[#1F5B48] dark:text-[#BFE7D8] shrink-0 mt-0.5" />
                       <span>{sum}</span>
                     </li>
                   ))}
@@ -932,7 +814,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 {currentChapter.sections.map((section) => (
                   <div key={section.id} className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <h2 className="font-sans text-lg sm:text-xl font-bold tracking-[-0.01em]">
                         <span>{section.title}</span>
                       </h2>
                       <button
@@ -942,18 +824,18 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                             selectedSectionForNote === section.id ? null : section.id
                           )
                         }
-                        className="text-xs font-sans font-bold text-slate-500 hover:text-blue-600 flex items-center gap-1 p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="shrink-0 text-xs font-sans font-semibold opacity-70 hover:opacity-100 flex items-center gap-1 h-9 px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
                         title="Thêm ghi chú vào mục này"
                       >
-                        <Highlighter className="w-3.5 h-3.5 text-amber-500" />
+                        <Highlighter className="w-3.5 h-3.5 text-[#CC4A25]" />
                         <span className="hidden sm:inline">Ghi chú</span>
                       </button>
                     </div>
 
                     {/* Section Callout if present */}
                     {section.calloutType && (
-                      <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-900/20 font-sans">
-                        <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-blue-600 text-white">
+                      <div className="font-sans">
+                        <span className="inline-flex text-xs font-bold uppercase tracking-[0.08em] px-3 py-1 rounded-full bg-[#FCE4DB] text-[#8A3A22]">
                           {section.calloutType}
                         </span>
                       </div>
@@ -970,33 +852,33 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
                     {/* Math Formula Highlight Block */}
                     {section.formula && (
-                      <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-center my-4 font-mono text-base font-bold text-blue-700 dark:text-blue-300">
+                      <div className="p-4 rounded-2xl bg-[#FBFAF3] dark:bg-white/5 ring-1 ring-[#1D2540]/10 dark:ring-white/10 text-center my-4 font-mono text-base font-bold text-[#1D2540] dark:text-white">
                         {section.formula}
                       </div>
                     )}
 
                     {/* Sticky Note Form if open for this section */}
                     {selectedSectionForNote === section.id && (
-                      <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 font-sans space-y-2 animate-in fade-in">
+                      <div className="p-3 rounded-2xl bg-[#FCE4DB] dark:bg-[#3A2420] font-sans space-y-2 animate-in fade-in">
                         <textarea
                           value={newNoteInput}
                           onChange={(e) => setNewNoteInput(e.target.value)}
                           placeholder="Viết ghi chú, mẹo học hoặc câu hỏi ôn tập cho phần này..."
                           rows={2}
-                          className="w-full text-xs p-2 rounded-lg bg-white dark:bg-[#070D18] border border-amber-200 dark:border-amber-900 text-slate-900 dark:text-white"
+                          className="w-full text-xs p-2 rounded-lg bg-white dark:bg-[#070D18] border border-[#1D2540]/15 text-[#1D2540] dark:text-white"
                         />
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedSectionForNote(null)}
-                            className="px-2.5 py-1 text-xs text-slate-500 hover:text-slate-700 cursor-pointer"
+                            className="h-9 px-3 text-xs font-semibold text-[#1D2540]/70 hover:text-[#1D2540] cursor-pointer"
                           >
                             Hủy
                           </button>
                           <button
                             type="button"
                             onClick={() => handleAddStickyNote(section.id)}
-                            className="px-3 py-1 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg cursor-pointer"
+                            className="h-9 px-4 text-xs font-bold bg-[#CC4A25] hover:bg-[#B53F1E] text-white rounded-full cursor-pointer"
                           >
                             Lưu ghi chú
                           </button>
@@ -1010,20 +892,19 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               {/* Formulas Quick Section */}
               {currentChapter.formulas.length > 0 && (
                 <div className="border-t pt-8 space-y-4 font-sans">
-                  <h3 className="text-sm font-black uppercase text-blue-600 dark:text-blue-400 tracking-wider flex items-center gap-2">
-                    <Compass className="w-4 h-4" />
-                    <span>Bộ Công Thức Vàng Cần Thuộc</span>
+                  <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                    <span>Công thức cần thuộc</span>
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {currentChapter.formulas.map((form) => (
                       <div
                         key={form.id}
-                        className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 space-y-2"
+                        className="p-4 rounded-2xl bg-[#DDF0E9] text-[#1F5B48] dark:bg-[#17312A] dark:text-[#BFE7D8] space-y-2"
                       >
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                        <h4 className="text-xs font-bold text-[#1D2540] dark:text-white">
                           {form.name}
                         </h4>
-                        <div className="p-2 rounded bg-white dark:bg-[#070D18] font-mono text-sm text-center text-blue-600 dark:text-blue-300 border border-slate-200 dark:border-slate-800">
+                        <div className="p-2 rounded-xl bg-white dark:bg-[#0B1528] font-mono text-sm text-center text-[#1D2540] dark:text-white">
                           {form.latex}
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400">{form.meaning}</p>
@@ -1042,13 +923,13 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     setCurrentChapterIdx((p) => p - 1);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
+                  className="h-11 px-5 rounded-full border border-current/20 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Chương trước</span>
                 </button>
 
-                <span className="text-xs font-bold text-slate-400">
+                <span className="text-xs font-semibold opacity-60">
                   Chương {currentChapterIdx + 1} / {currentBook.chapters.length}
                 </span>
 
@@ -1059,7 +940,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     setCurrentChapterIdx((p) => p + 1);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                  className="h-11 px-5 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Chương tiếp theo</span>
                   <ChevronRight className="w-4 h-4" />
@@ -1074,24 +955,24 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           {readerMode === "presentation" && (
             <div
               ref={presentationContainerRef}
-              className="bg-[#0B1528] text-white rounded-3xl border border-slate-800 p-6 sm:p-10 shadow-2xl flex flex-col justify-between min-h-[580px] relative overflow-hidden"
+              className="bg-[#1D2540] text-white rounded-[28px] p-6 sm:p-10 flex flex-col justify-between min-h-[580px] relative overflow-hidden"
             >
               {/* Top Slide Header */}
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-black uppercase text-blue-400 tracking-wider">
-                    {currentBook.shortTitle} • Chế độ Trình Chiếu Giảng Dạy
+                  <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#FFB59E]">
+                    {currentBook.shortTitle} • Trình chiếu
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono font-bold text-slate-400">
+                  <span className="text-xs font-mono font-bold text-white/60">
                     Slide {presentationSlideIdx + 1} / {slides.length}
                   </span>
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/15 text-white transition cursor-pointer"
                     title="Toàn màn hình (Nhấn phím F)"
                   >
                     {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -1104,14 +985,14 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 {slides[presentationSlideIdx] && (
                   <>
                     <div className="space-y-2">
-                      <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-blue-600/30 text-blue-300 border border-blue-500/40">
+                      <span className="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-white/10 text-[#FFB59E]">
                         {slides[presentationSlideIdx].type}
                       </span>
-                      <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight">
+                      <h2 className="text-2xl sm:text-4xl font-bold text-white leading-tight">
                         {slides[presentationSlideIdx].title}
                       </h2>
                       {slides[presentationSlideIdx].subtitle && (
-                        <p className="text-sm sm:text-base text-slate-400">
+                        <p className="text-sm sm:text-base text-white/70">
                           {slides[presentationSlideIdx].subtitle}
                         </p>
                       )}
@@ -1119,7 +1000,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
                     {/* Formula in Slide */}
                     {slides[presentationSlideIdx].formula && (
-                      <div className="p-6 rounded-2xl bg-[#070D18] border border-blue-500/40 text-center font-mono text-xl sm:text-2xl text-blue-300 shadow-inner">
+                      <div className="p-6 rounded-2xl bg-white/5 ring-1 ring-white/15 text-center font-mono text-xl sm:text-2xl text-white">
                         {slides[presentationSlideIdx].formula}
                       </div>
                     )}
@@ -1128,8 +1009,8 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     {slides[presentationSlideIdx].content && (
                       <div className="space-y-3 pt-2">
                         {slides[presentationSlideIdx].content.map((point, idx) => (
-                          <div key={idx} className="flex items-start gap-3 text-sm sm:text-base text-slate-200">
-                            <span className="w-2 h-2 rounded-full bg-blue-500 mt-2 shrink-0" />
+                          <div key={idx} className="flex items-start gap-3 text-sm sm:text-base text-white/90">
+                            <span className="w-2 h-2 rounded-full bg-[#CC4A25] mt-2 shrink-0" />
                             <p className="leading-relaxed">{point}</p>
                           </div>
                         ))}
@@ -1138,7 +1019,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
                     {/* Interactive Exercise in Slide */}
                     {slides[presentationSlideIdx].exercise && (
-                      <div className="p-5 rounded-2xl bg-[#070D18] border border-slate-800 space-y-4">
+                      <div className="p-5 rounded-2xl bg-white/5 ring-1 ring-white/10 space-y-4">
                         <p className="text-base font-bold text-white">
                           {slides[presentationSlideIdx].exercise.question}
                         </p>
@@ -1157,7 +1038,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                                       ? opt === slides[presentationSlideIdx].exercise.correctAnswer
                                         ? "bg-emerald-600 text-white border-emerald-500"
                                         : "bg-rose-600 text-white border-rose-500"
-                                      : "bg-slate-800/80 text-slate-200 border-slate-700 hover:bg-slate-700"
+                                      : "bg-white/5 text-white border-white/15 hover:bg-white/10"
                                   }`}
                                 >
                                   {opt}
@@ -1167,7 +1048,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                           </div>
                         )}
                         {selectedQuizAnswers[slides[presentationSlideIdx].exercise.id] && (
-                          <div className="p-3 rounded-xl bg-blue-950/60 border border-blue-800 text-xs text-blue-200">
+                          <div className="p-3 rounded-xl bg-white/10 text-xs text-white/90">
                             <strong>Lời giải chi tiết: </strong>
                             {slides[presentationSlideIdx].exercise.solution}
                           </div>
@@ -1179,9 +1060,9 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               </div>
 
               {/* Bottom Navigation & Hotkey Tip */}
-              <div className="flex items-center justify-between border-t border-slate-800 pt-4">
-                <p className="text-xs text-slate-500 hidden sm:block">
-                  Phím tắt: Dùng phím <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">←</kbd> và <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">→</kbd> để chuyển slide, <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono">F</kbd> toàn màn hình.
+              <div className="flex items-center justify-between border-t border-white/10 pt-4">
+                <p className="text-xs text-white/60 hidden sm:block">
+                  Phím tắt: Dùng phím <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">←</kbd> và <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">→</kbd> để chuyển slide, <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">F</kbd> toàn màn hình.
                 </p>
 
                 <div className="flex items-center gap-2 ml-auto">
@@ -1189,7 +1070,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     type="button"
                     disabled={presentationSlideIdx <= 0}
                     onClick={prevSlide}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+                    className="h-10 px-4 rounded-full bg-white/10 hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Lùi lại</span>
@@ -1199,7 +1080,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     type="button"
                     disabled={presentationSlideIdx >= slides.length - 1}
                     onClick={nextSlide}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
+                    className="h-10 px-4 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-white flex items-center gap-1 cursor-pointer"
                   >
                     <span>Tiếp theo</span>
                     <ChevronRight className="w-4 h-4" />
@@ -1213,25 +1094,25 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               MODE 3: MINDMAP & FORMULA DIGEST
           ───────────────────────────────────────────────────────────────────────── */}
           {readerMode === "mindmap" && (
-            <div className="bg-white dark:bg-[#0B1528] rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-8">
+            <div className="bg-white dark:bg-[#0B1528] rounded-[28px] ring-1 ring-[#1D2540]/10 dark:ring-white/10 p-6 sm:p-8 space-y-8">
               {/* Header */}
-              <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                <span className="text-xs font-black uppercase text-purple-600 dark:text-purple-400 tracking-wider">
-                  Sơ Đồ Tri Thức & Công Thức
+              <div className="border-b border-[#1D2540]/10 dark:border-slate-800 pb-4">
+                <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                  Sơ đồ & công thức
                 </span>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
-                  Bản Đồ Khái Niệm: {currentChapter.title}
+                <h2 className="text-2xl font-bold text-[#1D2540] dark:text-white mt-1">
+                  {currentChapter.title}
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Cấu trúc hóa toàn bộ nhánh kiến thức để học sinh ôn tập siêu tốc
+                  Các nhánh kiến thức chính của chương, để ôn lại nhanh
                 </p>
               </div>
 
               {/* Interactive Mindmap Tree Graph */}
-              <div className="p-6 rounded-2xl bg-slate-50 dark:bg-[#070D18] border border-slate-200 dark:border-slate-800 space-y-6">
+              <div className="p-6 rounded-[24px] bg-[#FBFAF3] dark:bg-white/5 space-y-6">
                 {/* Root Node */}
                 <div className="flex justify-center">
-                  <div className="px-6 py-3 rounded-2xl bg-blue-600 text-white font-black text-sm shadow-md text-center max-w-sm">
+                  <div className="px-6 py-3 rounded-full bg-[#1D2540] text-white font-bold text-sm text-center max-w-sm">
                     {currentChapter.mindmap.root}
                   </div>
                 </div>
@@ -1241,9 +1122,9 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   {currentChapter.mindmap.branches.map((branch, bIdx) => (
                     <div
                       key={bIdx}
-                      className="p-4 rounded-xl bg-white dark:bg-[#0B1528] border border-slate-200 dark:border-slate-700 shadow-xs space-y-2.5"
+                      className="p-4 rounded-2xl bg-white dark:bg-[#0B1528] ring-1 ring-[#1D2540]/10 dark:ring-white/10 space-y-2.5"
                     >
-                      <h4 className="text-xs font-black text-blue-700 dark:text-blue-300 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                      <h4 className="text-sm font-bold text-[#1D2540] dark:text-white pb-1.5 border-b border-[#1D2540]/10 dark:border-slate-800">
                         {branch.name}
                       </h4>
                       <ul className="space-y-1.5">
@@ -1252,7 +1133,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                             key={iIdx}
                             className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2"
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#CC4A25] shrink-0" />
                             <span>{item}</span>
                           </li>
                         ))}
@@ -1264,28 +1145,27 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
 
               {/* Full Formulas Table */}
               <div className="space-y-4">
-                <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-blue-600" />
-                  <span>Bảng Tra Cứu Công Thức Toán & Lý Trong Chương</span>
+                <h3 className="text-lg font-bold tracking-[-0.01em] text-[#1D2540] dark:text-white">
+                  <span>Bảng công thức trong chương</span>
                 </h3>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                        <th className="py-2.5 px-3 font-bold">Tên Công Thức</th>
-                        <th className="py-2.5 px-3 font-bold">Ký Hiệu Toán Học</th>
-                        <th className="py-2.5 px-3 font-bold">Ý Nghĩa & Ứng Dụng</th>
-                        <th className="py-2.5 px-3 font-bold">Ví Dụ Mẫu</th>
+                      <tr className="border-b border-[#1D2540]/10 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                        <th className="py-2.5 px-3 font-bold">Tên công thức</th>
+                        <th className="py-2.5 px-3 font-bold">Ký hiệu</th>
+                        <th className="py-2.5 px-3 font-bold">Ý nghĩa</th>
+                        <th className="py-2.5 px-3 font-bold">Ví dụ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {currentChapter.formulas.map((form) => (
                         <tr key={form.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">
+                          <td className="py-3 px-3 font-bold text-[#1D2540] dark:text-white">
                             {form.name}
                           </td>
-                          <td className="py-3 px-3 font-mono font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                          <td className="py-3 px-3 font-mono font-bold text-[#1D2540] dark:text-white whitespace-nowrap">
                             {form.latex}
                           </td>
                           <td className="py-3 px-3 text-slate-600 dark:text-slate-300">
@@ -1309,54 +1189,54 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           3. AI TEXTBOOK COMPANION SLIDE-OVER (DRAWER)
       ───────────────────────────────────────────────────────────────────────────── */}
       {aiAssistantOpen && (
-        <div className="fixed inset-y-0 right-0 w-full sm:w-96 z-50 bg-white dark:bg-[#0B1528] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+        <div className="fixed inset-y-0 right-0 w-full sm:w-96 z-50 bg-white dark:bg-[#0B1528] shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
           {/* Header */}
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-purple-50 dark:bg-purple-950/30">
+          <div className="p-4 border-b border-[#1D2540]/10 dark:border-slate-800 flex items-center justify-between bg-[#E8E4FC] dark:bg-[#272347]">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs">
+              <div className="w-9 h-9 rounded-full bg-[#1D2540] text-white flex items-center justify-center font-bold text-xs">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xs font-black text-slate-900 dark:text-white">
-                  AI Trợ Giảng Đọc Sách
+                <h3 className="text-xs font-bold text-[#1D2540] dark:text-white">
+                  Trợ giảng đọc sách
                 </h3>
-                <p className="text-xs text-purple-700 dark:text-purple-300">
-                  Phương pháp gợi mở Socratic K-12
+                <p className="text-xs text-[#3A2F8F] dark:text-[#D6D0FA]">
+                  Tóm tắt và kiểm tra nhanh chương đang đọc
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setAiAssistantOpen(false)}
-              className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer p-1"
+              aria-label="Đóng" className="h-9 w-9 inline-flex items-center justify-center rounded-full text-[#1D2540]/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10 cursor-pointer"
             >
               ✕
             </button>
           </div>
 
           {/* Companion Tabs */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
+          <div className="flex border-b border-[#1D2540]/10 dark:border-slate-800 text-xs font-bold">
             <button
               type="button"
               onClick={() => setAiAssistantTab("summary")}
               className={`flex-1 py-2.5 text-center transition cursor-pointer ${
                 aiAssistantTab === "summary"
-                  ? "border-b-2 border-purple-600 text-purple-600 dark:text-purple-400"
+                  ? "border-b-2 border-[#CC4A25] text-[#B8431F] dark:text-[#FF9C7F]"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
               }`}
             >
-              Tóm Tắt 3 Phút
+              Tóm tắt
             </button>
             <button
               type="button"
               onClick={() => setAiAssistantTab("quiz")}
               className={`flex-1 py-2.5 text-center transition cursor-pointer ${
                 aiAssistantTab === "quiz"
-                  ? "border-b-2 border-purple-600 text-purple-600 dark:text-purple-400"
+                  ? "border-b-2 border-[#CC4A25] text-[#B8431F] dark:text-[#FF9C7F]"
                   : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
               }`}
             >
-              Kiểm Tra Nhanh
+              Kiểm tra nhanh
             </button>
           </div>
 
@@ -1364,24 +1244,24 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {aiAssistantTab === "summary" && (
               <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#070D18] border border-slate-200 dark:border-slate-800 space-y-2">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#070D18] border border-[#1D2540]/10 dark:border-slate-800 space-y-2">
+                  <h4 className="text-xs font-bold text-[#1D2540] dark:text-white">
                     Tóm tắt cốt lõi của {currentChapter.title}:
                   </h4>
                   <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
                     {currentChapter.summary.map((s, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
-                        <span className="font-bold text-purple-600">{idx + 1}.</span>
+                        <span className="font-bold text-[#B8431F]">{idx + 1}.</span>
                         <span>{s}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 text-xs text-purple-900 dark:text-purple-200 space-y-2">
-                  <p className="font-bold">Mẹo sư phạm từ Gia sư AI:</p>
+                <div className="p-4 rounded-2xl bg-[#E8E4FC] dark:bg-[#272347] text-xs text-[#3A2F8F] dark:text-[#D6D0FA] space-y-2">
+                  <p className="font-bold">Mẹo đọc sách:</p>
                   <p className="text-xs leading-relaxed">
-                    Khi đọc sách giáo khoa, hãy cố gắng tự phát biểu lại định nghĩa theo ngôn từ của chính mình trước khi xem ví dụ mẫu. Điều này kích thích não bộ tạo liên kết thần kinh mạnh hơn 300%!
+                    Khi đọc sách giáo khoa, hãy cố gắng tự phát biểu lại định nghĩa theo ngôn từ của chính mình trước khi xem ví dụ mẫu.
                   </p>
                 </div>
               </div>
@@ -1396,9 +1276,9 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 {currentChapter.exercises.map((ex, idx) => (
                   <div
                     key={ex.id}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-[#070D18] border border-slate-200 dark:border-slate-800 space-y-2.5"
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-[#070D18] border border-[#1D2540]/10 dark:border-slate-800 space-y-2.5"
                   >
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    <p className="text-xs font-bold text-[#1D2540] dark:text-white">
                       Câu {idx + 1}: {ex.question}
                     </p>
                     {ex.options && (
@@ -1410,8 +1290,8 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                             onClick={() => handleSelectAnswer(ex.id, opt)}
                             className={`w-full text-left p-2 rounded-lg text-xs transition cursor-pointer border ${
                               selectedQuizAnswers[ex.id] === opt
-                                ? "bg-purple-600 text-white border-purple-600 font-bold"
-                                : "bg-white dark:bg-[#0B1528] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100"
+                                ? "bg-[#1D2540] text-white border-[#1D2540] font-semibold"
+                                : "bg-white dark:bg-[#0B1528] text-slate-700 dark:text-slate-300 border-[#1D2540]/10 dark:border-slate-700 hover:bg-slate-100"
                             }`}
                           >
                             {opt}
@@ -1425,13 +1305,13 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                 <button
                   type="button"
                   onClick={handleCheckQuizAnswers}
-                  className="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition cursor-pointer"
+                  className="w-full h-11 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold text-xs transition cursor-pointer"
                 >
                   Kiểm tra đáp án
                 </button>
 
                 {quizScore !== null && (
-                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 text-emerald-800 dark:text-emerald-200 text-xs font-bold text-center">
+                  <div className="p-3 rounded-2xl bg-[#DDF0E9] dark:bg-[#17312A] text-[#1F5B48] dark:text-[#BFE7D8] text-xs font-bold text-center">
                     Bạn làm đúng {quizScore} / {currentChapter.exercises.length} câu!
                   </div>
                 )}
@@ -1445,17 +1325,17 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
           4. CUSTOM BOOK UPLOAD & REFORMAT MODAL
       ───────────────────────────────────────────────────────────────────────────── */}
       {showUploadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-[#0B1528] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-xl w-full p-6 space-y-5 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1D2540]/50 backdrop-blur-sm">
+          <div className="bg-[#FBFAF3] dark:bg-[#0B1528] rounded-[28px] shadow-2xl max-w-xl w-full p-6 space-y-5 animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#1D2540]/10 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+                <div className="w-9 h-9 rounded-full bg-[#1D2540] text-white flex items-center justify-center font-bold text-xs">
                   <Upload className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                    Tải Lên File Sách & Trình Bày Lại
+                  <h3 className="text-sm font-bold text-[#1D2540] dark:text-white">
+                    Tải lên tài liệu và trình bày lại
                   </h3>
                   <p className="text-xs text-slate-500">
                     Hỗ trợ tệp .txt, .md hoặc dán văn bản trực tiếp
@@ -1465,7 +1345,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowUploadModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-xs font-bold p-1 cursor-pointer"
+                aria-label="Đóng" className="h-9 w-9 inline-flex items-center justify-center rounded-full text-[#1D2540]/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10 cursor-pointer"
               >
                 ✕
               </button>
@@ -1474,17 +1354,17 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
             {/* Upload Form */}
             <form onSubmit={handleProcessUploadBook} className="space-y-4">
               {/* File Dropzone */}
-              <div className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center hover:border-blue-500 transition cursor-pointer relative bg-slate-50/50 dark:bg-slate-900/40">
+              <div className="border-2 border-dashed border-[#1D2540]/10 dark:border-slate-700 rounded-2xl p-6 text-center hover:border-[#CC4A25] transition cursor-pointer relative bg-slate-50/50 dark:bg-slate-900/40">
                 <input
                   type="file"
                   accept=".txt,.md"
                   onChange={handleFileUpload}
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
-                <Upload className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                <Upload className="w-8 h-8 text-[#CC4A25] mx-auto mb-2" />
                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                   {uploadedFileName ? (
-                    <span className="text-blue-600 font-mono">Đã chọn: {uploadedFileName}</span>
+                    <span className="text-[#B8431F] font-mono">Đã chọn: {uploadedFileName}</span>
                   ) : (
                     "Kéo thả tệp sách vào đây hoặc nhấp để chọn tệp"
                   )}
@@ -1506,7 +1386,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                     onChange={(e) => setCustomUploadTitle(e.target.value)}
                     placeholder="VD: Ôn Tập Toán 10 - Cánh Diều"
                     required
-                    className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#070D18] text-slate-900 dark:text-white"
+                    className="w-full text-xs p-2.5 rounded-2xl border border-[#1D2540]/10 dark:border-slate-700 bg-white dark:bg-[#070D18] text-[#1D2540] dark:text-white"
                   />
                 </div>
 
@@ -1517,7 +1397,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   <select
                     value={customUploadGrade}
                     onChange={(e) => setCustomUploadGrade(e.target.value)}
-                    className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#070D18] text-slate-900 dark:text-white"
+                    className="w-full text-xs p-2.5 rounded-2xl border border-[#1D2540]/10 dark:border-slate-700 bg-white dark:bg-[#070D18] text-[#1D2540] dark:text-white"
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
                       <option key={g} value={`Lớp ${g}`}>
@@ -1539,24 +1419,24 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                   placeholder="Dán nội dung các chương sách, bài học hoặc định lý tại đây...&#10;Dùng dấu # để đánh dấu tiêu đề mục (VD: # §1. Mệnh đề toán học)"
                   rows={5}
                   required
-                  className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#070D18] text-slate-900 dark:text-white font-mono leading-relaxed"
+                  className="w-full text-xs p-2.5 rounded-2xl border border-[#1D2540]/10 dark:border-slate-700 bg-white dark:bg-[#070D18] text-[#1D2540] dark:text-white font-mono leading-relaxed"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#1D2540]/10 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+                  className="h-11 px-5 text-sm font-semibold text-[#1D2540] dark:text-white/80 hover:bg-black/5 dark:hover:bg-white/10 rounded-full cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl cursor-pointer shadow-xs"
+                  className="h-11 px-5 text-sm font-bold bg-[#CC4A25] hover:bg-[#B53F1E] text-white rounded-full cursor-pointer"
                 >
-                  Trình bày lại sách ngay
+                  Trình bày lại
                 </button>
               </div>
             </form>

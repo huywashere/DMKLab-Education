@@ -340,6 +340,18 @@ public class AiService {
                 .orElse(new AiChatDto.LatestSession(null, List.of()));
     }
 
+    /**
+     * Học sinh bấm "Xoá cuộc trò chuyện": mở phiên LEARNING mới rỗng, nên khung chat và ngữ cảnh gửi cho AI bắt đầu lại từ đầu.
+     * Tin cũ vẫn giữ: hạn mức trong ngày đếm từ đó (xoá hẳn thì xoá xong là hỏi tiếp không giới hạn), thầy/cô vẫn xem lại được.
+     * Phiên gần nhất còn rỗng thì dùng lại để bấm nhiều lần không tạo hàng loạt phiên trống.
+     */
+    public UUID startNewLearningSession(UUID userId) {
+        return sessionRepository.findFirstByUserIdAndSessionTypeOrderByCreatedAtDesc(userId, "LEARNING")
+                .filter(s -> !messageRepository.existsBySessionId(s.getId()))
+                .orElseGet(() -> createSession(userId, "LEARNING", null))
+                .getId();
+    }
+
     public List<AiChatDto.ModelOption> availableModels() {
         return aiProperties.available().stream()
                 .map(n -> new AiChatDto.ModelOption(n.name(), n.provider().getModel(), n.provider().isVision()))

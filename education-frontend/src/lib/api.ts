@@ -1732,6 +1732,11 @@ export const api = {
     }
   },
 
+  /** Học sinh xoá cuộc trò chuyện: máy chủ mở phiên mới rỗng, trả id phiên đó. */
+  async startNewLearningSession(): Promise<string> {
+    return (await authedJson<string>("/ai/learning/new-session", { method: "POST" }, "Chưa xoá được cuộc trò chuyện")).data;
+  },
+
   async setContactMessageStatus(id: string, status: ContactMessage["status"]): Promise<ContactMessage> {
     return (await authedJson<ContactMessage>(`/admin/contact-messages/${encodeURIComponent(id)}/status`,
       { method: "PATCH", body: JSON.stringify({ status }) }, "Không thể cập nhật tin nhắn.")).data;
