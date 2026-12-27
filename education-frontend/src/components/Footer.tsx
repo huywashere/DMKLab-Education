@@ -33,29 +33,22 @@ export const Footer: React.FC<FooterProps> = ({
 
   const isVi = lang === "vi";
 
-  // Hiệu ứng theo nhịp cuộn (chạy cả lúc cuộn xuống lẫn cuộn lên): p = 0 khi mép dưới khối trắng vừa chạm đáy màn hình,
-  // p = 1 khi footer lộ ra hơn nửa màn hình. Khối trắng bo góc dần, chữ trong đó trôi lên và mờ đi; nội dung footer trồi lên và rõ dần.
-  // Mép dưới khối trắng còn võng xuống theo tốc độ cuộn (--dmk-b, tối đa 72px) rồi êm dần về phẳng khi ngừng cuộn.
+  // Kiểu "rèm kéo": footer ghim ở đáy màn hình nằm dưới khối trắng; khối trắng trượt lên và bo góc dần (0 → 56px) theo nhịp cuộn.
+  // Chỉ ghim khi footer thấp hơn màn hình, nếu không phần trên của footer sẽ không bao giờ lộ ra.
   const preFooterRef = useRef<HTMLElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = preFooterRef.current;
-    const wrap = wrapRef.current;
-    if (!el || !wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const footer = footerRef.current;
+    if (!el || !footer) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
-    let lastY = window.scrollY;
-    let bend = 0;
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
-      bend += (Math.min(72, Math.abs(y - lastY) * 1.5) - bend) * 0.18;
-      lastY = y;
-      if (bend < 0.3) bend = 0;
-      el.style.setProperty("--dmk-b", `${bend.toFixed(1)}px`);
-      if (bend) frame = requestAnimationFrame(update);
-      const progress = Math.min(1, Math.max(0, (window.innerHeight - el.getBoundingClientRect().bottom) / (window.innerHeight * 0.5)));
-      el.style.setProperty("--dmk-r", `${Math.round(progress * 48)}px`);
-      wrap.style.setProperty("--dmk-p", progress.toFixed(3));
+      footer.style.position = footer.offsetHeight <= window.innerHeight ? "sticky" : "";
+      if (reduce) return;
+      const progress = Math.min(1, Math.max(0, (window.innerHeight - el.getBoundingClientRect().bottom) / (window.innerHeight * 0.6)));
+      el.style.setProperty("--dmk-r", `${Math.round(progress * 56)}px`);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -72,20 +65,14 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     // Nền tối nằm dưới cả khối trắng, để hai góc dưới bo tròn của khối trắng lộ ra trên nền footer.
-    <div ref={wrapRef} className="bg-[#141414]">
+    <div className="bg-[#141414]">
       {/* Lời mời bắt đầu học, đặt trên footer */}
       {showPreFooter && (
         <section
           ref={preFooterRef}
           className="relative z-[1] rounded-b-[var(--dmk-r,32px)] bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white pt-16 sm:pt-24 pb-16 sm:pb-24"
         >
-          <div
-            className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-3 relative z-10 will-change-transform"
-            style={{
-              transform: "translateY(calc(var(--dmk-p, 0) * -48px))",
-              opacity: "calc(1 - var(--dmk-p, 0) * 0.55)",
-            }}
-          >
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-3 relative z-10">
             <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.015em] leading-[1.15] text-balance">
               {isVi ? "Học đúng trình độ, tiến bộ mỗi ngày." : "Learn at your level, grow every day."}
             </h2>
@@ -117,24 +104,12 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
             </p>
           </div>
-          {/* Phần võng của mép dưới: nửa hình elip cùng màu khối trắng, nằm giữa hai góc bo. */}
-          <div
-            aria-hidden="true"
-            className="absolute top-full -mt-px rounded-b-[50%] bg-white dark:bg-[#0B1120] pointer-events-none"
-            style={{ left: "var(--dmk-r, 32px)", right: "var(--dmk-r, 32px)", height: "calc(var(--dmk-b, 0px) + 1px)" }}
-          />
         </section>
       )}
 
       {/* Chân trang nền tối theo bố cục kiểu Mobbin: lưới 8 cột, tiêu đề xám, link trắng, chữ DMKLab khổng lồ bị cắt ở đáy */}
-      <footer className="relative overflow-hidden bg-[#141414] text-white pt-20 md:pt-40">
-        <div
-          className="px-5 grid grid-cols-2 md:grid-cols-8 gap-x-5 gap-y-10 will-change-transform"
-          style={{
-            transform: "translateY(calc((1 - var(--dmk-p, 1)) * 72px))",
-            opacity: "calc(0.2 + var(--dmk-p, 1) * 0.8)",
-          }}
-        >
+      <footer ref={footerRef} className="relative bottom-0 z-0 overflow-hidden bg-[#141414] text-white pt-20 md:pt-40">
+        <div className="px-5 grid grid-cols-2 md:grid-cols-8 gap-x-5 gap-y-10">
           <div className="col-span-2">
             <img
               src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
@@ -282,7 +257,7 @@ const Wordmark: React.FC = () => {
     </div>
   );
 };
-// Nút lên đầu trang ghim ở góc trái dưới (góc phải đã có nút gia sư AI); chỉ hiện khi đã cuộn xuống quá một màn hình.
+// Nút lên đầu trang: từ md trở lên nằm ngay dưới nút gia sư AI ở góc phải; chỉ hiện khi đã cuộn xuống quá một màn hình.
 // Trên điện thoại đặt cao hơn để không đè thanh điều hướng dưới.
 const BackToTop: React.FC<{ label: string }> = ({ label }) => {
   const [visible, setVisible] = useState(false);
@@ -305,7 +280,7 @@ const BackToTop: React.FC<{ label: string }> = ({ label }) => {
       title={label}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
-      className={`fixed left-4 bottom-20 md:left-5 md:bottom-5 z-40 grid place-items-center w-12 h-12 rounded-xl bg-[#222222] text-white border border-white/10 shadow-lg hover:bg-[#333333] active:scale-95 transition-all duration-300 cursor-pointer ${
+      className={`fixed left-4 bottom-20 md:left-auto md:right-8 md:bottom-5 z-40 grid place-items-center w-12 h-12 rounded-xl bg-[#222222] text-white border border-white/10 shadow-lg hover:bg-[#333333] active:scale-95 transition-all duration-300 cursor-pointer ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3 pointer-events-none"
       }`}
     >

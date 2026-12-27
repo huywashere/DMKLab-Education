@@ -295,11 +295,11 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
         onClick={onOpen}
-        className="dmk-ai-tutor-trigger group fixed bottom-5 right-4 z-40 hidden min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition md:flex dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
+        className="dmk-ai-tutor-trigger group fixed bottom-[76px] right-4 z-40 hidden w-20 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition md:flex dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
         title="Hỏi gia sư AI"
         aria-label="Mở gia sư AI"
       >
-        <AiTutorMascot className="!h-10 !w-10" />
+        <AiTutorMascot className="!h-14 !w-14" />
         <span className="pointer-events-none whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow-sm opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#15253B] -translate-y-1">
           Hỏi gia sư
         </span>
