@@ -37,11 +37,18 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade WHERE l.id = :id")
     Optional<Lesson> findWithSubjectAndGradeById(@Param("id") UUID id);
 
-    /** Tìm bài đã xuất bản theo tiêu đề; pattern là chuỗi LIKE đã viết thường (index trigram V14). */
+    /**
+     * Tìm bài đã xuất bản theo tiêu đề hoặc tên môn, không phân biệt dấu: translate() đổi chữ có dấu
+     * (from → to) rồi so với pattern đã bỏ dấu và viết thường.
+     * shortcut: translate() làm index trigram V14 không dùng được (quét cả bảng bài đã xuất bản);
+     * đủ nhanh với vài nghìn bài, nhiều hơn thì thêm cột tiêu đề đã bỏ dấu có index.
+     */
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade g "
-            + "WHERE l.published = true AND LOWER(l.title) LIKE :pattern "
+            + "WHERE l.published = true AND (LOWER(FUNCTION('translate', l.title, :from, :to)) LIKE :pattern "
+            + "OR LOWER(FUNCTION('translate', s.name, :from, :to)) LIKE :pattern) "
             + "ORDER BY g.displayOrder, s.displayOrder, l.displayOrder")
-    List<Lesson> searchPublished(@Param("pattern") String pattern, org.springframework.data.domain.Pageable page);
+    List<Lesson> searchPublished(@Param("pattern") String pattern, @Param("from") String from, @Param("to") String to,
+                                 org.springframework.data.domain.Pageable page);
 
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade "
             + "WHERE l.published = true ORDER BY l.createdAt DESC")

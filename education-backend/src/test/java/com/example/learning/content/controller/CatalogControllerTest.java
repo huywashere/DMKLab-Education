@@ -36,11 +36,28 @@ class CatalogControllerTest {
 
     @Test
     void searchEscapesLikeWildcardsAndCapsLimit() {
-        when(repo.searchPublished(anyString(), any())).thenReturn(List.of());
+        when(repo.searchPublished(anyString(), anyString(), anyString(), any())).thenReturn(List.of());
 
         controller.search("50%_Off\\", 500);
 
-        verify(repo).searchPublished(eq("%50\\%\\_off\\\\%"), argThat((Pageable p) -> p.getPageSize() == 20));
+        verify(repo).searchPublished(eq("%50\\%\\_off\\\\%"), anyString(), anyString(), argThat((Pageable p) -> p.getPageSize() == 20));
+    }
+
+    @Test
+    void searchTermIsFoldedToPlainLowercase() {
+        when(repo.searchPublished(anyString(), anyString(), anyString(), any())).thenReturn(List.of());
+
+        controller.search("  Phân SỐ Đại  ", 8);
+
+        verify(repo).searchPublished(eq("%phan so dai%"), eq(CatalogController.VI_ACCENTED), eq(CatalogController.VI_PLAIN), any());
+    }
+
+    @Test
+    void translateTablesLineUpCharForChar() {
+        // translate() maps by position: every accented char needs exactly one plain ASCII letter.
+        assertEquals(CatalogController.VI_ACCENTED.length(), CatalogController.VI_PLAIN.length());
+        assertTrue(CatalogController.VI_PLAIN.matches("[a-z]+"));
+        assertEquals("toan lop 6", CatalogController.foldVietnamese("Toán Lớp 6"));
     }
 
     @Test

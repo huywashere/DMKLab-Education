@@ -33,6 +33,21 @@ public class CatalogController {
 
     static final int MAX_QUERY_LENGTH = 100;
 
+    /** Chữ có dấu tiếng Việt (thường và hoa) và chữ không dấu tương ứng, cho translate() trong SQL. */
+    static final String VI_ACCENTED = "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
+            + "ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ";
+    static final String VI_PLAIN = VI_ACCENTED.codePoints()
+            .mapToObj(c -> foldVietnamese(Character.toString(c)))
+            .collect(java.util.stream.Collectors.joining());
+
+    /** Bỏ dấu và viết thường: "Toán Lớp 6" → "toan lop 6". */
+    static String foldVietnamese(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replace('đ', 'd').replace('Đ', 'd')
+                .toLowerCase(java.util.Locale.ROOT);
+    }
+
     private final LessonRepository lessonRepository;
 
     @GetMapping("/lessons/search")
@@ -40,7 +55,7 @@ public class CatalogController {
     public ResponseEntity<ApiResponse<List<LessonSummary>>> search(
             @RequestParam(name = "q", defaultValue = "") String q,
             @RequestParam(name = "limit", defaultValue = "8") int limit) {
-        String term = q.trim().toLowerCase();
+        String term = foldVietnamese(q.trim());
         if (term.length() < 2) {
             return ResponseEntity.ok(ApiResponse.success(List.of()));
         }
@@ -48,7 +63,7 @@ public class CatalogController {
         String escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         int size = Math.min(Math.max(limit, 1), 20);
         List<LessonSummary> result = lessonRepository
-                .searchPublished("%" + escaped + "%", PageRequest.of(0, size))
+                .searchPublished("%" + escaped + "%", VI_ACCENTED, VI_PLAIN, PageRequest.of(0, size))
                 .stream().map(LessonSummary::from).toList();
         return ResponseEntity.ok(ApiResponse.success(result));
     }
