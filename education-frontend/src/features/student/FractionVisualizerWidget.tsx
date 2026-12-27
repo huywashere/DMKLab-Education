@@ -33,13 +33,13 @@ export const FractionVisualizerWidget: React.FC = () => {
       {/* Widget Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-3.5">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-[#1865F2] flex items-center justify-center text-white font-bold text-xs shadow-xs">
+          <div className="w-8 h-8 rounded-xl bg-[#5146C9] flex items-center justify-center text-white font-bold text-xs shadow-xs">
             ½
           </div>
           <div>
             <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
               <span>Mô Phỏng Trực Quan: Rút Gọn & Quy Đồng Mẫu Số</span>
-              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-[#1865F2] dark:text-blue-300">
+              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-[#5146C9] dark:text-blue-300">
                 Thực hành tay
               </span>
             </h4>
@@ -61,7 +61,7 @@ export const FractionVisualizerWidget: React.FC = () => {
       {/* Control: Denominator Selector */}
       <div className="space-y-2">
         <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-          <Sliders className="w-3.5 h-3.5 text-[#1865F2]" />
+          <Sliders className="w-3.5 h-3.5 text-[#5146C9]" />
           <span>Chọn số phần chia (Mẫu số):</span>
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -75,7 +75,7 @@ export const FractionVisualizerWidget: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border ${
                 denominator === d
-                  ? "bg-[#1865F2] text-white border-[#1865F2] shadow-xs scale-105"
+                  ? "bg-[#5146C9] text-white border-[#5146C9] shadow-xs scale-105"
                   : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400"
               }`}
             >
@@ -130,7 +130,7 @@ export const FractionVisualizerWidget: React.FC = () => {
             <span className="text-slate-400">=</span>
 
             <div className="flex flex-col items-center leading-none">
-              <span className="text-[#1865F2] pb-1">{simplifiedNumerator}</span>
+              <span className="text-[#5146C9] pb-1">{simplifiedNumerator}</span>
               <span className="w-6 h-0.5 bg-slate-900 dark:bg-white" />
               <span className="pt-1">{simplifiedDenominator}</span>
             </div>

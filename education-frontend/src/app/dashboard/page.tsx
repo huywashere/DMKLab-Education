@@ -70,13 +70,13 @@ export default function DedicatedDashboardPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#1865F2] transition"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5146C9] transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Về Trang Chủ Khóa Học</span>
             </Link>
             <span className="text-slate-300">/</span>
-            <span className="text-xs font-bold text-[#0A2540]">
+            <span className="text-xs font-bold text-[#1D2540]">
               Bảng Điều Khiển DMKLab Education
             </span>
           </div>
@@ -106,13 +106,13 @@ export default function DedicatedDashboardPage() {
           />
         ) : (
           <div className="max-w-md mx-auto my-12 bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
-            <h1 className="text-lg font-extrabold text-[#0A2540]">Bạn cần đăng nhập</h1>
+            <h1 className="text-lg font-extrabold text-[#1D2540]">Bạn cần đăng nhập</h1>
             <p className="text-sm text-slate-500 mt-2">
               Đăng nhập để xem tiến độ học tập, bài đang học và điểm năng lượng của bạn.
             </p>
             <Link
               href="/"
-              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-[#1865F2] hover:bg-[#1557D0] text-white text-sm font-bold rounded-xl"
+              className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-[#5146C9] hover:bg-[#4239A8] text-white text-sm font-bold rounded-xl"
             >
               <LogIn className="w-4 h-4" />
               <span>Về trang chủ để đăng nhập</span>

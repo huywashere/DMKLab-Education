@@ -138,7 +138,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       {/* ─────────────────────────────────────────────────────────────
           1. BENTO HERO BANNER (SỐ LIỆU THẬT)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative rounded-3xl bg-[#081C3D] dark:bg-[#061226] text-white p-6 sm:p-8 lg:p-10 border border-slate-700/60 dark:border-slate-800 shadow-xl overflow-hidden">
+      <div className="relative rounded-3xl bg-[#2B2668] dark:bg-[#061226] text-white p-6 sm:p-8 lg:p-10 border border-slate-700/60 dark:border-slate-800 shadow-xl overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none opacity-15"
           style={{
@@ -150,7 +150,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0D2A57] text-[#14BF96] text-xs font-bold border border-[#184585]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#352E86] text-[#14BF96] text-xs font-bold border border-[#4B42B0]">
               <Sparkles className="w-3.5 h-3.5 text-[#14BF96]" />
               <span>Mục tiêu tuần này: hoàn thành {weeklyGoal} bài học</span>
             </div>
@@ -178,7 +178,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               {resume && (
                 <button
                   onClick={() => onOpenLesson(resume.lesson)}
-                  className="px-5 py-2.5 rounded-full bg-[#0D2A57] hover:bg-[#133A76] text-white text-xs sm:text-sm font-semibold border border-[#184585] transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-full bg-[#352E86] hover:bg-[#4239A8] text-white text-xs sm:text-sm font-semibold border border-[#4B42B0] transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2"
                 >
                   <Play className="w-3.5 h-3.5 fill-white" />
                   <span>Xem lại bài gần nhất</span>
@@ -187,7 +187,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
               <button
                 onClick={() => (window.location.href = "/books")}
-                className="px-5 py-2.5 rounded-full bg-[#1865F2] hover:bg-[#1557D0] text-white text-xs sm:text-sm font-bold transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 shadow-sm"
+                className="px-5 py-2.5 rounded-full bg-[#5146C9] hover:bg-[#4239A8] text-white text-xs sm:text-sm font-bold transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 shadow-sm"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Tủ Sách & Trình Bày SGK</span>
@@ -197,7 +197,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
           <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
             {/* Chuỗi học tập */}
-            <div className="rounded-2xl bg-[#0B2349] border border-[#193F77] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Chuỗi Học Tập</span>
                 <Flame className="w-5 h-5 text-[#FFC700] fill-[#FFC700]" />
@@ -212,7 +212,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
 
             {/* Điểm năng lượng */}
-            <div className="rounded-2xl bg-[#0B2349] border border-[#193F77] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Điểm Năng Lượng</span>
                 <Award className="w-5 h-5 text-[#14BF96]" />
@@ -228,24 +228,24 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             </div>
 
             {/* Mục tiêu tuần */}
-            <div className="rounded-2xl bg-[#0B2349] border border-[#193F77] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Bài Tuần Này</span>
-                <Target className="w-5 h-5 text-[#1865F2]" />
+                <Target className="w-5 h-5 text-[#5146C9]" />
               </div>
               <div className="mt-3">
                 <div className="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-1">
                   <span>{isLoading ? "–" : completedThisWeek}</span>
                   <span className="text-xs font-semibold text-slate-400">/ {weeklyGoal} bài</span>
                 </div>
-                <div className="w-full bg-[#071731] h-1.5 rounded-full overflow-hidden mt-2">
-                  <div className="bg-[#1865F2] h-full rounded-full" style={{ width: `${weeklyPercent}%` }} />
+                <div className="w-full bg-[#1B1745] h-1.5 rounded-full overflow-hidden mt-2">
+                  <div className="bg-[#5146C9] h-full rounded-full" style={{ width: `${weeklyPercent}%` }} />
                 </div>
               </div>
             </div>
 
             {/* Độ tinh thông của lớp đang chọn */}
-            <div className="rounded-2xl bg-[#0B2349] border border-[#193F77] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between text-slate-400">
                 <span className="text-[11px] font-bold uppercase tracking-wider">Hoàn Thành Lớp</span>
                 <TrendingUp className="w-5 h-5 text-emerald-400" />
@@ -299,7 +299,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-3 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#1865F2] border border-blue-200 dark:border-blue-900">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] border border-blue-200 dark:border-blue-900">
                   {[resume.lesson.subjectName, resume.lesson.gradeName].filter(Boolean).join(" · ") || "Bài học"}
                 </span>
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
@@ -324,7 +324,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                 </div>
                 <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full p-0.5 border border-slate-200 dark:border-slate-700 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#1865F2] to-[#14BF96] rounded-full transition-all duration-500 shadow-xs"
+                    className="h-full bg-gradient-to-r from-[#5146C9] to-[#14BF96] rounded-full transition-all duration-500 shadow-xs"
                     style={{ width: `${resume.percent}%` }}
                   />
                 </div>
@@ -334,7 +334,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             <div className="shrink-0 pt-2 md:pt-0">
               <button
                 onClick={() => onOpenLesson(resume.lesson)}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#1865F2] hover:bg-[#1253CE] active:scale-[0.98] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#5146C9] hover:bg-[#1253CE] active:scale-[0.98] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2.5 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-white" />
                 <span>{resume.completed ? "Xem lại bài này" : "Học tiếp bài này"}</span>
@@ -369,13 +369,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {(data?.subjects ?? []).map((sub) => {
             const percent = sub.totalLessons ? Math.round((sub.completedLessons / sub.totalLessons) * 100) : 0;
-            const color = sub.color || "#1865F2";
+            const color = sub.color || "#5146C9";
             const next = nextLessonOf(sub);
             return (
               <SpotlightCard
                 key={sub.id}
-                spotlightColor="rgba(24, 101, 242, 0.12)"
-                className="cursor-pointer group hover:border-[#1865F2]/50 transition-all duration-200"
+                spotlightColor="rgba(81, 70, 201, 0.12)"
+                className="cursor-pointer group hover:border-[#5146C9]/50 transition-all duration-200"
               >
                 <div
                   onClick={() => next && onOpenLesson(next)}
@@ -390,14 +390,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         {getSubjectIcon(sub.icon)}
                       </div>
 
-                      <span className="text-xs font-bold text-slate-400 group-hover:text-[#1865F2] flex items-center gap-1 transition-colors">
+                      <span className="text-xs font-bold text-slate-400 group-hover:text-[#5146C9] flex items-center gap-1 transition-colors">
                         {sub.completedLessons > 0 ? "Học tiếp" : "Bắt đầu"}{" "}
                         <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                       </span>
                     </div>
 
                     <div>
-                      <h3 className="font-black text-lg text-slate-900 dark:text-white group-hover:text-[#1865F2] transition-colors tracking-tight">
+                      <h3 className="font-black text-lg text-slate-900 dark:text-white group-hover:text-[#5146C9] transition-colors tracking-tight">
                         {sub.name}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -431,12 +431,12 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
       <div className="rounded-3xl bg-white dark:bg-[#0B172E] p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-100 dark:bg-blue-900/60 text-[#1865F2] dark:text-blue-300 mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-blue-100 dark:bg-blue-900/60 text-[#5146C9] dark:text-blue-300 mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Tính năng mới 2026</span>
             </div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5 tracking-tight">
-              <BookOpen className="w-5 h-5 text-[#1865F2]" />
+              <BookOpen className="w-5 h-5 text-[#5146C9]" />
               <span>Tủ Sách Giáo Khoa & Trình Bày Lại Sách Số</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -603,7 +603,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       className="p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-4 cursor-pointer group"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:bg-[#1865F2] group-hover:text-white transition-colors shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:bg-[#5146C9] group-hover:text-white transition-colors shrink-0">
                           {completed ? (
                             <CheckCircle2 className="w-5 h-5 text-emerald-500 group-hover:text-white" />
                           ) : (
@@ -611,7 +611,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           )}
                         </div>
                         <div>
-                          <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#1865F2] transition-colors">
+                          <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#5146C9] transition-colors">
                             {lesson.title}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -636,7 +636,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                         >
                           {MASTERY_LABEL[masteryLevel] ?? "Chưa học"}
                         </span>
-                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1865F2] group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#5146C9] group-hover:translate-x-0.5 transition-all" />
                       </div>
                     </div>
                   ))}

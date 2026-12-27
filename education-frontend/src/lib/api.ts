@@ -1077,7 +1077,7 @@ export const api = {
           gradeId: gradeId,
           name: s.name,
           code: s.code,
-          color: s.color || "#1865F2",
+          color: s.color || "#5146C9",
           icon: s.icon || "book",
           totalLessons: 0,
           completedLessons: 0,

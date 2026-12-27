@@ -93,13 +93,13 @@ export const BentoCard: React.FC<BentoCardProps> = ({
           {href ? (
             <a
               href={href}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1865F2] hover:text-[#0B4ED7] dark:text-[#60A5FA] dark:hover:text-[#93C5FD] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#5146C9] hover:text-[#4239A8] dark:text-[#60A5FA] dark:hover:text-[#93C5FD] transition-colors"
             >
               <span>{cta}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </a>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1865F2] group-hover:text-[#0B4ED7] dark:text-[#60A5FA] transition-colors">
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#5146C9] group-hover:text-[#4239A8] dark:text-[#60A5FA] transition-colors">
               <span>{cta}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </span>

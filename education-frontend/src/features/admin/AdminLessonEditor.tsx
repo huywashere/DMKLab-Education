@@ -11,7 +11,7 @@ type Props = {
   onSaved: (lesson: AdminLesson) => void;
 };
 
-const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#1865F2] focus:ring-2 focus:ring-[#1865F2]/20 dark:border-slate-700 dark:bg-[#161616] dark:text-white";
+const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#5146C9] focus:ring-2 focus:ring-[#5146C9]/20 dark:border-slate-700 dark:bg-[#161616] dark:text-white";
 const label = "mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300";
 const LETTERS = ["A", "B", "C", "D"] as const;
 const emptyQuestion: AdminQuizInput = { question: "", optionA: "", optionB: "", optionC: "", optionD: "", correctAnswer: "A", explanation: "" };
@@ -201,7 +201,7 @@ export function AdminLessonEditor({ lesson, onClose, onSaved }: Props) {
             </ol>
 
             {draft && (
-              <div className="space-y-3 rounded-xl border border-[#1865F2]/40 bg-blue-50/40 p-4 dark:bg-blue-950/20">
+              <div className="space-y-3 rounded-xl border border-[#5146C9]/40 bg-blue-50/40 p-4 dark:bg-blue-950/20">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{editingId ? "Sửa câu hỏi" : "Câu hỏi mới"}</p>
                 <div>
                   <label htmlFor="q-text" className={label}>Câu hỏi</label>

@@ -2,14 +2,42 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Giao diện pastel (cùng tông trang chủ): mọi trang dùng slate-* và blue-* đổi theo một chỗ.
+   slate = kem ấm → xanh than; blue = tím oải hương → tím chàm. */
+@theme {
+  --color-slate-50: #fbfaf5;
+  --color-slate-100: #f4f2ea;
+  --color-slate-200: #e8e5da;
+  --color-slate-300: #d5d1c3;
+  --color-slate-400: #9a99a6;
+  --color-slate-500: #6b6e83;
+  --color-slate-600: #525569;
+  --color-slate-700: #3b3f55;
+  --color-slate-800: #262b45;
+  --color-slate-900: #1d2540;
+  --color-slate-950: #121730;
+
+  --color-blue-50: #f4f3ff;
+  --color-blue-100: #e8e4fc;
+  --color-blue-200: #d3ccf8;
+  --color-blue-300: #b4aaf2;
+  --color-blue-400: #8f84e6;
+  --color-blue-500: #6d63d9;
+  --color-blue-600: #5146c9;
+  --color-blue-700: #4239a8;
+  --color-blue-800: #352e86;
+  --color-blue-900: #2b2668;
+  --color-blue-950: #1b1745;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #111111;
+  --background: #fbfaf3;
+  --foreground: #1d2540;
 
   /* Bảng màu thương hiệu DMKLab */
-  --dmk-blue: #1865f2;
-  --dmk-blue-hover: #0b4ed7;
-  --dmk-blue-light: #ebf2ff;
+  --dmk-blue: #5146c9;
+  --dmk-blue-hover: #4239a8;
+  --dmk-blue-light: #f4f3ff;
   --dmk-green: #14bf96;
   --dmk-green-dark: #008272;
   --dmk-green-light: #e6faf6;
@@ -90,24 +118,24 @@ body {
 /* Nút kêu gọi hành động của DMKLab: nền đặc, không hiệu ứng kính mờ */
 .dmk-btn-primary,
 .dmk-btn-primary {
-  background-color: #1865f2;
+  background-color: #5146C9;
   color: #ffffff;
   font-weight: 700;
   padding: 0.625rem 1.5rem;
   border-radius: 9999px;
-  border: 1px solid #1865f2;
+  border: 1px solid #5146C9;
   transition: all 0.15s ease-in-out;
-  box-shadow: 0 2px 4px rgba(24, 101, 242, 0.2);
+  box-shadow: 0 2px 4px rgba(81, 70, 201, 0.2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .dmk-btn-primary:hover {
-  background-color: #0b4ed7;
-  border-color: #0b4ed7;
+  background-color: #4239A8;
+  border-color: #4239A8;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(24, 101, 242, 0.3);
+  box-shadow: 0 4px 8px rgba(81, 70, 201, 0.3);
 }
 
 .dmk-btn-green {
@@ -246,10 +274,10 @@ body {
    DMKLab Custom Plyr Media Player Theme (https://www.plyrjs.com)
    ========================================================================== */
 :root {
-  --plyr-color-main: #1865f2; /* DMKLab Brand Blue */
+  --plyr-color-main: #5146C9; /* DMKLab Brand Blue */
   --plyr-video-control-color: #f1f5f9;
   --plyr-video-control-color-hover: #ffffff;
-  --plyr-video-control-background-hover: #1865f2;
+  --plyr-video-control-background-hover: #5146C9;
   --plyr-video-controls-background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0) 0%,
@@ -283,11 +311,11 @@ body {
 
 /* Radar pulse wave on overlaid center play button */
 .dmklab-plyr-container .plyr__control--overlaid {
-  background: linear-gradient(135deg, #1865f2 0%, #104bbb 100%) !important;
+  background: linear-gradient(135deg, #5146C9 0%, #4239A8 100%) !important;
   border-radius: 9999px !important;
   width: 68px !important;
   height: 68px !important;
-  box-shadow: 0 8px 30px rgba(24, 101, 242, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 8px 30px rgba(81, 70, 201, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, box-shadow 0.25s ease !important;
   position: relative !important;
 }
@@ -297,7 +325,7 @@ body {
   position: absolute;
   inset: -8px;
   border-radius: 9999px;
-  border: 2px solid rgba(24, 101, 242, 0.65);
+  border: 2px solid rgba(81, 70, 201, 0.65);
   animation: dmklab-plyr-radar 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   pointer-events: none;
 }
@@ -318,9 +346,9 @@ body {
 }
 
 .dmklab-plyr-container .plyr__control--overlaid:hover {
-  background: linear-gradient(135deg, #2b74f5 0%, #1865f2 100%) !important;
+  background: linear-gradient(135deg, #6D63D9 0%, #5146C9 100%) !important;
   transform: scale(1.12) !important;
-  box-shadow: 0 12px 35px rgba(24, 101, 242, 0.7) !important;
+  box-shadow: 0 12px 35px rgba(81, 70, 201, 0.7) !important;
 }
 
 /* Sleeker control bar with glassmorphic padding */
@@ -341,7 +369,7 @@ body {
 
 /* Progress bar thumb */
 .dmklab-plyr-container .plyr__progress input[type="range"]::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px rgba(24, 101, 242, 0.3), 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 0 3px rgba(81, 70, 201, 0.3), 0 2px 6px rgba(0, 0, 0, 0.4);
   transition: transform 0.15s ease;
 }
 
@@ -387,7 +415,7 @@ body {
 }
 
 .dmklab-plyr-container .plyr__menu__container .plyr__control[role="menuitem"]:hover {
-  background-color: rgba(24, 101, 242, 0.25) !important;
+  background-color: rgba(81, 70, 201, 0.25) !important;
   color: #ffffff !important;
 }
 
@@ -632,7 +660,7 @@ html.text-size-xlarge {
 
 /* Vòng focus khi dùng bàn phím (không hiện khi bấm chuột). :where() để thành phần nào có vòng riêng thì vẫn dùng vòng riêng. */
 :where(a, button, [role="tab"], [tabindex]:not([tabindex="-1"]), input, select, textarea, summary):focus-visible {
-  outline: 2px solid #1865f2;
+  outline: 2px solid #5146C9;
   outline-offset: 2px;
 }
 

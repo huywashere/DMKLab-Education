@@ -351,7 +351,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
           <button
             onClick={onBackToHome}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-[#1865F2] dark:hover:text-blue-400 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-[#5146C9] dark:hover:text-blue-400 transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại Khóa học</span>
@@ -372,7 +372,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         <div className="bg-white dark:bg-[#0B172E] rounded-[32px] border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
           
           {/* Vibrant Education Cover Banner */}
-          <div className="h-32 sm:h-40 bg-gradient-to-r from-[#1865F2] via-[#4F46E5] to-[#14BF96] relative px-6 sm:px-8 flex items-end justify-between pb-3 overflow-hidden">
+          <div className="h-32 sm:h-40 bg-gradient-to-r from-[#5146C9] via-[#4F46E5] to-[#14BF96] relative px-6 sm:px-8 flex items-end justify-between pb-3 overflow-hidden">
             <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
             
             <div className="relative z-10 hidden sm:flex items-center gap-2 text-white/90 text-xs font-bold bg-black/25 px-3 py-1 rounded-full border border-white/20">
@@ -400,7 +400,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   />
                   <button
                     onClick={() => setIsEditModalOpen(true)}
-                    className="absolute bottom-1 right-1 p-2 bg-[#1865F2] hover:bg-[#1253cc] text-white rounded-2xl shadow-md transition cursor-pointer active:scale-95 border-2 border-white dark:border-[#0B172E]"
+                    className="absolute bottom-1 right-1 p-2 bg-[#5146C9] hover:bg-[#4239A8] text-white rounded-2xl shadow-md transition cursor-pointer active:scale-95 border-2 border-white dark:border-[#0B172E]"
                     title="Đổi ảnh đại diện"
                   >
                     <PiPencilSimpleFill className="w-4 h-4" />
@@ -421,7 +421,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </span>
 
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      <PiGraduationCapFill className="w-3.5 h-3.5 text-[#1865F2]" />
+                      <PiGraduationCapFill className="w-3.5 h-3.5 text-[#5146C9]" />
                       <span>Lớp 10 THPT</span>
                     </span>
                   </div>
@@ -529,7 +529,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
                     Bài Học Hoàn Thành
                   </p>
-                  <p className="text-xl font-black text-[#1865F2] dark:text-blue-400 leading-tight">
+                  <p className="text-xl font-black text-[#5146C9] dark:text-blue-400 leading-tight">
                     18 <span className="text-xs font-bold">Bài giảng</span>
                   </p>
                   <span className="text-[10px] text-blue-700/80 dark:text-blue-300 font-semibold truncate block">
@@ -548,7 +548,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             onClick={() => setActiveTab("overview")}
             className={`pb-3 font-extrabold text-xs sm:text-sm transition border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === "overview"
-                ? "border-[#1865F2] text-[#1865F2] dark:text-blue-400"
+                ? "border-[#5146C9] text-[#5146C9] dark:text-blue-400"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -560,7 +560,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             onClick={() => setActiveTab("badges")}
             className={`pb-3 font-extrabold text-xs sm:text-sm transition border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === "badges"
-                ? "border-[#1865F2] text-[#1865F2] dark:text-blue-400"
+                ? "border-[#5146C9] text-[#5146C9] dark:text-blue-400"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -572,7 +572,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             onClick={() => setActiveTab("security")}
             className={`pb-3 font-extrabold text-xs sm:text-sm transition border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === "security"
-                ? "border-[#1865F2] text-[#1865F2] dark:text-blue-400"
+                ? "border-[#5146C9] text-[#5146C9] dark:text-blue-400"
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
@@ -594,7 +594,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#1865F2] flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] flex items-center justify-center">
                       <Layers className="w-4 h-4" />
                     </div>
                     <div>
@@ -614,15 +614,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div className="p-3 rounded-2xl bg-slate-50/70 dark:bg-[#071326] border border-slate-200/70 dark:border-slate-800 space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold">
                       <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-md bg-blue-100 dark:bg-blue-950 text-[#1865F2] flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-md bg-blue-100 dark:bg-blue-950 text-[#5146C9] flex items-center justify-center">
                           <PiFunctionDuotone className="w-3.5 h-3.5" />
                         </div>
                         <span className="text-slate-800 dark:text-slate-200">Toán học 10 • Đại số & Hình học không gian</span>
                       </div>
-                      <span className="text-[#1865F2] font-black">75% Thành thạo</span>
+                      <span className="text-[#5146C9] font-black">75% Thành thạo</span>
                     </div>
                     <div className="w-full bg-slate-200/70 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                      <div className="bg-[#1865F2] h-full rounded-full w-3/4 transition-all duration-500" />
+                      <div className="bg-[#5146C9] h-full rounded-full w-3/4 transition-all duration-500" />
                     </div>
                     <p className="text-[10px] text-slate-400 flex items-center justify-between">
                       <span>Đã hoàn thành 15/20 chuyên đề</span>
@@ -666,7 +666,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </div>
                     <p className="text-[10px] text-slate-400 flex items-center justify-between">
                       <span>Đã hoàn thành 3/12 bài giảng</span>
-                      <span className="text-[#1865F2] font-semibold">Gợi ý học cùng Socratic AI</span>
+                      <span className="text-[#5146C9] font-semibold">Gợi ý học cùng Socratic AI</span>
                     </p>
                   </div>
 
@@ -728,7 +728,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                   <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#071326] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 text-[#1865F2] flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-950 text-[#5146C9] flex items-center justify-center shrink-0">
                         <PiStarDuotone className="w-5 h-5 text-amber-500" />
                       </div>
                       <div>
@@ -782,7 +782,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-slate-50 dark:border-slate-800">
                     <span className="text-slate-400 font-medium">Khối lớp:</span>
-                    <span className="font-bold text-[#1865F2] dark:text-blue-400">Lớp 10A1</span>
+                    <span className="font-bold text-[#5146C9] dark:text-blue-400">Lớp 10A1</span>
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-slate-50 dark:border-slate-800">
                     <span className="text-slate-400 font-medium">Chương trình:</span>
@@ -803,7 +803,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               {/* Socratic DMK AI Tutor Companion Card */}
-              <div className="bg-gradient-to-br from-[#0B2138] to-[#0A2540] text-white rounded-3xl p-6 shadow-md space-y-3 relative overflow-hidden">
+              <div className="bg-gradient-to-br from-[#2B2668] to-[#2B2668] text-white rounded-3xl p-6 shadow-md space-y-3 relative overflow-hidden">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-[#14BF96]">
                     <PiSparkleFill className="w-4 h-4 animate-spin" />
@@ -820,7 +820,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                 <button
                   onClick={onOpenAiChat}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#1865F2] hover:bg-[#1253cc] text-white font-bold text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#5146C9] hover:bg-[#4239A8] text-white font-bold text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5 active:scale-95"
                 >
                   <PiSparkleFill className="w-4 h-4 text-amber-300" />
                   <span>Trò chuyện với Gia sư AI</span>
@@ -843,19 +843,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                 <div className="space-y-2 text-xs">
                   <label className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" defaultChecked className="accent-[#1865F2] rounded w-4 h-4 cursor-pointer" />
+                    <input type="checkbox" defaultChecked className="accent-[#5146C9] rounded w-4 h-4 cursor-pointer" />
                     <span className="line-through text-slate-400">Hoàn thành bài tập Mệnh đề</span>
                   </label>
                   <label className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" defaultChecked className="accent-[#1865F2] rounded w-4 h-4 cursor-pointer" />
+                    <input type="checkbox" defaultChecked className="accent-[#5146C9] rounded w-4 h-4 cursor-pointer" />
                     <span className="line-through text-slate-400">Làm quiz Vật lý Chuyển động</span>
                   </label>
                   <label className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" defaultChecked className="accent-[#1865F2] rounded w-4 h-4 cursor-pointer" />
+                    <input type="checkbox" defaultChecked className="accent-[#5146C9] rounded w-4 h-4 cursor-pointer" />
                     <span className="line-through text-slate-400">Duy trì streak 7 ngày</span>
                   </label>
                   <label className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" className="accent-[#1865F2] rounded w-4 h-4 cursor-pointer" />
+                    <input type="checkbox" className="accent-[#5146C9] rounded w-4 h-4 cursor-pointer" />
                     <span className="font-semibold text-slate-900 dark:text-white">Luyện 1 bài tập Hóa học</span>
                   </label>
                 </div>
@@ -974,7 +974,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </span>
                     <button
                       onClick={handleCopyToken}
-                      className="text-[11px] font-bold text-[#1865F2] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-[11px] font-bold text-[#5146C9] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedToken ? "Đã chép!" : "Sao chép Token"}</span>
@@ -990,7 +990,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {/* Change Password Form */}
             <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-xs">
               <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-[#1865F2] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-[#5146C9] flex items-center justify-center">
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
@@ -1030,7 +1030,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onChange={(e) => setOldPassword(e.target.value)}
                     required
                     placeholder="Nhập mật khẩu hiện tại..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                   />
                 </div>
 
@@ -1047,7 +1047,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
                     placeholder="Tối thiểu 6 ký tự..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                   />
                 </div>
 
@@ -1064,14 +1064,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
                     placeholder="Nhập lại mật khẩu mới..."
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isChangingPass}
-                  className="w-full py-2.5 px-4 bg-[#1865F2] hover:bg-[#1253cc] text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold text-xs rounded-xl shadow-xs transition cursor-pointer disabled:opacity-50"
                 >
                   {isChangingPass ? "Đang xử lý..." : "Cập nhật mật khẩu mới"}
                 </button>
@@ -1140,12 +1140,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             value={emailCode}
                             onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
                             placeholder="Mã 6 số trong email"
-                            className="flex-1 min-h-11 px-3 font-mono tracking-widest bg-white dark:bg-[#0B172E] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]"
+                            className="flex-1 min-h-11 px-3 font-mono tracking-widest bg-white dark:bg-[#0B172E] border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]"
                           />
                           <button
                             type="submit"
                             disabled={isSendingVerifyEmail || emailCode.length !== 6}
-                            className="min-h-11 px-4 rounded-xl bg-[#1865F2] hover:bg-[#1557D0] text-white font-bold disabled:opacity-50 cursor-pointer"
+                            className="min-h-11 px-4 rounded-xl bg-[#5146C9] hover:bg-[#4239A8] text-white font-bold disabled:opacity-50 cursor-pointer"
                           >
                             Xác minh
                           </button>
@@ -1347,7 +1347,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <p className="font-mono font-bold text-sm text-center tracking-wider break-all p-3 bg-slate-100 dark:bg-[#071328] rounded-xl select-all">
                     {twoFaSetup.secret.match(/.{1,4}/g)?.join(" ")}
                   </p>
-                  <a href={twoFaSetup.otpauthUri} className="mt-2 inline-flex min-h-11 items-center font-bold text-[#1865F2] hover:underline">
+                  <a href={twoFaSetup.otpauthUri} className="mt-2 inline-flex min-h-11 items-center font-bold text-[#5146C9] hover:underline">
                     Đang dùng điện thoại? Mở thẳng ứng dụng Authenticator
                   </a>
                 </div>
@@ -1479,7 +1479,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       onClick={() => setEditAvatar(av)}
                       className={`p-1 rounded-2xl border-2 transition cursor-pointer flex items-center justify-center ${
                         editAvatar === av
-                          ? "border-[#1865F2] bg-blue-50/50 ring-2 ring-blue-200"
+                          ? "border-[#5146C9] bg-blue-50/50 ring-2 ring-blue-200"
                           : "border-slate-200 dark:border-slate-700 hover:border-slate-300"
                       }`}
                     >
@@ -1501,7 +1501,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                 />
               </div>
 
@@ -1516,7 +1516,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   onChange={(e) => setEditBio(e.target.value)}
                   rows={3}
                   placeholder="Chia sẻ mục tiêu học tập của bạn..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#1865F2] transition"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#071328] border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:bg-white dark:focus:bg-[#0B172E] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                 />
               </div>
 
@@ -1531,7 +1531,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="flex-1 py-2.5 rounded-xl bg-[#1865F2] hover:bg-[#1253cc] text-white font-extrabold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+                  className="flex-1 py-2.5 rounded-xl bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
                 >
                   {isUpdating ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>

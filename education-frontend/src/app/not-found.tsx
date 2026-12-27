@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
       {/* Background Subtle Accent */}
-      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#1865F2_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#5146C9_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
       <div className="relative z-10 max-w-lg w-full text-center space-y-6">
         {/* Badge */}

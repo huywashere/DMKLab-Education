@@ -491,7 +491,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ currentUser }) => {
       <div className="border border-slate-200 rounded-xl p-4 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-[#1865F2]" />
+            <MessageSquare className="w-4 h-4 text-[#5146C9]" />
             <h3 className="font-extrabold text-sm text-slate-900">Kênh Trao Đổi Trực Tiếp Với Giáo Viên Phụ Trách</h3>
           </div>
           <span className="text-slate-400 text-[11px]">Cô Nguyễn Thị Mai · Lớp 5A1</span>

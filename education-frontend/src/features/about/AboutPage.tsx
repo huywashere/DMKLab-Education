@@ -31,10 +31,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 }) => {
   const CORE_VALUES = [
     {
-      icon: <PiLightbulbFill className="w-6 h-6 text-[#1865F2]" />,
+      icon: <PiLightbulbFill className="w-6 h-6 text-[#5146C9]" />,
       title: "Phương Pháp Gợi Mở (Socratic)",
       desc: "Không đưa ra đáp án có sẵn để học sinh sao chép. DMKLab đặt câu hỏi định hướng, kích hoạt tư duy phản biện và giúp học sinh tự tìm ra câu trả lời.",
-      spotlight: "rgba(24, 101, 242, 0.15)",
+      spotlight: "rgba(81, 70, 201, 0.15)",
     },
     {
       icon: <PiTargetDuotone className="w-6 h-6 text-emerald-600" />,
@@ -96,14 +96,14 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1865F2] text-xs font-bold shadow-2xs">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#5146C9] text-xs font-bold shadow-2xs">
             <Sparkles className="w-3.5 h-3.5" />
             <AnimatedShinyText>Về Hệ Thống Giáo Dục DMKLab</AnimatedShinyText>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#0A2540] tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#1D2540] tracking-tight leading-tight">
             Vì một thế hệ học sinh Việt Nam{" "}
-            <span className="text-[#1865F2]">tự tin làm chủ tri thức</span>.
+            <span className="text-[#5146C9]">tự tin làm chủ tri thức</span>.
           </h1>
 
           <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
@@ -115,7 +115,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <ShimmerButton
               onClick={onBackToHome}
-              background="#1865F2"
+              background="#5146C9"
               className="text-sm px-7 py-3.5"
             >
               <BookOpen className="w-4 h-4" />
@@ -137,7 +137,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 
       {/* 2. Key Stats with NumberTicker */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#0A2540] text-white rounded-3xl p-8 sm:p-12 shadow-xl grid grid-cols-2 md:grid-cols-4 gap-8 text-center relative overflow-hidden border border-slate-800">
+        <div className="bg-[#2B2668] text-white rounded-3xl p-8 sm:p-12 shadow-xl grid grid-cols-2 md:grid-cols-4 gap-8 text-center relative overflow-hidden border border-slate-800">
           <GridPattern width={32} height={32} className="opacity-15" />
 
           <div className="space-y-2 relative z-10">
@@ -181,11 +181,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       {/* 3. Sứ Mệnh & Tầm Nhìn */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
         <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1865F2] uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#5146C9] uppercase tracking-wider">
             <span>Sứ Mệnh Của Chúng Tôi</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0A2540] leading-snug">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1D2540] leading-snug">
             Chuyển dịch từ &quot;Học để thi&quot; sang &quot;Học để thấu hiểu và ứng dụng&quot;
           </h2>
 
@@ -226,7 +226,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               height={625}
             />
             <div className="absolute -bottom-6 -right-6 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 max-w-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1865F2] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#5146C9] flex items-center justify-center shrink-0">
                 <Award className="w-5 h-5" />
               </div>
               <div>
@@ -244,7 +244,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       <section className="bg-slate-50 py-16 sm:py-24 border-y border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0A2540]">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1D2540]">
               4 Trụ Cột Tạo Nên Sự Khác Biệt
             </h2>
             <p className="text-sm sm:text-base text-slate-500">
@@ -274,11 +274,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
       {/* 5. Đội Ngũ Chuyên Gia */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1865F2] uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5146C9] uppercase tracking-wider">
             <Users className="w-3.5 h-3.5" />
             <span>Đội Ngũ Chuyên Môn</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0A2540]">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D2540]">
             Những Người Xây Dựng DMKLab
           </h2>
           <p className="text-sm text-slate-500">
@@ -302,7 +302,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               />
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">{member.name}</h3>
-                <p className="text-xs font-bold text-[#1865F2] mt-0.5">{member.role}</p>
+                <p className="text-xs font-bold text-[#5146C9] mt-0.5">{member.role}</p>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">{member.bio}</p>
             </div>
@@ -312,7 +312,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 
       {/* 6. CTA Cuối Trang */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#0A2540] text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden border border-slate-800">
+        <div className="bg-[#2B2668] text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden border border-slate-800">
           <GridPattern width={32} height={32} className="opacity-20" />
 
           <div className="relative z-10 space-y-4">
@@ -326,7 +326,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <div className="flex flex-wrap justify-center gap-3 pt-3">
               <ShimmerButton
                 onClick={onOpenRegister || onBackToHome}
-                background="#1865F2"
+                background="#5146C9"
                 className="text-sm px-8 py-3.5"
               >
                 <span>Tạo Tài Khoản Học Viên Ngay</span>

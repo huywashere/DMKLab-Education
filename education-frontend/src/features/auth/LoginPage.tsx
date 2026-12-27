@@ -226,7 +226,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <div className="w-full max-w-md mb-4 flex items-center justify-between">
         <button
           onClick={onBackToHome}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#1865F2] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5146C9] transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Về trang chủ</span>
@@ -240,7 +240,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-8 sm:p-10 relative overflow-hidden">
         {/* Dải màu nhấn phía trên */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#14BF96] via-[#1865F2] to-[#8B5CF6]" />
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#14BF96] via-[#5146C9] to-[#8B5CF6]" />
 
         {/* Brand Logo & Title */}
         <div className="text-center mb-8">
@@ -251,7 +251,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               className="h-11 w-auto object-contain"
             />
           </div>
-          <h1 className="text-2xl font-black text-[#0A2540] tracking-tight">
+          <h1 className="text-2xl font-black text-[#1D2540] tracking-tight">
             Đăng nhập vào DMKLab Education
           </h1>
           <p className="text-xs text-slate-500 mt-1.5 font-medium">
@@ -350,7 +350,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         {mfaToken ? (
           <form onSubmit={handleMfaSubmit} className="space-y-4" aria-labelledby="mfa_title">
             <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
-              <ShieldCheck className="w-5 h-5 text-[#1865F2] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-5 h-5 text-[#5146C9] shrink-0 mt-0.5" />
               <div>
                 <h2 id="mfa_title" className="text-sm font-extrabold text-slate-900">Xác thực 2 lớp</h2>
                 <p className="text-xs text-slate-600 mt-0.5">
@@ -377,13 +377,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 }
                 placeholder={useRecoveryCode ? "abcd-efgh" : "123456"}
                 required
-                className="w-full text-center tracking-[0.4em] font-mono text-lg font-black py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]"
+                className="w-full text-center tracking-[0.4em] font-mono text-lg font-black py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]"
               />
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full min-h-11 py-3 px-4 bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold text-sm rounded-full shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-11 py-3 px-4 bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold text-sm rounded-full shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader size={16} />
@@ -398,7 +398,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   setUseRecoveryCode(!useRecoveryCode);
                   setMfaCode("");
                 }}
-                className="min-h-11 font-bold text-[#1865F2] hover:underline cursor-pointer"
+                className="min-h-11 font-bold text-[#5146C9] hover:underline cursor-pointer"
               >
                 {useRecoveryCode ? "Dùng mã từ ứng dụng" : "Không có điện thoại? Dùng mã dự phòng"}
               </button>
@@ -433,7 +433,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   onChange={(e) => setUsernameOrEmail(e.target.value)}
                   placeholder="Nhập username hoặc email..."
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2] focus:border-transparent transition disabled:opacity-50"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] focus:border-transparent transition disabled:opacity-50"
                 />
                 <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               </div>
@@ -451,7 +451,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     setForgotSuccess(null);
                     setForgotStep(1);
                   }}
-                  className="text-[11px] font-bold text-[#1865F2] hover:underline"
+                  className="text-[11px] font-bold text-[#5146C9] hover:underline"
                 >
                   Quên mật khẩu?
                 </a>
@@ -467,7 +467,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu của bạn..."
                   required
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2] focus:border-transparent transition disabled:opacity-50"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] focus:border-transparent transition disabled:opacity-50"
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <button
@@ -485,7 +485,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isLoading || Boolean(lockedUntil)}
-              className="w-full mt-2 py-3 px-4 bg-[#1865F2] hover:bg-[#1557D0] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 py-3 px-4 bg-[#5146C9] hover:bg-[#4239A8] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader size={16} />
@@ -501,7 +501,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <span>Chưa có tài khoản? </span>
           <button
             onClick={onGoToRegister}
-            className="font-bold text-[#1865F2] hover:underline cursor-pointer"
+            className="font-bold text-[#5146C9] hover:underline cursor-pointer"
           >
             Đăng ký tham gia ngay
           </button>
@@ -514,7 +514,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#1865F2]" />
+                <Lock className="w-4 h-4 text-[#5146C9]" />
                 <span>Khôi Phục Mật Khẩu An Toàn K-12</span>
               </h3>
               <button
@@ -557,7 +557,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="ví dụ: an.student@dmklab.edu.vn"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
@@ -571,7 +571,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-4 py-2 bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-4 py-2 bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {forgotLoading ? "Đang tạo mã OTP..." : "Gửi Mã OTP Xác Thực"}
                   </button>
@@ -592,7 +592,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="123456"
                     value={forgotOtp}
                     onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ""))}
-                    className="w-full text-center tracking-widest font-mono text-lg font-black p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
+                    className="w-full text-center tracking-widest font-mono text-lg font-black p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div>
@@ -610,7 +610,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="Nhập mật khẩu mới..."
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
@@ -641,7 +641,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#1865F2]" />
+                <ShieldCheck className="w-4 h-4 text-[#5146C9]" />
                 <span>Đăng nhập bằng Google</span>
               </h3>
               <button
@@ -674,7 +674,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={customSsoRole}
                   disabled={ssoLoading}
                   onChange={(e) => setCustomSsoRole(e.target.value as "STUDENT" | "TEACHER" | "PARENT")}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#1865F2] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                 >
                   <option value="STUDENT">Học sinh K-12</option>
                   <option value="TEACHER">Giáo viên bộ môn</option>

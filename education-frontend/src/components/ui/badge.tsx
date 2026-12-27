@@ -9,7 +9,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const Badge: React.FC<BadgeProps> = ({ className, variant = "default", ...props }) => {
   const variantStyles = {
-    default: "bg-[#1865F2] text-white border-transparent hover:bg-[#0B4ED7]",
+    default: "bg-[#5146C9] text-white border-transparent hover:bg-[#4239A8]",
     secondary:
       "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200",
     success: "bg-[#14BF96] text-white border-transparent hover:bg-[#10A380]",

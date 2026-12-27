@@ -68,7 +68,7 @@ export const K12_SAMPLE_BOOKS: Textbook[] = [
     subject: "Toán học",
     publisher: "DMKLab biên soạn",
     edition: "Chương trình Giáo dục Phổ thông 2018",
-    color: "#1865F2",
+    color: "#5146C9",
     accentBg: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     borderColor: "border-blue-500/30",
     description: "Tài liệu ôn tập do DMKLab biên soạn, tóm tắt kiến thức Mệnh đề, Tập hợp, Bất phương trình và Hệ thức lượng trong tam giác.",

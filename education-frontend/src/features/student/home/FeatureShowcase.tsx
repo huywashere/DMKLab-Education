@@ -82,7 +82,7 @@ const QuizMock: React.FC<{ isVi: boolean }> = ({ isVi }) => {
   const levels = [
     { label: isVi ? "Chưa học" : "Not started", width: "12%", color: "bg-slate-300 dark:bg-slate-600" },
     { label: isVi ? "Làm quen" : "Familiar", width: "40%", color: "bg-amber-400" },
-    { label: isVi ? "Thành thạo" : "Proficient", width: "72%", color: "bg-[#1865F2]" },
+    { label: isVi ? "Thành thạo" : "Proficient", width: "72%", color: "bg-[#5146C9]" },
     { label: isVi ? "Tinh thông" : "Mastered", width: "100%", color: "bg-[#14BF96]" },
   ];
   return (

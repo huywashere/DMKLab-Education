@@ -172,12 +172,12 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
       {/* 1. Header Banner */}
       <section className="bg-gradient-to-b from-[#FEF8E7] via-white to-white border-b border-[#E8E3D0]/60 pt-10 pb-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1865F2] text-xs font-bold shadow-2xs">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#5146C9] text-xs font-bold shadow-2xs">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Góc Tri Thức & Phương Pháp Học K–12</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black text-[#0A2540] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-black text-[#1D2540] tracking-tight">
             Bài Viết & Cẩm Nang Giáo Dục DMKLab
           </h1>
 
@@ -193,7 +193,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm kiếm bài viết theo chủ đề, từ khóa..."
-              className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-full pl-10 pr-4 py-3 border border-slate-300 focus:outline-none focus:border-[#1865F2] focus:ring-2 focus:ring-blue-100 shadow-xs transition"
+              className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-full pl-10 pr-4 py-3 border border-slate-300 focus:outline-none focus:border-[#5146C9] focus:ring-2 focus:ring-blue-100 shadow-xs transition"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
           </div>
@@ -209,7 +209,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
                 selectedCategory === cat.id
-                  ? "bg-[#1865F2] text-white shadow-xs"
+                  ? "bg-[#5146C9] text-white shadow-xs"
                   : "bg-slate-100 hover:bg-slate-200 text-slate-700"
               }`}
             >
@@ -222,11 +222,11 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
         {!searchQuery && selectedCategory === "all" && SAMPLE_ARTICLES[0] && (
           <div
             onClick={() => setSelectedArticle(SAMPLE_ARTICLES[0])}
-            className="bg-gradient-to-r from-blue-50/60 to-emerald-50/40 rounded-3xl p-6 sm:p-8 border border-blue-200 shadow-sm hover:border-[#1865F2] transition cursor-pointer grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group"
+            className="bg-gradient-to-r from-blue-50/60 to-emerald-50/40 rounded-3xl p-6 sm:p-8 border border-blue-200 shadow-sm hover:border-[#5146C9] transition cursor-pointer grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group"
           >
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#1865F2] text-white">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#5146C9] text-white">
                   Bài Viết Tiêu Điểm
                 </span>
                 <span className="text-xs font-bold text-slate-500">
@@ -234,7 +234,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
                 </span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-black text-[#0A2540] group-hover:text-[#1865F2] transition leading-snug">
+              <h2 className="text-xl sm:text-2xl font-black text-[#1D2540] group-hover:text-[#5146C9] transition leading-snug">
                 {SAMPLE_ARTICLES[0].title}
               </h2>
 
@@ -244,7 +244,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
 
               <div className="flex items-center gap-4 text-xs text-slate-500 pt-2">
                 <span className="flex items-center gap-1 font-semibold text-slate-700">
-                  <User className="w-3.5 h-3.5 text-[#1865F2]" /> {SAMPLE_ARTICLES[0].author}
+                  <User className="w-3.5 h-3.5 text-[#5146C9]" /> {SAMPLE_ARTICLES[0].author}
                 </span>
                 <span className="flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5" /> {SAMPLE_ARTICLES[0].date}
@@ -274,7 +274,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
             <div
               key={art.id}
               onClick={() => setSelectedArticle(art)}
-              className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:border-[#1865F2] hover:shadow-md transition flex flex-col justify-between overflow-hidden cursor-pointer group"
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:border-[#5146C9] hover:shadow-md transition flex flex-col justify-between overflow-hidden cursor-pointer group"
             >
               <div>
                 <div className="relative overflow-hidden">
@@ -286,7 +286,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
                     width={1000}
                     height={625}
                   />
-                  <div className="absolute top-3 left-3 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-[#1865F2] dark:text-blue-400 shadow-2xs">
+                  <div className="absolute top-3 left-3 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-[#5146C9] dark:text-blue-400 shadow-2xs">
                     {art.categoryLabel}
                   </div>
                 </div>
@@ -302,7 +302,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
                     </span>
                   </div>
 
-                  <h3 className="font-extrabold text-base text-slate-900 group-hover:text-[#1865F2] transition line-clamp-2 leading-snug">
+                  <h3 className="font-extrabold text-base text-slate-900 group-hover:text-[#5146C9] transition line-clamp-2 leading-snug">
                     {art.title}
                   </h3>
 
@@ -326,7 +326,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
                     <span>{likes[art.id] || 15}</span>
                   </button>
 
-                  <span className="text-[#1865F2] font-bold flex items-center gap-1 group-hover:translate-x-1 transition">
+                  <span className="text-[#5146C9] font-bold flex items-center gap-1 group-hover:translate-x-1 transition">
                     Đọc <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -355,12 +355,12 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
             <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <button
                 onClick={() => setSelectedArticle(null)}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#1865F2] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#5146C9] transition cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>Quay lại danh sách bài viết</span>
               </button>
-              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-[#1865F2]">
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-[#5146C9]">
                 {selectedArticle.categoryLabel}
               </span>
             </div>
@@ -368,13 +368,13 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
             {/* Modal Content */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
               <div className="space-y-3">
-                <h2 className="text-xl sm:text-3xl font-black text-[#0A2540] leading-tight">
+                <h2 className="text-xl sm:text-3xl font-black text-[#1D2540] leading-tight">
                   {selectedArticle.title}
                 </h2>
 
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-blue-100 text-[#1865F2] flex items-center justify-center font-black text-xs">
+                    <div className="w-7 h-7 rounded-full bg-blue-100 text-[#5146C9] flex items-center justify-center font-black text-xs">
                       {selectedArticle.author.charAt(0)}
                     </div>
                     <div>
@@ -405,8 +405,8 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
               </div>
 
               {/* Callout box */}
-              <div className="bg-blue-50 border-l-4 border-[#1865F2] p-4 rounded-r-2xl space-y-1">
-                <p className="font-bold text-xs text-[#1865F2] uppercase tracking-wider">
+              <div className="bg-blue-50 border-l-4 border-[#5146C9] p-4 rounded-r-2xl space-y-1">
+                <p className="font-bold text-xs text-[#5146C9] uppercase tracking-wider">
                   Lời khuyên từ ban chuyên môn DMKLab
                 </p>
                 <p className="text-xs sm:text-sm text-slate-700">

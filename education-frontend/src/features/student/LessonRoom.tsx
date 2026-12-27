@@ -293,7 +293,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
         particleCount: 120,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ["#14BF96", "#FFC700", "#1865F2", "#059669"],
+        colors: ["#14BF96", "#FFC700", "#5146C9", "#059669"],
       });
       setMasteryState("MASTERED");
       onCompleteLesson(activeLesson.id);
@@ -459,9 +459,9 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
 
           {/* Solid Chapter Timeline Markers Bar (chỉ hiện khi bài có mục lục chương thật) */}
           {CHAPTERS.length > 0 && (
-          <div className="bg-[#081C3D] dark:bg-[#071328] text-white p-3 sm:p-3.5 rounded-2xl flex items-center gap-2 overflow-x-auto text-xs no-scrollbar shadow-xs border border-slate-700/60 dark:border-slate-800">
+          <div className="bg-[#2B2668] dark:bg-[#071328] text-white p-3 sm:p-3.5 rounded-2xl flex items-center gap-2 overflow-x-auto text-xs no-scrollbar shadow-xs border border-slate-700/60 dark:border-slate-800">
             <span className="text-slate-400 font-bold shrink-0 text-[11px] uppercase tracking-wider flex items-center gap-1.5 px-2">
-              <Clock className="w-3.5 h-3.5 text-[#1865F2]" /> Chương học:
+              <Clock className="w-3.5 h-3.5 text-[#5146C9]" /> Chương học:
             </span>
             {CHAPTERS.map((ch, idx) => (
               <button
@@ -471,7 +471,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                   currentTime >= ch.time &&
                   (idx === CHAPTERS.length - 1 || currentTime < CHAPTERS[idx + 1].time)
                     ? "bg-[#111111] text-white border-[#111111] dark:bg-white dark:text-[#111111] dark:border-white"
-                    : "bg-[#0B2349] hover:bg-[#12366E] text-slate-200 border-[#193F77]"
+                    : "bg-[#352E86] hover:bg-[#4239A8] text-slate-200 border-[#4B42B0]"
                 }`}
               >
                 {ch.title}
@@ -489,11 +489,11 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 onClick={() => setActiveTab("visualizer")}
                 className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   activeTab === "visualizer"
-                    ? "bg-white dark:bg-[#0B172E] text-[#1865F2] shadow-xs border border-slate-200 dark:border-slate-700"
+                    ? "bg-white dark:bg-[#0B172E] text-[#5146C9] shadow-xs border border-slate-200 dark:border-slate-700"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
-                <Eye className="w-4 h-4 text-[#1865F2]" />
+                <Eye className="w-4 h-4 text-[#5146C9]" />
                 <span>Mô phỏng tương tác</span>
               </button>
               )}
@@ -592,7 +592,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                                     }
                                   } else if (isSelected) {
                                     optionClass =
-                                      "border-[#1865F2] bg-blue-50 dark:bg-blue-950/60 text-[#1865F2] dark:text-blue-300 font-black ring-2 ring-[#1865F2]";
+                                      "border-[#5146C9] bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] dark:text-blue-300 font-black ring-2 ring-[#5146C9]";
                                   }
 
                                   return (
@@ -683,7 +683,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                   <div className="space-y-3">
                     <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center justify-between">
                       <span>Trọng tâm kiến thức: {activeLesson.title}</span>
-                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950 text-[#1865F2] border border-blue-200 dark:border-blue-900">
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950 text-[#5146C9] border border-blue-200 dark:border-blue-900">
                         Chuẩn GDPT 2018
                       </span>
                     </h3>
@@ -721,7 +721,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                   <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#1865F2]" />
+                        <FileText className="w-4 h-4 text-[#5146C9]" />
                         <span>Sổ tay ghi chú cá nhân của em ({lessonNotes.length})</span>
                       </h4>
                       <span className="text-[11px] text-slate-400 font-semibold">
@@ -738,7 +738,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         <label htmlFor="lesson_note_textarea" className="font-bold text-slate-700 dark:text-slate-300">
                           Thêm ghi chú mới:
                         </label>
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-[#1865F2] dark:text-blue-300 font-mono text-[10px] font-bold flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-[#5146C9] dark:text-blue-300 font-mono text-[10px] font-bold flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Mốc video: {formatTime(Math.floor(currentTime))}
                         </span>
@@ -750,7 +750,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         onChange={(e) => setNewNoteText(e.target.value)}
                         placeholder="Nhập ghi chú hoặc công thức quan trọng em vừa nghe thấy trong video..."
                         rows={2}
-                        className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-[#1865F2] transition"
+                        className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-[#5146C9] transition"
                       />
                       {noteRateLimitAlert && (
                         <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
@@ -787,7 +787,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                             {typeof note.timestampSeconds === "number" && (
                               <button
                                 onClick={() => jumpToChapter(note.timestampSeconds!)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#1865F2] dark:text-blue-300 font-mono text-[10px] font-bold hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#5146C9] dark:text-blue-300 font-mono text-[10px] font-bold hover:underline cursor-pointer"
                                 title="Nhấp để phát video từ mốc này"
                               >
                                 <Play className="w-2.5 h-2.5 fill-current" />
@@ -936,7 +936,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                     }}
                     className={`p-3.5 rounded-2xl border text-xs transition-all cursor-pointer flex items-center justify-between gap-3 ${
                       isActive
-                        ? "border-[#1865F2] bg-blue-50/60 dark:bg-blue-950/40 text-[#1865F2] dark:text-blue-300 font-bold shadow-xs"
+                        ? "border-[#5146C9] bg-blue-50/60 dark:bg-blue-950/40 text-[#5146C9] dark:text-blue-300 font-bold shadow-xs"
                         : "border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300"
                     }`}
                   >

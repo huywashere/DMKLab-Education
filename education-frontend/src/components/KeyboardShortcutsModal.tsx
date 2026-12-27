@@ -76,7 +76,7 @@ export const KeyboardShortcutsModal: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#1865F2] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] flex items-center justify-center shrink-0">
               <Keyboard className="w-5 h-5" />
             </div>
             <div>
@@ -119,7 +119,7 @@ export const KeyboardShortcutsModal: React.FC = () => {
                     onClick={() => setFontSize(size)}
                     className={`flex-1 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
                       fontSize === size
-                        ? "bg-[#1865F2] text-white shadow-xs"
+                        ? "bg-[#5146C9] text-white shadow-xs"
                         : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                     }`}
                   >

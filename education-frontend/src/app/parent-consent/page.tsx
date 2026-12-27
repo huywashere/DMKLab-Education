@@ -44,7 +44,7 @@ export default function ParentConsentPage() {
   return (
     <main className="min-h-screen bg-[#F7F8FA] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-sm p-8 text-sm text-slate-700 space-y-4">
-        <h1 className="text-xl font-black text-[#0A2540]">Xác nhận của phụ huynh</h1>
+        <h1 className="text-xl font-black text-[#1D2540]">Xác nhận của phụ huynh</h1>
 
         {state.kind === "loading" && (
           <p className="flex items-center gap-3">
@@ -81,7 +81,7 @@ export default function ParentConsentPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => decide(true)}
-                className="flex-1 min-h-11 rounded-full bg-[#1865F2] hover:bg-[#1557D0] text-white font-extrabold cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-11 rounded-full bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold cursor-pointer disabled:opacity-50"
               >
                 Đồng ý cho con học
               </button>
@@ -97,7 +97,7 @@ export default function ParentConsentPage() {
           </>
         )}
 
-        <Link href="/" className="inline-flex min-h-11 items-center text-xs font-bold text-[#1865F2] hover:underline">
+        <Link href="/" className="inline-flex min-h-11 items-center text-xs font-bold text-[#5146C9] hover:underline">
           Về trang chủ DMKLab
         </Link>
       </div>

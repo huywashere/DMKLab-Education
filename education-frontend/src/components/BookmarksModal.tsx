@@ -89,7 +89,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
               onClick={() => setActiveTab("bookmarks")}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "bookmarks"
-                  ? "bg-white dark:bg-slate-900 text-[#1865F2] dark:text-blue-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-[#5146C9] dark:text-blue-400 shadow-xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
               }`}
             >
@@ -101,7 +101,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
               onClick={() => setActiveTab("notes")}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === "notes"
-                  ? "bg-white dark:bg-slate-900 text-[#1865F2] dark:text-blue-400 shadow-xs"
+                  ? "bg-white dark:bg-slate-900 text-[#5146C9] dark:text-blue-400 shadow-xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
               }`}
             >
@@ -117,7 +117,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Tìm kiếm nội dung..."
-              className="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:bg-white dark:focus:bg-slate-700 border border-transparent focus:border-[#1865F2]"
+              className="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:bg-white dark:focus:bg-slate-700 border border-transparent focus:border-[#5146C9]"
             />
           </div>
         </div>
@@ -129,7 +129,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
               filteredBookmarks.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 hover:border-[#1865F2]/50 hover:shadow-sm transition flex items-center justify-between gap-3 group"
+                  className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 hover:border-[#5146C9]/50 hover:shadow-sm transition flex items-center justify-between gap-3 group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -152,7 +152,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => handleLessonClicked(item.id)}
-                      className="px-3 py-1.5 rounded-xl bg-[#1865F2] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-[#5146C9] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
                     >
                       <Play className="w-3 h-3 fill-white" />
                       <span>Học ngay</span>
@@ -188,7 +188,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
                       {note.lessonTitle}
                     </span>
                     {typeof note.timestampSeconds === "number" && (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#1865F2] dark:text-blue-400 font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#5146C9] dark:text-blue-400 font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
                         <Clock className="w-3 h-3" />
                         {Math.floor(note.timestampSeconds / 60)}:
                         {(note.timestampSeconds % 60).toString().padStart(2, "0")}
@@ -213,7 +213,7 @@ export const BookmarksModal: React.FC<BookmarksModalProps> = ({ onSelectLesson }
 
                 <button
                   onClick={() => handleLessonClicked(note.lessonId)}
-                  className="text-[11px] font-bold text-[#1865F2] hover:underline flex items-center gap-1 cursor-pointer pt-1"
+                  className="text-[11px] font-bold text-[#5146C9] hover:underline flex items-center gap-1 cursor-pointer pt-1"
                 >
                   <span>Xem lại đoạn video bài học</span>
                   <ChevronRight className="w-3 h-3" />

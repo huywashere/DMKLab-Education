@@ -464,7 +464,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {currentUser.fullName}
                       </p>
                       <p className="text-[11px] text-slate-400 truncate">@{currentUser.username}</p>
-                      <span className="inline-block mt-1 px-2 py-0.5 text-[9px] font-mono font-bold rounded bg-slate-100 dark:bg-slate-800 text-[#1865F2] dark:text-blue-400">
+                      <span className="inline-block mt-1 px-2 py-0.5 text-[9px] font-mono font-bold rounded bg-slate-100 dark:bg-slate-800 text-[#5146C9] dark:text-blue-400">
                         {currentUser.role}
                       </span>
                     </div>
@@ -483,7 +483,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition"
                       >
                         <span className="flex items-center gap-2">
-                          <PiSquaresFourFill className="w-4 h-4 text-[#1865F2]" />
+                          <PiSquaresFourFill className="w-4 h-4 text-[#5146C9]" />
                           <span>{currentUser.role === "ADMIN" ? "Cổng Quản Trị" : "Bảng Điều Khiển"}</span>
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
@@ -657,7 +657,7 @@ export const Header: React.FC<HeaderProps> = ({
                 [
                   [isEn ? "Ask the AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-4 !w-4" />, () => onOpenAiChat()],
                   [isEn ? "Textbooks" : "Tủ sách", <BookOpenText key="b" className="w-4 h-4 text-[#0C7C59]" />, () => onChangeView("books")],
-                  [isEn ? "Dashboard" : "Bảng điều khiển", <PiSquaresFourFill key="d" className="w-4 h-4 text-[#1865F2]" />, () => onChangeView("dashboard")],
+                  [isEn ? "Dashboard" : "Bảng điều khiển", <PiSquaresFourFill key="d" className="w-4 h-4 text-[#5146C9]" />, () => onChangeView("dashboard")],
                 ] as const
               ).map(([label, icon, run]) => (
                 <button

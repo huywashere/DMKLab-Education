@@ -685,7 +685,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 value={auditSearchQuery}
                 onChange={(e) => setAuditSearchQuery(e.target.value)}
                 placeholder="Tìm theo hành động, người thực hiện, tài nguyên hoặc IP..."
-                className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-[#1865F2]"
+                className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-[#5146C9]"
               />
               {auditSearchQuery && (
                 <button
@@ -710,7 +710,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => setAuditCategoryFilter(cat.key as typeof auditCategoryFilter)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                     auditCategoryFilter === cat.key
-                      ? "bg-[#1865F2] text-white shadow-2xs"
+                      ? "bg-[#5146C9] text-white shadow-2xs"
                       : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                   }`}
                 >
@@ -868,7 +868,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <td className="p-3.5 text-right whitespace-nowrap">
                           <button
                             onClick={() => setSelectedAuditLog(log)}
-                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#1865F2] dark:text-blue-400 font-bold text-[11px] transition cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#5146C9] dark:text-blue-400 font-bold text-[11px] transition cursor-pointer"
                           >
                             Chi tiết
                           </button>
@@ -887,7 +887,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="bg-white dark:bg-[#131E35] rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4 animate-in fade-in zoom-in-95 text-slate-800 dark:text-slate-100">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
-                    <History className="w-5 h-5 text-[#1865F2]" />
+                    <History className="w-5 h-5 text-[#5146C9]" />
                     <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
                       Chi tiết bản ghi kiểm toán
                     </h4>
@@ -916,7 +916,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">THAO TÁC:</span>
-                      <span className="font-bold text-[#1865F2]">{selectedAuditLog.action}</span>
+                      <span className="font-bold text-[#5146C9]">{selectedAuditLog.action}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">IP TRUY CẬP:</span>
@@ -1113,7 +1113,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-xl font-bold text-xs transition shrink-0 cursor-pointer ${
                     selectedCurriculumGrade === `Lớp ${g}`
-                      ? "bg-[#1865F2] text-white shadow-xs"
+                      ? "bg-[#5146C9] text-white shadow-xs"
                       : "bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-[#222] dark:hover:bg-[#2e2e2e] dark:text-slate-200"
                   }`}
                 >
@@ -1159,7 +1159,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <tr key={lesson.id} className="hover:bg-slate-50 transition dark:hover:bg-white/5">
                       <td className="p-3 font-bold text-slate-900 dark:text-slate-100">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-md bg-blue-50 text-[#1865F2] flex items-center justify-center shrink-0 dark:bg-blue-500/15 dark:text-blue-300">
+                          <div className="w-6 h-6 rounded-md bg-blue-50 text-[#5146C9] flex items-center justify-center shrink-0 dark:bg-blue-500/15 dark:text-blue-300">
                             <Video className="w-3.5 h-3.5" />
                           </div>
                           <span>{lesson.title}</span>
@@ -1321,7 +1321,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       value={newLessonTitle}
                       onChange={(e) => setNewLessonTitle(e.target.value)}
                       placeholder="VD: Phép nhân và chia hai phân số"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#1865F2]"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#5146C9]"
                     />
                   </div>
 
@@ -1361,7 +1361,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="number"
                       value={newLessonDuration}
                       onChange={(e) => setNewLessonDuration(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#1865F2]"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#5146C9]"
                     />
                   </div>
 
@@ -1373,7 +1373,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       type="text"
                       value={newLessonUrl}
                       onChange={(e) => setNewLessonUrl(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#1865F2]"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#5146C9]"
                     />
                   </div>
                 </div>

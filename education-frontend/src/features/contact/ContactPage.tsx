@@ -119,10 +119,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0A2540]">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1D2540]">
       {/* Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#0A2540] via-[#0E3560] to-[#124278] text-white py-20 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#1865F2_1px,transparent_1px)] [background-size:24px_24px]" />
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#2B2668] via-[#352E86] to-[#4239A8] text-white py-20 px-4 sm:px-6 lg:px-8">
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#5146C9_1px,transparent_1px)] [background-size:24px_24px]" />
         <div className="relative max-w-5xl mx-auto text-center space-y-4">
           <div className="flex justify-center mb-1">
             <div className="px-4 py-2 bg-white rounded-2xl shadow-md inline-flex items-center justify-center border border-slate-200">
@@ -155,8 +155,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
           {/* Left Column: Direct Contact Info (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-sm space-y-6">
-              <h2 className="text-xl font-bold text-[#0A2540] flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#1865F2]" />
+              <h2 className="text-xl font-bold text-[#1D2540] flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-[#5146C9]" />
                 Kênh Hỗ Trợ Trực Tiếp
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -167,7 +167,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               <div className="space-y-5 pt-2">
                 {/* Hotline */}
                 <div className="flex items-start gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-100 hover:border-blue-200 transition-colors">
-                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-[#1865F2] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-blue-100 text-[#5146C9] flex items-center justify-center shrink-0">
                     <PiPhoneCallFill className="w-4 h-4" />
                   </div>
                   <div>
@@ -176,7 +176,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     </div>
                     <a
                       href="tel:0909907861"
-                      className="text-base font-bold text-[#0A2540] hover:text-[#1865F2] transition-colors"
+                      className="text-base font-bold text-[#1D2540] hover:text-[#5146C9] transition-colors"
                     >
                       0909907861{" "}
                       <span className="text-xs font-normal text-emerald-600">(Hotline/Zalo)</span>
@@ -198,7 +198,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     </div>
                     <a
                       href="mailto:info@dmklab.vn"
-                      className="text-base font-bold text-[#0A2540] hover:text-[#1865F2] transition-colors"
+                      className="text-base font-bold text-[#1D2540] hover:text-[#5146C9] transition-colors"
                     >
                       info@dmklab.vn
                     </a>
@@ -217,7 +217,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
                       Trụ Sở Công Ty Đức Mai Khôi
                     </div>
-                    <div className="text-sm font-semibold text-[#0A2540] mt-0.5 leading-snug">
+                    <div className="text-sm font-semibold text-[#1D2540] mt-0.5 leading-snug">
                       702/67/9 Lê Đức Thọ, Phường An Hội Đông, Thành phố Hồ Chí Minh, Việt Nam
                     </div>
                   </div>
@@ -232,7 +232,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
                       Thời Gian Làm Việc Văn Phòng
                     </div>
-                    <div className="text-sm font-semibold text-[#0A2540] mt-0.5">
+                    <div className="text-sm font-semibold text-[#1D2540] mt-0.5">
                       Thứ Hai – Thứ Bảy: 8:00 – 18:00 (Nền tảng online hoạt động 24/7)
                     </div>
                   </div>
@@ -245,13 +245,13 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 <div className="flex items-center gap-3">
                   <button
                     onClick={onOpenAbout}
-                    className="text-xs font-semibold text-[#1865F2] hover:underline"
+                    className="text-xs font-semibold text-[#5146C9] hover:underline"
                   >
                     Về DMKLab →
                   </button>
                   <button
                     onClick={onOpenArticles}
-                    className="text-xs font-semibold text-[#1865F2] hover:underline"
+                    className="text-xs font-semibold text-[#5146C9] hover:underline"
                   >
                     Bài viết giáo dục →
                   </button>
@@ -260,7 +260,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             </div>
 
             {/* Quality Commitment Card */}
-            <div className="bg-gradient-to-br from-blue-500 to-[#1865F2] text-white rounded-2xl p-6 shadow-sm">
+            <div className="bg-gradient-to-br from-blue-500 to-[#5146C9] text-white rounded-2xl p-6 shadow-sm">
               <div className="flex items-center gap-2 mb-2 font-bold text-white text-base">
                 <CheckCircle2 className="w-5 h-5 text-emerald-300" />
                 Cam Kết Bảo Mật Thông Tin
@@ -281,9 +281,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
                     <CheckCircle2 className="w-9 h-9" />
                   </div>
-                  <h3 className="text-2xl font-bold text-[#0A2540]">Gửi Tin Nhắn Thành Công!</h3>
+                  <h3 className="text-2xl font-bold text-[#1D2540]">Gửi Tin Nhắn Thành Công!</h3>
                   <p className="text-slate-600 max-w-md mx-auto text-sm leading-relaxed">
-                    Cảm ơn bạn <strong className="text-[#0A2540]">{formData.fullName}</strong> đã
+                    Cảm ơn bạn <strong className="text-[#1D2540]">{formData.fullName}</strong> đã
                     liên hệ với DMKLab Education. Ban cố vấn giáo dục sẽ phản hồi qua email hoặc số
                     điện thoại trong vòng 2 giờ làm việc.
                   </p>
@@ -307,7 +307,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     </button>
                     <button
                       onClick={onBackToHome}
-                      className="px-5 py-2.5 rounded-xl bg-[#1865F2] text-white text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
+                      className="px-5 py-2.5 rounded-xl bg-[#5146C9] text-white text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
                     >
                       Trở về trang chủ
                     </button>
@@ -316,7 +316,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <h2 className="text-2xl font-bold text-[#0A2540]">
+                    <h2 className="text-2xl font-bold text-[#1D2540]">
                       Gửi Thắc Mắc Cho Chúng Tôi
                     </h2>
                     <p className="text-sm text-slate-500 mt-1">
@@ -340,7 +340,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         value={formData.fullName}
                         onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                         placeholder="Ví dụ: Nguyễn Văn An"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
                       />
                     </div>
 
@@ -358,7 +358,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="an.nguyen@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
                       />
                     </div>
 
@@ -375,7 +375,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="0987 654 321"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors"
                       />
                     </div>
 
@@ -389,7 +389,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         name="role"
                         value={formData.role}
                         onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
                       >
                         <option value="student">Học sinh K–12</option>
                         <option value="parent">Phụ huynh học sinh</option>
@@ -410,7 +410,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         name="grade"
                         value={formData.grade}
                         onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
                       >
                         <option value="Tiểu học (Lớp 1-5)">Tiểu học (Lớp 1–5)</option>
                         <option value="THCS (Lớp 6-9)">THCS (Lớp 6–9)</option>
@@ -430,7 +430,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                         name="subject"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors cursor-pointer"
                       >
                         <option value="Lộ trình học tập cá nhân hóa">
                           Tư vấn lộ trình học Socratic
@@ -462,7 +462,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Mô tả cụ thể mục tiêu học tập hoặc vấn đề bạn cần DMKLab hỗ trợ..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0A2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1865F2]/20 focus:border-[#1865F2] transition-colors resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#1D2540] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5146C9]/20 focus:border-[#5146C9] transition-colors resize-none"
                     />
                   </div>
 
@@ -498,7 +498,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   <button
                     type="submit"
                     disabled={isSubmitting || cooldownSec > 0}
-                    className="w-full py-3.5 px-6 rounded-xl bg-[#1865F2] text-white text-base font-bold hover:bg-blue-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full py-3.5 px-6 rounded-xl bg-[#5146C9] text-white text-base font-bold hover:bg-blue-700 active:scale-[0.99] transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {isSubmitting ? (
                       <>
@@ -536,11 +536,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       <section className="bg-white border-t border-slate-200/80 py-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <div className="text-center space-y-2 mb-10">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1865F2] uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5146C9] uppercase tracking-wider">
               <HelpCircle className="w-4 h-4" />
               Giải Đáp Thắc Mắc Thường Gặp
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0A2540]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D2540]">
               Câu Hỏi Phổ Biến Về DMKLab
             </h2>
             <p className="text-sm text-slate-500">
@@ -561,10 +561,10 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     onClick={() => setFaqOpenIndex(isOpen ? null : index)}
                     className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 bg-slate-50/50 hover:bg-slate-50 transition-colors"
                   >
-                    <span className="text-sm sm:text-base font-bold text-[#0A2540]">{faq.q}</span>
+                    <span className="text-sm sm:text-base font-bold text-[#1D2540]">{faq.q}</span>
                     <ChevronDown
                       className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-[#1865F2]" : ""
+                        isOpen ? "rotate-180 text-[#5146C9]" : ""
                       }`}
                     />
                   </button>
@@ -580,7 +580,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
 
           {/* Quick Support Banner */}
           <div className="mt-12 text-center p-6 rounded-2xl bg-blue-50 border border-blue-100">
-            <h3 className="text-base font-bold text-[#0A2540] mb-1">
+            <h3 className="text-base font-bold text-[#1D2540] mb-1">
               Bạn chưa tìm thấy câu trả lời phù hợp?
             </h3>
             <p className="text-xs text-slate-600 mb-4">
@@ -588,7 +588,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
             </p>
             <a
               href="tel:19006868"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1865F2] text-white text-xs font-bold hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#5146C9] text-white text-xs font-bold hover:bg-blue-700 transition-colors"
             >
               <Phone className="w-4 h-4" />
               Gọi 1900 6868 Ngay
