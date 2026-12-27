@@ -8,21 +8,13 @@ import {
   ArrowLeft,
   Play,
   CheckCircle2,
-  HelpCircle,
   FileText,
   Sparkles,
   Clock,
   ChevronRight,
-  Lightbulb,
   Bookmark,
-  Plus,
   Trash2,
-  RotateCcw,
-  Sliders,
-  Check,
   BrainCircuit,
-  Eye,
-  BookOpen,
   ExternalLink,
   Presentation,
   Network,
@@ -35,6 +27,7 @@ import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 import { ShimmerButton } from "@/components/ui";
 import { FractionVisualizerWidget } from "./FractionVisualizerWidget";
+import { PASTEL, EYEBROW, HEADING, CORAL_BTN, CORAL_OUTLINE } from "./home/pastel";
 
 const formatTime = (secs: number) => {
   const m = Math.floor(secs / 60);
@@ -53,6 +46,13 @@ interface LessonRoomProps {
   /** Báo bài đang học (kể cả khi đổi bài trong danh sách) để gia sư AI trả lời đúng chủ đề. */
   onActiveLessonChange?: (lesson: Lesson) => void;
 }
+
+const TAB_LABEL = {
+  visualizer: "Mô phỏng",
+  quiz: "Trắc nghiệm",
+  notes: "Lý thuyết & ghi chú",
+  textbook: "Sách giáo khoa",
+} as const;
 
 // Bài học chưa có dữ liệu mục lục chương: không hiện mốc giả (trước đây mọi bài đều dùng chung
 // mục lục của bài phân số).
@@ -179,6 +179,13 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     Record<string, { correctAnswer: string; explanation?: string }>
   >({});
   const [masteryState, setMasteryState] = useState(activeLesson.masteryLevel);
+  const answeredCount = activeLesson.quiz?.questions.filter((q) => selectedOptions[q.id]).length ?? 0;
+  const resetQuiz = () => {
+    setSelectedOptions({});
+    setIsAnswerSubmitted({});
+    setQuizFeedback({});
+    setQuizScore(null);
+  };
 
   // Vị trí xem mới nhất của bài đang mở (ref để còn đọc được khi đổi bài / đóng tab).
   const positionRef = useRef(0);
@@ -472,79 +479,64 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
           </div>
           )}
 
-          {/* Interactive Workspace Tabs (Visualizer / Quiz / Notes) */}
-          <div className="bg-white dark:bg-[#0B172E] rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-            {/* Tab Navigation */}
-            <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-2 gap-2">
-              {isFractionLesson && (
-              <button
-                onClick={() => setActiveTab("visualizer")}
-                className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  activeTab === "visualizer"
-                    ? "bg-white dark:bg-[#0B172E] text-[#5146C9] shadow-xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <Eye className="w-4 h-4 text-[#5146C9]" />
-                <span>Mô phỏng tương tác</span>
-              </button>
-              )}
-
-              {quizCount > 0 && (
-              <button
-                onClick={() => setActiveTab("quiz")}
-                className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  activeTab === "quiz"
-                    ? "bg-white dark:bg-[#0B172E] text-[#14BF96] shadow-xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <HelpCircle className="w-4 h-4 text-[#14BF96]" />
-                <span>Trắc nghiệm ({quizCount} câu)</span>
-              </button>
-              )}
-
-              <button
-                onClick={() => setActiveTab("notes")}
-                className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  activeTab === "notes"
-                    ? "bg-white dark:bg-[#0B172E] text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <FileText className="w-4 h-4 text-amber-500" />
-                <span>Lý thuyết & Ghi chú</span>
-              </button>
-
-              {isFractionLesson && (
-              <button
-                onClick={() => setActiveTab("textbook")}
-                className={`flex-1 py-3 px-4 text-xs sm:text-sm font-black rounded-2xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  activeTab === "textbook"
-                    ? "bg-white dark:bg-[#0B172E] text-purple-600 dark:text-purple-400 shadow-xs border border-slate-200 dark:border-slate-700"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <BookOpen className="w-4 h-4 text-purple-600" />
-                <span>Sách Giáo Khoa (Trình Bày Lại)</span>
-              </button>
-              )}
+          {/* Khung bài tập: mô phỏng / trắc nghiệm / lý thuyết & ghi chú */}
+          <div className="rounded-[28px] bg-white dark:bg-[#0F1A2E] ring-1 ring-[#1D2540]/10 dark:ring-white/10 overflow-hidden">
+            <div className="px-4 sm:px-6 pt-4 sm:pt-5">
+              <div role="tablist" aria-label="Nội dung bài học" className="flex w-full sm:w-auto sm:inline-flex gap-1 rounded-full bg-[#F3F1E7] dark:bg-white/5 p-1 overflow-x-auto">
+                {availableTabs.map((tab) => {
+                  const selected = activeTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveTab(tab)}
+                      className={`flex-1 sm:flex-none whitespace-nowrap inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                        selected
+                          ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                          : "text-[#1D2540]/70 hover:text-[#1D2540] dark:text-slate-300 dark:hover:text-white"
+                      }`}
+                    >
+                      {TAB_LABEL[tab]}
+                      {tab === "quiz" && (
+                        <span className={`min-w-6 h-6 px-1.5 grid place-items-center rounded-full text-xs font-bold ${selected ? "bg-white/20" : "bg-[#1D2540]/10 dark:bg-white/10"}`}>
+                          {quizCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="p-6">
-              {/* TAB 1: MÔ PHỎNG TƯƠNG TÁC (chỉ bài phân số) */}
+            <div className="p-4 sm:p-6">
+              {/* MÔ PHỎNG TƯƠNG TÁC (chỉ bài phân số) */}
               {activeTab === "visualizer" && (
                 <div className="space-y-4">
                   <FractionVisualizerWidget />
                 </div>
               )}
 
-              {/* TAB 2: QUIZ COMPONENT */}
+              {/* TRẮC NGHIỆM */}
               {activeTab === "quiz" && (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   {activeLesson.quiz ? (
                     <>
-                      <div className="space-y-5">
+                      <div className="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                          <p className={EYEBROW}>Luyện tập nhanh</p>
+                          <h3 className={`${HEADING} text-lg sm:text-xl mt-1`}>Kiểm tra em hiểu bài tới đâu</h3>
+                        </div>
+                        <p className="text-sm text-[#1D2540]/70 dark:text-slate-300">
+                          Đã chọn <strong className="text-[#1D2540] dark:text-white">{answeredCount}/{quizCount}</strong> · cần đúng {activeLesson.quiz.passingScore}% để đạt
+                        </p>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-[#F3F1E7] dark:bg-white/10 overflow-hidden" aria-hidden="true">
+                        <div className="h-full rounded-full bg-[#CC4A25] transition-[width] duration-300" style={{ width: `${(answeredCount / (quizCount || 1)) * 100}%` }} />
+                      </div>
+
+                      <ol className="space-y-4">
                         {activeLesson.quiz.questions.map((q, idx) => {
                           const isSubmitted = isAnswerSubmitted[q.id];
                           const selected = selectedOptions[q.id];
@@ -552,187 +544,152 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                           const isCorrectOpt = (optId: string, local: boolean) =>
                             serverCorrect ? optId === `opt-${serverCorrect.toLowerCase()}` : local;
                           const explanation = quizFeedback[q.id]?.explanation ?? q.explanation;
+                          const tone = PASTEL[idx % PASTEL.length];
 
                           return (
-                            <div
-                              key={q.id}
-                              className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 bg-slate-50/50 dark:bg-slate-900/40"
-                            >
-                              <div className="flex items-start justify-between gap-4">
-                                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white tracking-tight">
-                                  Câu {idx + 1}: {q.questionText}
-                                </h3>
-                                <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            <li key={q.id} className="rounded-3xl bg-[#FBFAF3] dark:bg-white/[0.03] ring-1 ring-[#1D2540]/8 dark:ring-white/10 p-4 sm:p-5 space-y-4">
+                              <div className="flex items-start gap-3">
+                                <span className={`shrink-0 grid place-items-center h-9 w-9 rounded-full text-sm font-bold ${tone.chip} ${tone.ink}`}>
+                                  {idx + 1}
+                                </span>
+                                <h4 className="flex-1 pt-1.5 font-bold text-base leading-snug text-[#1D2540] dark:text-white text-pretty">
+                                  {q.questionText}
+                                </h4>
+                                <span className="shrink-0 pt-2 text-xs font-semibold text-[#1D2540]/60 dark:text-slate-400 whitespace-nowrap">
                                   {q.points} điểm
                                 </span>
                               </div>
 
-                              {/* Options */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {q.options.map((opt) => {
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {q.options.map((opt, optIdx) => {
                                   const isSelected = selected === opt.id;
-                                  let optionClass =
-                                    "border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B172E] hover:border-[#14BF96] text-slate-700 dark:text-slate-200";
-
-                                  if (isSubmitted) {
-                                    if (isCorrectOpt(opt.id, opt.isCorrect)) {
-                                      optionClass =
-                                        "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 font-black";
-                                    } else if (isSelected) {
-                                      optionClass =
-                                        "border-rose-400 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200";
-                                    }
-                                  } else if (isSelected) {
-                                    optionClass =
-                                      "border-[#5146C9] bg-blue-50 dark:bg-blue-950/60 text-[#5146C9] dark:text-blue-300 font-black ring-2 ring-[#5146C9]";
-                                  }
-
+                                  const correct = isSubmitted && isCorrectOpt(opt.id, opt.isCorrect);
+                                  const wrong = isSubmitted && isSelected && !correct;
+                                  const look = correct
+                                    ? "bg-[#DDF0E9] ring-2 ring-[#2F8F6F] text-[#1F5B48] dark:bg-[#17312A] dark:text-[#BFE7D8]"
+                                    : wrong
+                                    ? "bg-[#FCE4DB] ring-2 ring-[#CC4A25] text-[#8A3A22] dark:bg-[#3A2420] dark:text-[#F8CDBF]"
+                                    : isSelected
+                                    ? "bg-white ring-2 ring-[#1D2540] text-[#1D2540] dark:bg-white/10 dark:ring-white dark:text-white"
+                                    : "bg-white ring-1 ring-[#1D2540]/12 text-[#1D2540] hover:ring-[#1D2540]/40 dark:bg-white/5 dark:ring-white/10 dark:text-slate-100 dark:hover:ring-white/30";
+                                  const bubble = correct
+                                    ? "bg-[#2F8F6F] text-white"
+                                    : wrong
+                                    ? "bg-[#CC4A25] text-white"
+                                    : isSelected
+                                    ? "bg-[#1D2540] text-white dark:bg-white dark:text-[#1D2540]"
+                                    : "bg-[#F3F1E7] text-[#1D2540] dark:bg-white/10 dark:text-white";
                                   return (
                                     <button
                                       key={opt.id}
+                                      type="button"
+                                      aria-pressed={isSelected}
+                                      disabled={isSubmitted}
                                       onClick={() => handleSelectOption(q.id, opt.id)}
-                                      className={`p-4 rounded-xl border text-left text-sm transition-all flex items-center justify-between cursor-pointer active:scale-[0.99] ${optionClass}`}
+                                      className={`flex items-center gap-3 min-h-12 p-3 rounded-2xl text-left text-sm font-medium transition disabled:cursor-default cursor-pointer ${look}`}
                                     >
-                                      <span>{opt.text}</span>
-                                      {isSubmitted && isCorrectOpt(opt.id, opt.isCorrect) && (
-                                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 ml-2" />
-                                      )}
+                                      <span className={`shrink-0 grid place-items-center h-7 w-7 rounded-full text-xs font-bold ${bubble}`}>
+                                        {"ABCD"[optIdx] ?? optIdx + 1}
+                                      </span>
+                                      <span className="flex-1">{opt.text}</span>
+                                      {correct && <span className="sr-only">(đáp án đúng)</span>}
+                                      {wrong && <span className="sr-only">(em chọn, chưa đúng)</span>}
                                     </button>
                                   );
                                 })}
                               </div>
 
-                              {/* Explanation Box */}
                               {isSubmitted && explanation && (
-                                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 space-y-1">
-                                  <p className="font-black flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
-                                    <Lightbulb className="w-4 h-4 text-amber-500" />
-                                    Giải thích sư phạm:
-                                  </p>
-                                  <p className="leading-relaxed">{explanation}</p>
+                                <div className="rounded-2xl bg-white dark:bg-white/5 ring-1 ring-[#1D2540]/8 dark:ring-white/10 p-4 text-sm leading-relaxed text-[#1D2540]/85 dark:text-slate-200">
+                                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#2F8F6F] dark:text-[#7FD3B4] mb-1">Lời giải</p>
+                                  {explanation}
                                 </div>
                               )}
-                            </div>
+                            </li>
                           );
                         })}
-                      </div>
+                      </ol>
 
-                      {/* Quiz Submit & Results */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                         {quizScore !== null ? (
-                          <div className="flex items-center gap-3">
-                            <span className="text-sm font-black text-slate-800 dark:text-slate-200">
-                              Kết quả: {quizScore}/100 điểm
+                          <div role="status" className={`flex items-center gap-4 rounded-2xl px-4 py-3 ${quizScore >= activeLesson.quiz.passingScore ? PASTEL[3].card : PASTEL[2].card}`}>
+                            <span className={`text-3xl font-bold tracking-tight ${quizScore >= activeLesson.quiz.passingScore ? PASTEL[3].ink : PASTEL[2].ink}`}>
+                              {quizScore}<span className="text-base font-semibold">/100</span>
                             </span>
-                            <span
-                              className={`text-xs font-black px-3.5 py-1.5 rounded-full border ${
-                                quizScore >= activeLesson.quiz.passingScore
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                                  : "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-                              }`}
-                            >
+                            <span className="text-sm font-semibold text-[#1D2540] dark:text-white">
                               {quizScore >= activeLesson.quiz.passingScore
-                                ? "Đạt chuẩn Tinh Thông! 🎉"
-                                : "Cần rèn luyện thêm 💡"}
+                                ? "Đạt rồi, em nắm bài tốt!"
+                                : "Chưa đạt, xem lời giải rồi làm lại nhé."}
                             </span>
                           </div>
                         ) : (
-                          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                            Chọn đáp án và bấm kiểm tra để nâng mức thành thạo kỹ năng.
-                          </div>
+                          <p className="text-sm text-[#1D2540]/70 dark:text-slate-300">
+                            Chọn đáp án cho từng câu rồi bấm nộp bài.
+                          </p>
                         )}
 
-                        <div className="flex items-center gap-3 w-full sm:w-auto">
-                          <button
-                            onClick={() => onOpenAiChat()}
-                            className="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[#14BF96]" />
-                            <span>Hỏi gợi ý từ AI</span>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                          <button type="button" onClick={() => onOpenAiChat()} className={`group ${CORAL_OUTLINE} h-12 flex-1 sm:flex-none justify-center`}>
+                            Hỏi gia sư AI
                           </button>
-
-                          <button
-                            onClick={handleSubmitQuiz}
-                            className="flex-1 sm:flex-none h-11 px-6 rounded-full bg-[#111111] hover:bg-[#333333] dark:bg-white dark:hover:bg-slate-200 text-white dark:text-[#111111] font-semibold text-sm transition-colors cursor-pointer"
-                          >
-                            Kiểm tra kết quả
-                          </button>
+                          {quizScore !== null ? (
+                            <button type="button" onClick={resetQuiz} className={`${CORAL_BTN} flex-1 sm:flex-none`}>
+                              Làm lại
+                            </button>
+                          ) : (
+                            <button type="button" onClick={handleSubmitQuiz} disabled={answeredCount === 0} className={`${CORAL_BTN} flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed`}>
+                              Nộp bài
+                            </button>
+                          )}
                         </div>
                       </div>
                     </>
                   ) : (
-                    <div className="text-center py-8 text-slate-500 text-sm">
-                      Bài học này không có bài kiểm tra trắc nghiệm.
-                    </div>
+                    <p className="text-center py-8 text-sm text-[#1D2540]/70 dark:text-slate-300">
+                      Bài học này chưa có câu hỏi trắc nghiệm.
+                    </p>
                   )}
                 </div>
               )}
 
-              {/* TAB 3: NOTES & THEORY */}
+              {/* LÝ THUYẾT & GHI CHÚ */}
               {activeTab === "notes" && (
-                <div className="space-y-6 text-slate-700 dark:text-slate-300 text-sm leading-relaxed">
-                  {/* Trọng tâm kiến thức */}
-                  <div className="space-y-3">
-                    <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center justify-between">
-                      <span>Trọng tâm kiến thức: {activeLesson.title}</span>
-                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950 text-[#5146C9] border border-blue-200 dark:border-blue-900">
-                        Chuẩn GDPT 2018
-                      </span>
-                    </h3>
-                    {activeLesson.description && (
-                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{activeLesson.description}</p>
-                    )}
-                    {activeLesson.articleBody && (
-                      <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                        {activeLesson.articleBody}
-                      </div>
-                    )}
+                <div className="space-y-6 text-sm leading-relaxed text-[#1D2540]/85 dark:text-slate-300">
+                  <section className="space-y-3">
+                    <p className={EYEBROW}>Trọng tâm kiến thức</p>
+                    <h3 className={`${HEADING} text-lg sm:text-xl`}>{activeLesson.title}</h3>
+                    {activeLesson.description && <p>{activeLesson.description}</p>}
+                    {activeLesson.articleBody && <div className="whitespace-pre-line">{activeLesson.articleBody}</div>}
                     {!activeLesson.description && !activeLesson.articleBody && !isFractionLesson && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-[#1D2540]/60 dark:text-slate-400">
                         Bài này chưa có phần lý thuyết. Em có thể hỏi Gia sư AI hoặc ghi chú ý chính bên dưới.
                       </p>
                     )}
                     {isFractionLesson && (
-                    <div className="p-4 bg-blue-50/60 dark:bg-blue-950/40 rounded-2xl border border-blue-100 dark:border-blue-900/60 space-y-2 text-xs text-blue-900 dark:text-blue-200">
-                      <p className="font-bold">Quy tắc vàng cần ghi nhớ:</p>
-                      <ul className="list-disc list-inside space-y-1">
-                        <li>Tử số chỉ số phần được lấy ra hoặc đề cập đến.</li>
-                        <li>
-                          Mẫu số chỉ tổng số phần bằng nhau được chia ra từ một đơn vị (mẫu số luôn
-                          khác 0).
-                        </li>
-                        <li>
-                          Khi nhân hoặc chia cả tử số và mẫu số cho cùng một số tự nhiên khác 0, ta được một phân số bằng phân số đã cho.
-                        </li>
-                      </ul>
-                    </div>
+                      <div className={`rounded-2xl p-4 space-y-2 ${PASTEL[1].card} ${PASTEL[1].ink}`}>
+                        <p className="font-bold">Quy tắc cần nhớ</p>
+                        <ul className="list-disc pl-5 space-y-1">
+                          <li>Tử số chỉ số phần được lấy ra hoặc đề cập đến.</li>
+                          <li>Mẫu số chỉ tổng số phần bằng nhau được chia ra từ một đơn vị (mẫu số luôn khác 0).</li>
+                          <li>Khi nhân hoặc chia cả tử số và mẫu số cho cùng một số tự nhiên khác 0, ta được một phân số bằng phân số đã cho.</li>
+                        </ul>
+                      </div>
                     )}
-                  </div>
+                  </section>
 
-                  {/* Sổ tay ghi chú cá nhân */}
-                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-[#5146C9]" />
-                        <span>Sổ tay ghi chú cá nhân của em ({lessonNotes.length})</span>
-                      </h4>
-                      <span className="text-[11px] text-slate-400 font-semibold">
-                        Lưu trên trình duyệt này
-                      </span>
+                  <section className="pt-5 border-t border-[#1D2540]/10 dark:border-white/10 space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h4 className={`${HEADING} text-base`}>Sổ tay của em ({lessonNotes.length})</h4>
+                      <span className="text-xs text-[#1D2540]/60 dark:text-slate-400">Lưu trên trình duyệt này</span>
                     </div>
 
-                    {/* New Note Form */}
-                    <form
-                      onSubmit={handleSaveNote}
-                      className="space-y-2.5 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <label htmlFor="lesson_note_textarea" className="font-bold text-slate-700 dark:text-slate-300">
-                          Thêm ghi chú mới:
+                    <form onSubmit={handleSaveNote} className="space-y-2.5 rounded-3xl bg-[#FBFAF3] dark:bg-white/[0.03] ring-1 ring-[#1D2540]/8 dark:ring-white/10 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="lesson_note_textarea" className="text-sm font-semibold text-[#1D2540] dark:text-white">
+                          Thêm ghi chú
                         </label>
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-[#5146C9] dark:text-blue-300 font-mono text-[10px] font-bold flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          Mốc video: {formatTime(Math.floor(currentTime))}
+                        <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-white/10 ring-1 ring-[#1D2540]/10 text-xs font-semibold font-mono text-[#1D2540] dark:text-white">
+                          tại {formatTime(Math.floor(currentTime))}
                         </span>
                       </div>
                       <textarea
@@ -740,71 +697,53 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                         name="lessonNote"
                         value={newNoteText}
                         onChange={(e) => setNewNoteText(e.target.value)}
-                        placeholder="Nhập ghi chú hoặc công thức quan trọng em vừa nghe thấy trong video..."
+                        placeholder="Ghi lại công thức hoặc ý chính em vừa nghe trong video..."
                         rows={2}
-                        className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-[#5146C9] transition"
+                        className="w-full p-3 rounded-2xl bg-white dark:bg-[#0B1120] ring-1 ring-[#1D2540]/12 dark:ring-white/10 text-sm text-[#1D2540] dark:text-slate-100 placeholder:text-[#1D2540]/40 outline-none focus:ring-2 focus:ring-[#1D2540] dark:focus:ring-white transition"
                       />
-                      {noteRateLimitAlert && (
-                        <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                          {noteRateLimitAlert}
-                        </p>
-                      )}
+                      {noteRateLimitAlert && <p className="text-xs font-medium text-[#B8431F] dark:text-[#FF9C7F]">{noteRateLimitAlert}</p>}
                       <div className="flex justify-end items-center gap-2">
-                        {noteCooldownSec > 0 && (
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            Chống spam: {noteCooldownSec}s
-                          </span>
-                        )}
+                        {noteCooldownSec > 0 && <span className="text-xs text-[#1D2540]/60 font-mono">Chờ {noteCooldownSec}s</span>}
                         <button
                           type="submit"
                           disabled={!newNoteText.trim() || noteCooldownSec > 0}
-                          className="px-4 py-1.5 rounded-full bg-[#111111] hover:bg-[#333333] dark:bg-white dark:text-[#111111] disabled:opacity-50 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                          className="h-10 px-5 rounded-full bg-[#1D2540] hover:bg-[#2B3557] dark:bg-white dark:text-[#1D2540] disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>
-                            {noteCooldownSec > 0 ? `Chờ (${noteCooldownSec}s)` : "Lưu ghi chú"}
-                          </span>
+                          {noteCooldownSec > 0 ? `Chờ (${noteCooldownSec}s)` : "Lưu ghi chú"}
                         </button>
                       </div>
                     </form>
 
-                    {/* Saved Notes List */}
-                    <div className="space-y-2">
+                    <ul className="space-y-2">
                       {lessonNotes.map((note) => (
-                        <div
-                          key={note.id}
-                          className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs"
-                        >
-                          <div className="space-y-1 flex-1">
+                        <li key={note.id} className="flex items-start justify-between gap-3 rounded-2xl bg-white dark:bg-white/5 ring-1 ring-[#1D2540]/8 dark:ring-white/10 p-3.5">
+                          <div className="space-y-1 flex-1 min-w-0">
                             {typeof note.timestampSeconds === "number" && (
                               <button
+                                type="button"
                                 onClick={() => jumpToChapter(note.timestampSeconds!)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#5146C9] dark:text-blue-300 font-mono text-[10px] font-bold hover:underline cursor-pointer"
-                                title="Nhấp để phát video từ mốc này"
+                                className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F3F1E7] dark:bg-white/10 text-xs font-semibold font-mono text-[#1D2540] dark:text-white hover:bg-[#E9E6D6] cursor-pointer"
+                                title="Phát video từ mốc này"
                               >
-                                <Play className="w-2.5 h-2.5 fill-current" />
-                                <span>{formatTime(note.timestampSeconds)}</span>
+                                ▶ {formatTime(note.timestampSeconds)}
                               </button>
                             )}
-                            <p className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
-                              {note.content}
-                            </p>
-                            <span className="text-[10px] text-slate-400 block font-mono">
-                              {note.createdAt}
-                            </span>
+                            <p className="font-medium text-[#1D2540] dark:text-slate-100 break-words">{note.content}</p>
+                            <span className="text-xs text-[#1D2540]/50 dark:text-slate-500 block">{note.createdAt}</span>
                           </div>
-
                           <button
+                            type="button"
                             onClick={() => deleteNote(note.id)}
-                            className="p-1.5 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                            aria-label="Xóa ghi chú"
                             title="Xóa ghi chú"
+                            className="grid place-items-center h-9 w-9 rounded-full text-[#1D2540]/50 hover:text-[#CC4A25] hover:bg-[#FCE4DB] dark:text-slate-400 dark:hover:bg-white/10 transition cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
-                        </div>
+                        </li>
                       ))}
-                    </div>
-                  </div>
+                    </ul>
+                  </section>
                 </div>
               )}
 

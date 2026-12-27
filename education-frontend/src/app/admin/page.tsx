@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BookOpen, Bot, CalendarDays, ChartNoAxesCombined, ClipboardList, Database, ExternalLink, FileText, GraduationCap, Layers3, LayoutDashboard, LogOut, Mail, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, ShieldCheck, Sun, Users, Video, X } from "@/components/icons";
+import { BookOpen, Bot, CalendarDays, ChartNoAxesCombined, ClipboardList, Database, ExternalLink, FileText, GraduationCap, Layers3, LayoutDashboard, ListChecks, LogOut, Mail, Menu, MessageSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, ShieldCheck, Sun, Users, Video, X } from "@/components/icons";
 import Link from "next/link";
 import { User } from "@/types";
 import { api, MfaRequiredError } from "@/lib/api";
@@ -129,6 +129,12 @@ export default function StandaloneAdminPortalPage() {
           label: "Media & video",
           icon: Video,
           iconColor: "text-rose-400 group-hover:text-rose-300",
+        },
+        {
+          key: "quiz" as AdminTabType,
+          label: "Câu hỏi trắc nghiệm",
+          icon: ListChecks,
+          iconColor: "text-emerald-400 group-hover:text-emerald-300",
         },
         {
           key: "articles" as AdminTabType,

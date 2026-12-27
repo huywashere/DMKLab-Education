@@ -11,9 +11,21 @@ import {
   PiCaretDownBold,
   PiCheckBold,
 } from "react-icons/pi";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { api, ApiError } from "@/lib/api";
 import { renderFormattedContent } from "./chatFormatting";
+
+// Lời hỏi han linh vật thỉnh thoảng nói (bong bóng cạnh nút gia sư). Bấm vào thì mở chat và câu hỏi thành tin nhắn đầu.
+const NUDGES = [
+  "Hôm nay em học có mệt không? Có bài nào khó cứ hỏi thầy/cô nhé.",
+  "Em đang ôn môn gì đó? Kể thầy/cô nghe với.",
+  "Có bài tập nào làm em bí không? Chụp đề gửi thầy/cô xem cùng nha.",
+  "Tuần này em có bài kiểm tra nào không? Mình ôn cùng nhau nhé.",
+  "Học lâu rồi, em nghỉ tay uống nước chưa?",
+  "Bài hôm nay em hiểu tới đâu rồi? Chỗ nào chưa rõ thầy/cô giảng lại.",
+  "Có công thức nào em hay quên không? Hỏi thầy/cô liền nha.",
+];
+const NUDGE_OFF_KEY = "dmk-tutor-nudge-off";
 
 interface SocraticChatbotProps {
   /** null khi chưa đăng nhập: khách vẫn hỏi được nhưng giới hạn câu/ngày và không lưu lịch sử. */
@@ -153,6 +165,44 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
+  // Khung chat đóng: cứ ~6s đầu rồi mỗi ~40s, linh vật hỏi han một câu ngẫu nhiên trong 9s. Bấm × thì im đến hết phiên trình duyệt.
+  const [nudge, setNudge] = useState<string | null>(null);
+  const hasLauncher = Boolean(onOpen);
+  useEffect(() => {
+    if (isOpen || !hasLauncher) return;
+    let last = -1;
+    let timer: ReturnType<typeof setTimeout>;
+    const show = () => {
+      if (sessionStorage.getItem(NUDGE_OFF_KEY)) return;
+      let i = Math.floor(Math.random() * NUDGES.length);
+      if (i === last) i = (i + 1) % NUDGES.length;
+      last = i;
+      setNudge(NUDGES[i]);
+      timer = setTimeout(hide, 9000);
+    };
+    const hide = () => {
+      setNudge(null);
+      timer = setTimeout(show, 30000);
+    };
+    timer = setTimeout(show, 6000);
+    return () => {
+      clearTimeout(timer);
+      setNudge(null);
+    };
+  }, [isOpen, hasLauncher]);
+
+  const answerNudge = () => {
+    if (nudge) {
+      setMessages((prev) => [...prev, { id: `nudge-${Date.now()}`, role: "assistant", content: nudge, timestamp: "" }]);
+    }
+    setNudge(null);
+    onOpen?.();
+  };
+  const dismissNudge = () => {
+    sessionStorage.setItem(NUDGE_OFF_KEY, "1");
+    setNudge(null);
+  };
+
   // Học sinh đã đăng nhập: mở khung chat thì tải lại phiên gần nhất, gồm cả câu trả lời của thầy/cô từ trang quản trị.
   const userId = currentUser?.id;
   const historyLoadedFor = useRef<string | null>(null);
@@ -165,11 +215,12 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
       if (!sid || saved.length === 0) return;
       setSessionId(sid);
       // Chỉ chèn khi em chưa gửi gì trong lần mở này, để không xáo trộn tin đang có.
+      // Lịch sử nằm giữa lời chào và câu hỏi han (nếu có) để câu hỏi han vẫn là tin mới nhất.
       setMessages((prev) =>
-        prev.length > 1
+        prev.some((m) => m.role === "user")
           ? prev
           : [
-              ...prev,
+              prev[0],
               ...saved.map((m) => ({
                 id: m.id,
                 role: m.senderRole === "USER" ? ("user" as const) : ("assistant" as const),
@@ -177,6 +228,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
                 content: m.content,
                 timestamp: new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
               })),
+              ...prev.slice(1),
             ]
       );
     });
@@ -291,19 +343,48 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     if (!onOpen) return null;
     return (
       // Điện thoại đã có nút "Gia sư AI" ở thanh dưới, nên nút nổi chỉ hiện từ màn hình md trở lên.
-      <motion.button
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.94 }}
-        onClick={onOpen}
-        className="dmk-ai-tutor-trigger group fixed bottom-[76px] right-4 z-40 hidden w-20 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition md:flex dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
-        title="Hỏi gia sư AI"
-        aria-label="Mở gia sư AI"
-      >
-        <AiTutorMascot className="!h-14 !w-14" />
-        <span className="pointer-events-none whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow-sm opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#15253B] -translate-y-1">
-          Hỏi gia sư
-        </span>
-      </motion.button>
+      <div className="dmk-ai-tutor-trigger fixed bottom-[76px] right-4 z-40 hidden md:block">
+        <AnimatePresence>
+          {nudge && (
+            <motion.div
+              key={nudge}
+              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={{ duration: 0.2 }}
+              role="status"
+              className="absolute bottom-10 right-full mr-1 w-64 rounded-2xl rounded-br-md bg-white p-3 pr-9 text-sm text-[#1D2540] shadow-[0_14px_36px_-14px_rgba(29,37,64,0.4)] ring-1 ring-black/5 dark:bg-[#15253B] dark:text-white dark:ring-white/10"
+            >
+              <button type="button" onClick={answerNudge} className="block text-left font-medium leading-snug cursor-pointer">
+                {nudge}
+                <span className="mt-1.5 block text-xs font-bold text-[#CC4A25] dark:text-[#FF8A65]">Trả lời gia sư →</span>
+              </button>
+              <button
+                type="button"
+                onClick={dismissNudge}
+                aria-label="Tắt lời hỏi han của gia sư"
+                title="Tắt lời hỏi han"
+                className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 cursor-pointer"
+              >
+                <PiXBold className="h-3.5 w-3.5" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <motion.button
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          onClick={onOpen}
+          className="group flex w-20 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
+          title="Hỏi gia sư AI"
+          aria-label="Mở gia sư AI"
+        >
+          <AiTutorMascot className="!h-14 !w-14" />
+          <span className="pointer-events-none whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow-sm opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#15253B] -translate-y-1">
+            Hỏi gia sư
+          </span>
+        </motion.button>
+      </div>
     );
   }
 

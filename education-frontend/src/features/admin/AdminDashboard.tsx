@@ -15,6 +15,7 @@ import {
   Mail,
   MessageSquare,
   History,
+  ListChecks,
   Plus,
   RefreshCw,
   Search,
@@ -39,6 +40,7 @@ import { KnowledgeBasePanel } from "@/features/admin/KnowledgeBasePanel";
 import { AdminLessonEditor } from "@/features/admin/AdminLessonEditor";
 import { AdminContactInbox } from "@/features/admin/AdminContactInbox";
 import { AdminArticles } from "@/features/admin/AdminArticles";
+import { AdminQuizBuilder } from "@/features/admin/AdminQuizBuilder";
 import { AdminAiConversations } from "@/features/admin/AdminAiConversations";
 import { CloudLibrary } from "@/features/books/CloudLibrary";
 import { AdminOpsPanel } from "@/features/admin/AdminOpsPanel";
@@ -55,6 +57,7 @@ export type AdminTabType =
   | "rbac"
   | "contact"
   | "articles"
+  | "quiz"
   | "ai_questions"
   | "teacher"
   | "parent"
@@ -379,6 +382,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               { key: "ai_quality", label: "Kiểm Định Chất Lượng AI K-12", icon: CheckCircle2 },
               { key: "curriculum", label: "Quản Lý Bài Học & Phân Trang", icon: BookOpen },
               { key: "media", label: "Tối Ưu CDN, HLS & Caching", icon: Video },
+              { key: "quiz", label: "Câu hỏi trắc nghiệm", icon: ListChecks },
               { key: "articles", label: "Bài viết", icon: FileText },
               { key: "rbac", label: "Người Dùng & Phân Quyền", icon: Users },
     { key: "contact", label: "Hộp Thư Liên Hệ", icon: Mail },
@@ -430,6 +434,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === "media" && (<><AdminMediaPanel onActivity={refreshAuditLogs} /><CloudLibrary /></>)}
       {activeTab === "contact" && <AdminContactInbox onActivity={refreshAuditLogs} />}
       {activeTab === "articles" && <AdminArticles onActivity={refreshAuditLogs} />}
+      {activeTab === "quiz" && <AdminQuizBuilder onActivity={refreshAuditLogs} />}
       {activeTab === "ai_questions" && <AdminAiConversations onActivity={refreshAuditLogs} />}
 
       {activeTab === "security" && (<><AdminSecurityPanel /><AdminOpsPanel onActivity={refreshAuditLogs} /></>)}

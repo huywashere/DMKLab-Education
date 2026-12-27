@@ -12,6 +12,7 @@ import {
   PiArrowLineDownBold,
   PiArrowRightBold,
   PiArrowUpLight,
+  PiArrowDownLight,
   PiArrowsClockwiseBold,
   PiArrowsInSimpleBold,
   PiArrowsOutSimpleBold,
@@ -172,6 +173,7 @@ export const ArrowDownToLine = make(PiArrowLineDownBold, "ArrowDownToLine");
 export const ArrowLeft = make(PiArrowLeftBold, "ArrowLeft");
 export const ArrowRight = make(PiArrowRightBold, "ArrowRight");
 export const ArrowUp = make(PiArrowUpLight, "ArrowUp");
+export const ArrowDown = make(PiArrowDownLight, "ArrowDown");
 export const Atom = make(PiAtomDuotone, "Atom");
 export const Award = make(PiMedalDuotone, "Award");
 export const BarChart3 = make(PiChartBarDuotone, "BarChart3");
