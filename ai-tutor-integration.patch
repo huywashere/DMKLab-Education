@@ -1,0 +1,93 @@
+--- a/education-frontend/src/features/student/home/HomeHero.tsx
++++ b/education-frontend/src/features/student/home/HomeHero.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import React from "react";
++import { AiTutorMascot } from "./AiTutorMascot";
+ import { Lesson } from "@/types";
+ import { Play } from "@/components/icons";
+ 
+@@ -222,21 +223,12 @@
+         <ProblemStrip isVi={isVi} />
+       </div>
+ 
+-      {/* Giới thiệu gia sư AI: biểu tượng bong bóng chat trên một cột sáng mờ, tiêu đề chữ có chân. */}
++      {/* Giới thiệu gia sư AI với linh vật động và tiêu đề chữ có chân. */}
+       <div className="relative bg-gradient-to-b from-[#F2F1EE] to-white dark:from-[#0B1120] dark:to-[#0B1120] pt-16 sm:pt-20 pb-4 text-center">
+         <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 top-24 w-16 h-36 rounded-t-2xl bg-gradient-to-b from-black/[0.04] to-transparent dark:from-white/[0.05]" />
+-        <svg aria-hidden="true" viewBox="0 0 64 64" className="relative mx-auto w-16 h-16 drop-shadow-[0_10px_14px_rgba(245,165,36,0.35)]">
+-          <defs>
+-            <linearGradient id="dmk-tutor-mark" x1="0" y1="0" x2="0" y2="1">
+-              <stop offset="0" stopColor="#F5A524" />
+-              <stop offset="1" stopColor="#FCD34D" />
+-            </linearGradient>
+-          </defs>
+-          <path d="M14 8h36a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H30l-12 10v-10h-4A10 10 0 0 1 4 38V18A10 10 0 0 1 14 8z" fill="url(#dmk-tutor-mark)" />
+-          <circle cx="22" cy="28" r="4" fill="#fff" />
+-          <circle cx="32" cy="28" r="4" fill="#fff" />
+-          <circle cx="42" cy="28" r="4" fill="#fff" />
+-        </svg>
++        <div className="relative mx-auto h-20 w-20 drop-shadow-[0_10px_14px_rgba(75,185,81,0.22)] sm:h-24 sm:w-24">
++          <AiTutorMascot />
++        </div>
+         <h2 className="relative mt-8 px-4 font-[family-name:var(--font-serif-display)] text-[34px] sm:text-5xl font-medium leading-[1.1] tracking-[-0.02em] text-balance">
+           {isVi ? "Gặp gia sư AI, người bạn học riêng của em" : "Meet your AI tutor"}
+         </h2>
+--- a/education-frontend/src/features/student/SocraticChatbot.tsx
++++ b/education-frontend/src/features/student/SocraticChatbot.tsx
+@@ -2,7 +2,8 @@
+ 
+ import React, { useState, useRef, useEffect } from "react";
+ import { ChatMessage, User } from "@/types";
+-import { PiGraduationCapDuotone, PiArrowUpBold, PiXBold, PiImageBold } from "react-icons/pi";
++import { PiArrowUpBold, PiXBold, PiImageBold } from "react-icons/pi";
++import { AiTutorMascot } from "./home/AiTutorMascot";
+ import { motion } from "framer-motion";
+ import { api, ApiError } from "@/lib/api";
+ import { renderFormattedContent } from "./chatFormatting";
+@@ -211,7 +212,7 @@
+         title="Hỏi gia sư AI"
+         aria-label="Mở gia sư AI"
+       >
+-        <PiGraduationCapDuotone className="w-6 h-6" />
++        <AiTutorMascot className="!h-9 !w-9" />
+       </motion.button>
+     );
+   }
+@@ -227,7 +228,7 @@
+     >
+       <div className="px-4 py-3 flex items-center gap-3 border-b border-[#EBEBEB] dark:border-slate-800 shrink-0">
+         <span className="w-9 h-9 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] grid place-items-center shrink-0">
+-          <PiGraduationCapDuotone className="w-5 h-5" />
++          <AiTutorMascot className="!h-7 !w-7" />
+         </span>
+         <div className="min-w-0 flex-1">
+           <p className="text-sm font-semibold">Gia sư AI</p>
+--- a/education-frontend/src/components/Header.tsx
++++ b/education-frontend/src/components/Header.tsx
+@@ -1,6 +1,7 @@
+ "use client";
+ 
+ import React, { useState, useEffect, useRef } from "react";
++import { AiTutorMascot } from "@/features/student/home/AiTutorMascot";
+ import { User, Grade, Lesson } from "@/types";
+ import {
+   Search,
+@@ -400,6 +401,7 @@
+               onClick={onOpenAiChat}
+               className="hidden sm:inline-flex items-center h-8 px-3 rounded-md border border-[#EAEAEA] dark:border-[#333333] text-sm font-medium text-[#111111] dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition cursor-pointer"
+             >
++              <AiTutorMascot className="mr-1.5 !h-5 !w-5" />
+               {lang === "en" ? "Ask AI" : "Hỏi AI"}
+             </button>
+             {currentUser && (
+@@ -824,7 +826,7 @@
+           className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#111111] dark:text-white transition cursor-pointer"
+         >
+           <div className="w-7 h-7 -mt-2 rounded-full bg-[#111111] dark:bg-white flex items-center justify-center">
+-            <PiSparkleFill className="w-4 h-4 text-white dark:text-[#111111]" />
++            <AiTutorMascot className="!h-6 !w-6" />
+           </div>
+           <span>Gia sư AI</span>
+         </button>

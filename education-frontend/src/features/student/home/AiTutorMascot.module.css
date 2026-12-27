@@ -1,0 +1,29 @@
+.mascot {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 80%;
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+.mascot svg { width: 100%; height: 100%; overflow: visible; }
+.body { transform-origin: 50% 60%; animation: wobble 4.5s ease-in-out infinite; }
+.eye { transform-origin: 53% 37%; animation: look 4.5s ease-in-out infinite; }
+
+@keyframes breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5%) scale(1.035, .97); }
+}
+@keyframes wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes look {
+  0%, 30%, 100% { transform: translateX(0); }
+  45%, 65% { transform: translateX(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot, .body, .eye { animation: none; }
+}
