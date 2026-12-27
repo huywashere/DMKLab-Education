@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { AiTutorMascot } from "@/features/student/home/AiTutorMascot";
 import { User, Grade, Lesson } from "@/types";
 import {
   Search,
@@ -400,6 +401,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenAiChat}
               className="hidden sm:inline-flex items-center h-8 px-3 rounded-md border border-[#EAEAEA] dark:border-[#333333] text-sm font-medium text-[#111111] dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition cursor-pointer"
             >
+              <AiTutorMascot className="mr-1.5 !h-5 !w-5" />
               {lang === "en" ? "Ask AI" : "Hỏi AI"}
             </button>
             {currentUser && (
@@ -824,7 +826,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[#111111] dark:text-white transition cursor-pointer"
         >
           <div className="w-7 h-7 -mt-2 rounded-full bg-[#111111] dark:bg-white flex items-center justify-center">
-            <PiSparkleFill className="w-4 h-4 text-white dark:text-[#111111]" />
+            <AiTutorMascot className="!h-6 !w-6" />
           </div>
           <span>Gia sư AI</span>
         </button>

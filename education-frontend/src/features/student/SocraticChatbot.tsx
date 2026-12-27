@@ -2,8 +2,8 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { ChatMessage, User } from "@/types";
+import { AiTutorMascot } from "./home/AiTutorMascot";
 import {
-  PiGraduationCapDuotone,
   PiArrowUpBold,
   PiXBold,
   PiImageBold,
@@ -295,11 +295,14 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.94 }}
         onClick={onOpen}
-        className="fixed bottom-5 right-5 z-40 hidden md:flex w-12 h-12 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] shadow-lg hover:shadow-xl transition-shadow items-center justify-center cursor-pointer"
+        className="dmk-ai-tutor-trigger group fixed bottom-5 right-4 z-40 hidden min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition md:flex dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
         title="Hỏi gia sư AI"
         aria-label="Mở gia sư AI"
       >
-        <PiGraduationCapDuotone className="w-6 h-6" />
+        <AiTutorMascot className="!h-10 !w-10" />
+        <span className="pointer-events-none whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold shadow-sm opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[#15253B] -translate-y-1">
+          Hỏi gia sư
+        </span>
       </motion.button>
     );
   }
@@ -315,7 +318,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     >
       <div className="px-4 py-3 flex items-center gap-3 border-b border-[#EBEBEB] dark:border-slate-800 shrink-0">
         <span className="w-9 h-9 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] grid place-items-center shrink-0">
-          <PiGraduationCapDuotone className="w-5 h-5" />
+          <AiTutorMascot className="!h-7 !w-7" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Gia sư AI</p>
