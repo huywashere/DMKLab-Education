@@ -33,16 +33,20 @@ export const Footer: React.FC<FooterProps> = ({
 
   const isVi = lang === "vi";
 
-  // Góc bo của khối trắng lớn dần theo nhịp cuộn: vuông khi mép dưới vừa chạm đáy màn hình, 48px khi footer lộ ra hơn nửa màn hình.
+  // Hiệu ứng theo nhịp cuộn (chạy cả lúc cuộn xuống lẫn cuộn lên): p = 0 khi mép dưới khối trắng vừa chạm đáy màn hình,
+  // p = 1 khi footer lộ ra hơn nửa màn hình. Khối trắng bo góc dần, chữ trong đó trôi lên và mờ đi; nội dung footer trồi lên và rõ dần.
   const preFooterRef = useRef<HTMLElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = preFooterRef.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wrap = wrapRef.current;
+    if (!el || !wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     const update = () => {
       frame = 0;
       const progress = Math.min(1, Math.max(0, (window.innerHeight - el.getBoundingClientRect().bottom) / (window.innerHeight * 0.5)));
       el.style.setProperty("--dmk-r", `${Math.round(progress * 48)}px`);
+      wrap.style.setProperty("--dmk-p", progress.toFixed(3));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -59,12 +63,21 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     // Nền tối nằm dưới cả khối trắng, để hai góc dưới bo tròn của khối trắng lộ ra trên nền footer.
-    <div className="bg-[#141414]">
+    <div ref={wrapRef} className="bg-[#141414]">
       {/* Lời mời bắt đầu học, đặt trên footer */}
       {showPreFooter && (
-        <section ref={preFooterRef} className="relative z-[1] rounded-b-[var(--dmk-r,32px)] bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white pt-16 sm:pt-24 pb-16 sm:pb-24">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-3 relative z-10">
-            <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.04em] leading-[1.12] text-balance">
+        <section
+          ref={preFooterRef}
+          className="relative z-[1] rounded-b-[var(--dmk-r,32px)] bg-white dark:bg-[#0B1120] text-[#111111] dark:text-white pt-16 sm:pt-24 pb-16 sm:pb-24"
+        >
+          <div
+            className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-3 relative z-10 will-change-transform"
+            style={{
+              transform: "translateY(calc(var(--dmk-p, 0) * -48px))",
+              opacity: "calc(1 - var(--dmk-p, 0) * 0.55)",
+            }}
+          >
+            <h2 className="text-3xl sm:text-5xl font-semibold tracking-[-0.015em] leading-[1.15] text-balance">
               {isVi ? "Học đúng trình độ, tiến bộ mỗi ngày." : "Learn at your level, grow every day."}
             </h2>
             <p className="text-base sm:text-lg text-[#6B6B6B] dark:text-slate-300 max-w-2xl mx-auto leading-relaxed pt-2">
@@ -100,7 +113,13 @@ export const Footer: React.FC<FooterProps> = ({
 
       {/* Chân trang nền tối theo bố cục kiểu Mobbin: lưới 8 cột, tiêu đề xám, link trắng, chữ DMKLab khổng lồ bị cắt ở đáy */}
       <footer className="relative overflow-hidden bg-[#141414] text-white pt-20 md:pt-40">
-        <div className="px-5 grid grid-cols-2 md:grid-cols-8 gap-x-5 gap-y-10">
+        <div
+          className="px-5 grid grid-cols-2 md:grid-cols-8 gap-x-5 gap-y-10 will-change-transform"
+          style={{
+            transform: "translateY(calc((1 - var(--dmk-p, 1)) * 72px))",
+            opacity: "calc(0.2 + var(--dmk-p, 1) * 0.8)",
+          }}
+        >
           <div className="col-span-2">
             <img
               src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"

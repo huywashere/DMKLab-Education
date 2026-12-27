@@ -431,7 +431,8 @@ export const Header: React.FC<HeaderProps> = ({
               <AiTutorMascot className="mr-1.5 !h-5 !w-5" />
               {lang === "en" ? "Ask AI" : "Hỏi AI"}
             </button>
-            {currentUser && (
+            {/* Trang chủ không hiện nút này; vào quản trị/bảng điều khiển qua menu tài khoản. */}
+            {currentUser && activeView !== "student" && (
               <button
                 type="button"
                 onClick={() => {
