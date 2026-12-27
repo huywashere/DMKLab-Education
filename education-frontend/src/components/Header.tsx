@@ -327,10 +327,11 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Thanh điều hướng theo bố cục kiểu Vercel: logo + mục chữ nhỏ bên trái, nút viền bên phải.
           Mục có mũi tên mở một thẻ nổi (icon + mô tả) ngay dưới mục đó. */}
       <header
-        className="sticky top-0 z-50 w-full border-b bg-white/75 dark:bg-black/75 backdrop-blur-md border-black/[0.06] dark:border-white/[0.08]"
+        className="sticky top-0 z-50 w-full px-2 sm:px-4 pt-2"
         onMouseLeave={() => setActiveDropdown(null)}
       >
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+        {/* Thanh kính bo tròn nổi; 8px + 56px = 64px, giữ đúng chiều cao cũ mà các trang dùng để kéo nền lên dưới thanh (-mt-16). */}
+        <div className="max-w-[1200px] mx-auto pl-4 pr-2 sm:pl-6 sm:pr-3 h-14 rounded-full flex items-center justify-between gap-6 bg-white/55 dark:bg-[#0B1120]/55 backdrop-blur-xl backdrop-saturate-150 ring-1 ring-inset ring-white/70 dark:ring-white/10 shadow-[0_8px_30px_-12px_rgba(30,26,80,0.28),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_8px_30px_-12px_rgba(0,0,0,0.6)]">
           <div className="flex items-center gap-6 lg:gap-8 min-w-0">
             <button
               ref={drawerOpenerRef}
