@@ -342,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({
               />
             </button>
 
-            <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-1 text-sm">
+            <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-1 text-sm font-semibold">
               {(
                 [
                   ["products", lang === "en" ? "Learn" : "Học tập"],
@@ -356,7 +356,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onMouseEnter={() => setActiveDropdown(key)}
                   onClick={() => setActiveDropdown(activeDropdown === key ? null : key)}
                   className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    activeDropdown === key ? "text-[#111111] dark:text-white" : "text-[#666666] dark:text-[#A1A1A1] hover:text-[#111111] dark:hover:text-white"
+                    activeDropdown === key ? "text-[#111111] dark:text-white" : "text-[#3D3D3D] dark:text-[#C8C8C8] hover:text-[#111111] dark:hover:text-white"
                   }`}
                 >
                   {label}
@@ -377,7 +377,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onMouseEnter={() => setActiveDropdown(null)}
                   onClick={() => onChangeView(view)}
                   className={`px-2.5 py-1.5 rounded-md transition-colors cursor-pointer ${
-                    activeView === view ? "text-[#111111] dark:text-white" : "text-[#666666] dark:text-[#A1A1A1] hover:text-[#111111] dark:hover:text-white"
+                    activeView === view ? "text-[#111111] dark:text-white" : "text-[#3D3D3D] dark:text-[#C8C8C8] hover:text-[#111111] dark:hover:text-white"
                   }`}
                 >
                   {label}
