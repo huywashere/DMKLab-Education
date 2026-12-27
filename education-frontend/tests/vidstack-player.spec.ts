@@ -87,7 +87,7 @@ test.describe("Phòng học & trình phát Vidstack (dữ liệu danh mục th�
     await expect(container.locator("video")).toBeAttached();
 
     await expect(page.getByText("Bài học môn Toán 5")).toBeVisible();
-    await expect(page.getByText(`${LESSONS.length} bài học`)).toBeVisible();
+    await expect(page.getByText(`${LESSONS.length} bài`, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /hỏi ai/i }).first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
@@ -116,16 +116,21 @@ test.describe("Phòng học & trình phát Vidstack (dữ liệu danh mục th�
     });
 
     await openFirstLesson(page);
-    await page.getByRole("button", { name: /Trắc nghiệm \(2 câu\)/ }).click();
-    await page.getByRole("button", { name: "2/4" }).click();
-    await page.getByRole("button", { name: "5", exact: true }).click();
-    await page.getByRole("button", { name: "Kiểm tra kết quả" }).click();
+    await page.getByRole("tab", { name: /Trắc nghiệm\s*2/ }).click();
+    // Mỗi đáp án là một nút "chữ cái + nội dung", ví dụ "A 2/4".
+    const option = (letter: string, text: string) =>
+      page.getByRole("button", { name: new RegExp(`^${letter}\\s*${text.replace("/", "\\/")}`) });
+    await option("A", "2/4").click();
+    await option("A", "5").click();
+    await page.getByRole("button", { name: "Nộp bài", exact: true }).click();
 
-    await expect(page.getByText("Kết quả: 50/100 điểm")).toBeVisible();
+    await expect(page.getByText("Chưa đạt, xem lời giải rồi làm lại nhé.")).toBeVisible();
     await expect(page.getByText("Tử số nằm trên gạch ngang.")).toBeVisible();
-    // Đáp án đúng do server báo được tô xanh, đáp án chọn sai tô đỏ.
-    await expect(page.getByRole("button", { name: "3", exact: true })).toHaveClass(/border-emerald-500/);
-    await expect(page.getByRole("button", { name: "5", exact: true })).toHaveClass(/border-rose-400/);
+    // Đáp án đúng do server báo được tô xanh, đáp án chọn sai tô cam.
+    await expect(option("B", "3")).toHaveClass(/ring-\[#2F8F6F\]/);
+    await expect(option("A", "5")).toHaveClass(/ring-\[#CC4A25\]/);
+    // Câu sai có nút hỏi gia sư vì sao sai.
+    await expect(page.getByRole("button", { name: /Hỏi gia sư vì sao sai/ })).toHaveCount(1);
     expect(sent).toEqual({ answers: [{ questionId: Q1, selectedOption: "A" }, { questionId: Q2, selectedOption: "A" }] });
   });
 

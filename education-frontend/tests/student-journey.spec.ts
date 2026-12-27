@@ -26,7 +26,7 @@ test.describe("Hành trình khách & đăng nhập", () => {
   test("2. Trang đăng nhập không còn tài khoản demo, đổi vai trò hay 2FA giả", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /^đăng nhập$/i }).first().click();
-    await expect(page.getByPlaceholder(/username hoặc email/i)).toBeVisible();
+    await expect(page.getByLabel("Email hoặc tên đăng nhập")).toBeVisible();
     await expect(page.getByPlaceholder(/mật khẩu/i)).toBeVisible();
 
     const body = page.locator("body");
@@ -81,7 +81,7 @@ test.describe("Hành trình khách & đăng nhập", () => {
 
     await page.goto("/");
     await page.getByRole("button", { name: /^đăng nhập$/i }).first().click();
-    await page.getByPlaceholder(/username hoặc email/i).fill("co_lan");
+    await page.getByLabel("Email hoặc tên đăng nhập").fill("co_lan");
     await page.getByPlaceholder(/mật khẩu/i).fill("Mat-khau-cua-co");
     await page.getByRole("button", { name: /^đăng nhập$/i }).last().click();
 
