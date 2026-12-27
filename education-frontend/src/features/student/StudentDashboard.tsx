@@ -24,7 +24,7 @@ import {
   Upload,
   AlertCircle,
 } from "@/components/icons";
-import { NumberTicker, SpotlightCard, ShimmerButton } from "@/components/ui";
+import { SpotlightCard } from "@/components/ui";
 
 interface StudentDashboardProps {
   currentUser: User;
@@ -135,142 +135,124 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          1. BENTO HERO BANNER (SỐ LIỆU THẬT)
-      ───────────────────────────────────────────────────────────── */}
-      <div className="relative rounded-3xl bg-[#2B2668] dark:bg-[#061226] text-white p-6 sm:p-8 lg:p-10 border border-slate-700/60 dark:border-slate-800 shadow-xl overflow-hidden">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-15"
-          style={{
-            backgroundImage: "radial-gradient(#14BF96 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
-          }}
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#352E86] text-[#14BF96] text-xs font-bold border border-[#4B42B0]">
-              <Sparkles className="w-3.5 h-3.5 text-[#14BF96]" />
-              <span>Mục tiêu tuần này: hoàn thành {weeklyGoal} bài học</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight">
-              Chào mừng trở lại, {currentUser.fullName}! 👋
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Tiếp tục hành trình làm chủ kiến thức theo phương pháp gợi mở Socratic. Mỗi bài học là một bước vững chắc để đạt chuẩn Tinh thông!
+      {/* Lời chào và số liệu thật của em: thẻ tím nhạt + bốn ô pastel. */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7 rounded-[32px] bg-[#E8E4FC] dark:bg-[#272347] p-7 sm:p-10 flex flex-col justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+              Mục tiêu tuần: {weeklyGoal} bài
             </p>
-
-            <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-              <ShimmerButton
-                background="#14BF96"
-                onClick={onOpenAiChat}
-                className="text-slate-950 font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-md"
-              >
-                <div className="flex items-center gap-2">
-                  <BrainCircuit className="w-4 h-4 text-slate-950" />
-                  <span>Hỏi Gia Sư Socratic AI</span>
-                </div>
-              </ShimmerButton>
-
-              {resume && (
-                <button
-                  onClick={() => onOpenLesson(resume.lesson)}
-                  className="px-5 py-2.5 rounded-full bg-[#352E86] hover:bg-[#4239A8] text-white text-xs sm:text-sm font-semibold border border-[#4B42B0] transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2"
-                >
-                  <Play className="w-3.5 h-3.5 fill-white" />
-                  <span>Xem lại bài gần nhất</span>
-                </button>
-              )}
-
+            <h1 className="mt-4 text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-[#1D2540] dark:text-white leading-[1.05] text-balance">
+              Chào {currentUser.fullName}, học tiếp nhé!
+            </h1>
+            <p className="mt-4 max-w-lg text-[15px] sm:text-base text-[#3B3F55] dark:text-slate-300 leading-relaxed">
+              Mỗi bài một chút. Bí chỗ nào thì hỏi gia sư AI, gia sư sẽ gợi ý từng bước.
+            </p>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-2">
+            {resume && (
               <button
-                onClick={() => (window.location.href = "/books")}
-                className="px-5 py-2.5 rounded-full bg-[#5146C9] hover:bg-[#4239A8] text-white text-xs sm:text-sm font-bold transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 shadow-sm"
+                type="button"
+                onClick={() => onOpenLesson(resume.lesson)}
+                className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white text-sm font-bold transition-colors cursor-pointer"
               >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Tủ Sách & Trình Bày SGK</span>
+                <Play className="w-4 h-4 fill-white" />
+                Học tiếp bài gần nhất
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={onOpenAiChat}
+              className={`inline-flex items-center gap-2 h-12 px-6 rounded-full text-sm font-bold transition-colors cursor-pointer ${
+                resume ? "bg-white hover:bg-[#FBFAF3] text-[#1D2540]" : "bg-[#CC4A25] hover:bg-[#B53F1E] text-white"
+              }`}
+            >
+              <BrainCircuit className="w-4 h-4" />
+              Hỏi gia sư AI
+            </button>
+            <button
+              type="button"
+              onClick={() => (window.location.href = "/books")}
+              className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white hover:bg-[#FBFAF3] text-[#1D2540] text-sm font-bold transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              Tủ sách
+            </button>
           </div>
+        </div>
 
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
-            {/* Chuỗi học tập */}
-            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Chuỗi Học Tập</span>
-                <Flame className="w-5 h-5 text-[#FFC700] fill-[#FFC700]" />
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-1">
-                  <NumberTicker value={currentUser.streakDays} />
-                  <span className="text-xs font-semibold text-slate-400">ngày</span>
+        <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+          {(
+            [
+              {
+                label: "Chuỗi ngày học",
+                icon: Flame,
+                value: String(currentUser.streakDays),
+                unit: "ngày",
+                note: "Học mỗi ngày để giữ chuỗi",
+              },
+              {
+                label: "Điểm năng lượng",
+                icon: Award,
+                value: currentUser.energyPoints.toLocaleString("vi-VN"),
+                note: data ? `${data.completedAllTime} bài đã xong` : "\u00a0",
+              },
+              {
+                label: "Bài tuần này",
+                icon: Target,
+                value: isLoading ? "–" : String(completedThisWeek),
+                unit: `/ ${weeklyGoal}`,
+                bar: weeklyPercent,
+              },
+              {
+                label: "Hoàn thành lớp",
+                icon: TrendingUp,
+                value: isLoading ? "–" : `${Math.round(data?.masteryPercent ?? 0)}%`,
+                note: data ? `${data.completedLessons}/${data.totalLessons} bài · ${gradeLabel}` : gradeLabel,
+              },
+            ] as { label: string; icon: React.ComponentType<{ className?: string }>; value: string; unit?: string; note?: string; bar?: number }[]
+          ).map(({ label, icon: Icon, value, unit, note, bar }, i) => {
+            const tone = [
+              "bg-[#EEF7B8] text-[#3D4A0B] dark:bg-[#2A3214] dark:text-[#E4F2A0]",
+              "bg-[#FCE4DB] text-[#8A3A22] dark:bg-[#3A2420] dark:text-[#F8CDBF]",
+              "bg-[#DDF0E9] text-[#1F5B48] dark:bg-[#17312A] dark:text-[#BFE7D8]",
+              "bg-white text-[#3A2F8F] ring-1 ring-[#E8E5DA] dark:bg-white/5 dark:text-[#D6D0FA] dark:ring-white/10",
+            ][i];
+            return (
+              <div key={label} className={`${tone} rounded-[24px] p-5 flex flex-col justify-between min-h-40`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">{label}</span>
+                  <span className="w-9 h-9 rounded-[10px] bg-white/80 dark:bg-white/10 grid place-items-center shrink-0">
+                    <Icon className="w-[18px] h-[18px]" />
+                  </span>
                 </div>
-                <p className="text-[11px] text-amber-300 font-medium mt-1">Học mỗi ngày để giữ chuỗi 🔥</p>
-              </div>
-            </div>
-
-            {/* Điểm năng lượng */}
-            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Điểm Năng Lượng</span>
-                <Award className="w-5 h-5 text-[#14BF96]" />
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-black text-[#14BF96] flex items-baseline">
-                  <NumberTicker value={currentUser.energyPoints} />
-                </div>
-                <p className="text-[11px] text-slate-300 font-medium mt-1">
-                  {data ? `${data.completedAllTime} bài đã hoàn thành` : "\u00a0"}
-                </p>
-              </div>
-            </div>
-
-            {/* Mục tiêu tuần */}
-            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Bài Tuần Này</span>
-                <Target className="w-5 h-5 text-[#5146C9]" />
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-1">
-                  <span>{isLoading ? "–" : completedThisWeek}</span>
-                  <span className="text-xs font-semibold text-slate-400">/ {weeklyGoal} bài</span>
-                </div>
-                <div className="w-full bg-[#1B1745] h-1.5 rounded-full overflow-hidden mt-2">
-                  <div className="bg-[#5146C9] h-full rounded-full" style={{ width: `${weeklyPercent}%` }} />
+                <div>
+                  <p className="mt-4 flex items-baseline gap-1 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540] dark:text-white tabular-nums">
+                    {value}
+                    {unit && <span className="text-sm font-semibold text-[#525569] dark:text-slate-400">{unit}</span>}
+                  </p>
+                  {bar !== undefined ? (
+                    <div className="mt-2 h-2 rounded-full bg-white/80 dark:bg-white/10 overflow-hidden">
+                      <div className="h-full rounded-full bg-[#1F5B48] dark:bg-[#BFE7D8]" style={{ width: `${bar}%` }} />
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-xs text-[#525569] dark:text-slate-400 truncate">{note}</p>
+                  )}
                 </div>
               </div>
-            </div>
-
-            {/* Độ tinh thông của lớp đang chọn */}
-            <div className="rounded-2xl bg-[#352E86] border border-[#4B42B0] p-4 sm:p-5 flex flex-col justify-between shadow-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Hoàn Thành Lớp</span>
-                <TrendingUp className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div className="mt-3">
-                <div className="text-2xl sm:text-3xl font-black text-emerald-400 flex items-baseline">
-                  {isLoading ? <span>–</span> : <NumberTicker value={data?.masteryPercent ?? 0} decimalPlaces={0} suffix="%" />}
-                </div>
-                <p className="text-[11px] text-slate-300 font-medium mt-1">
-                  {data ? `${data.completedLessons}/${data.totalLessons} bài · ${gradeLabel}` : gradeLabel}
-                </p>
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
           2. TIẾP TỤC BÀI GẦN NHẤT
       ───────────────────────────────────────────────────────────── */}
-      <div className="rounded-3xl bg-white dark:bg-[#0B172E] p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200">
+      <div className="rounded-[28px] bg-white dark:bg-[#0B172E] p-6 sm:p-8 ring-1 ring-[#E8E5DA] dark:ring-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#14BF96] animate-pulse" />
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#CC4A25]" />
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
               Tiếp tục bài giảng gần nhất
             </h2>
           </div>

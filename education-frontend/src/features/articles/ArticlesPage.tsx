@@ -7,13 +7,11 @@ import type { Lesson } from "@/types";
 import {
   BookOpen,
   Search,
-  Calendar,
-  Clock,
-  User,
-  ArrowRight,
   ChevronLeft,
   ThumbsUp,
 } from "@/components/icons";
+import { PiArrowUpRightBold } from "react-icons/pi";
+import { CORAL_OUTLINE, CREAM, EYEBROW, HEADING, PASTEL } from "@/features/student/home/pastel";
 
 export interface Article {
   id: string;
@@ -144,11 +142,11 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
   const [likes, setLikes] = useState<Record<string, number>>({});
 
   const categories = [
-    { id: "all", label: "Tất Cả Bài Viết" },
-    { id: "math", label: "Toán Học & STEM" },
-    { id: "ai", label: "Công Nghệ AI" },
-    { id: "skills", label: "Kỹ Năng Học Tập" },
-    { id: "parents", label: "Góc Phụ Huynh" },
+    { id: "all", label: "Tất cả" },
+    { id: "math", label: "Toán & STEM" },
+    { id: "ai", label: "Công nghệ AI" },
+    { id: "skills", label: "Kỹ năng học" },
+    { id: "parents", label: "Góc phụ huynh" },
   ];
 
   const filteredArticles = SAMPLE_ARTICLES.filter((art) => {
@@ -163,54 +161,49 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
     e.stopPropagation();
     setLikes((prev) => ({
       ...prev,
-      [id]: (prev[id] || 12) + 1,
+      [id]: (prev[id] || 0) + 1,
     }));
   };
 
   return (
-    <div className="w-full bg-white space-y-12 pb-24">
-      {/* 1. Header Banner */}
-      <section className="bg-gradient-to-b from-[#FEF8E7] via-white to-white border-b border-[#E8E3D0]/60 pt-10 pb-12">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#5146C9] text-xs font-bold shadow-2xs">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Góc Tri Thức & Phương Pháp Học K–12</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-black text-[#1D2540] tracking-tight">
-            Bài Viết & Cẩm Nang Giáo Dục DMKLab
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            Nơi chia sẻ các bài nghiên cứu sư phạm, phương pháp học tập Socratic, kinh nghiệm đồng
-            hành cùng con và xu hướng ứng dụng AI trong học đường.
+    <div className={`w-full ${CREAM} text-[#1D2540] pb-24`}>
+      {/* Đầu trang: tiêu đề trái, ô tìm phải. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
+        <div>
+          <p className={EYEBROW}>Bài viết</p>
+          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05]`}>Đọc thêm cho học dễ hơn</h1>
+          <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">
+            Mẹo học, cách dùng gia sư AI và kinh nghiệm cho phụ huynh, viết ngắn gọn.
           </p>
-
-          {/* Search Box */}
-          <div className="max-w-md mx-auto pt-2 relative">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm bài viết theo chủ đề, từ khóa..."
-              className="w-full bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm rounded-full pl-10 pr-4 py-3 border border-slate-300 focus:outline-none focus:border-[#5146C9] focus:ring-2 focus:ring-blue-100 shadow-xs transition"
-            />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-          </div>
+        </div>
+        <div className="relative">
+          <label htmlFor="article_search" className="sr-only">
+            Tìm bài viết
+          </label>
+          <input
+            id="article_search"
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm bài viết…"
+            className="w-full h-12 pl-11 pr-4 rounded-full bg-white ring-1 ring-inset ring-[#E8E5DA] text-[15px] placeholder:text-[#9A99A6] focus:outline-none focus:ring-2 focus:ring-[#1D2540] transition"
+          />
+          <Search className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-slate-100 pb-4">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 mt-10 space-y-8">
+        <div className="flex flex-wrap items-center gap-2">
           {categories.map((cat) => (
             <button
               key={cat.id}
+              type="button"
+              aria-pressed={selectedCategory === cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
+              className={`h-10 px-4 rounded-full text-sm font-bold transition cursor-pointer ${
                 selectedCategory === cat.id
-                  ? "bg-[#5146C9] text-white shadow-xs"
-                  : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                  ? "bg-[#1D2540] text-white"
+                  : "bg-white ring-1 ring-inset ring-[#E8E5DA] hover:bg-[#F4F2EA]"
               }`}
             >
               {cat.label}
@@ -218,139 +211,103 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
           ))}
         </div>
 
-        {/* Featured Article (If any and no search) */}
+        {/* Bài nổi bật. */}
         {!searchQuery && selectedCategory === "all" && SAMPLE_ARTICLES[0] && (
-          <div
+          <button
+            type="button"
             onClick={() => setSelectedArticle(SAMPLE_ARTICLES[0])}
-            className="bg-gradient-to-r from-blue-50/60 to-emerald-50/40 rounded-3xl p-6 sm:p-8 border border-blue-200 shadow-sm hover:border-[#5146C9] transition cursor-pointer grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group"
+            className="w-full text-left rounded-[32px] bg-[#E8E4FC] p-5 sm:p-8 grid gap-8 lg:grid-cols-12 items-center group cursor-pointer"
           >
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#5146C9] text-white">
-                  Bài Viết Tiêu Điểm
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {SAMPLE_ARTICLES[0].categoryLabel}
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-black text-[#1D2540] group-hover:text-[#5146C9] transition leading-snug">
-                {SAMPLE_ARTICLES[0].title}
-              </h2>
-
-              <p className="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed">
-                {SAMPLE_ARTICLES[0].excerpt}
+            <div className="lg:col-span-7">
+              <span className="inline-flex h-8 items-center px-3 rounded-full bg-white text-xs font-bold text-[#3A2F8F]">
+                Nổi bật · {SAMPLE_ARTICLES[0].categoryLabel}
+              </span>
+              <h2 className={`${HEADING} mt-5 text-2xl sm:text-4xl leading-tight`}>{SAMPLE_ARTICLES[0].title}</h2>
+              <p className="mt-4 text-[15px] text-[#3B3F55] line-clamp-3 leading-relaxed">{SAMPLE_ARTICLES[0].excerpt}</p>
+              <p className="mt-5 text-sm text-[#525569]">
+                {SAMPLE_ARTICLES[0].author} · {SAMPLE_ARTICLES[0].date} · {SAMPLE_ARTICLES[0].readTime}
               </p>
-
-              <div className="flex items-center gap-4 text-xs text-slate-500 pt-2">
-                <span className="flex items-center gap-1 font-semibold text-slate-700">
-                  <User className="w-3.5 h-3.5 text-[#5146C9]" /> {SAMPLE_ARTICLES[0].author}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {SAMPLE_ARTICLES[0].date}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" /> {SAMPLE_ARTICLES[0].readTime}
-                </span>
-              </div>
+              <span className={`${CORAL_OUTLINE} mt-6 bg-white`}>
+                Đọc bài <PiArrowUpRightBold className="w-3.5 h-3.5" />
+              </span>
             </div>
-
-            <div className="lg:col-span-5 relative">
+            <div className="lg:col-span-5">
               <Image
                 src={SAMPLE_ARTICLES[0].image}
-                alt={SAMPLE_ARTICLES[0].title}
-                className="w-full rounded-2xl shadow-md object-cover border border-slate-200 group-hover:scale-102 transition duration-300"
+                alt=""
+                className="w-full rounded-[24px] object-cover"
                 style={{ aspectRatio: "16/10" }}
                 width={1000}
                 height={625}
               />
             </div>
-          </div>
+          </button>
         )}
 
-        {/* Article Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredArticles.map((art) => (
-            <div
-              key={art.id}
-              onClick={() => setSelectedArticle(art)}
-              className="bg-white rounded-3xl border border-slate-200/90 shadow-xs hover:border-[#5146C9] hover:shadow-md transition flex flex-col justify-between overflow-hidden cursor-pointer group"
-            >
-              <div>
-                <div className="relative overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredArticles.map((art, i) => {
+            const tone = PASTEL[i % PASTEL.length];
+            return (
+              <div
+                key={art.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedArticle(art)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelectedArticle(art))}
+                className="bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-3 flex flex-col cursor-pointer group hover:-translate-y-1 transition-transform"
+              >
+                <div className={`${tone.card} rounded-[22px] overflow-hidden`}>
                   <Image
                     src={art.image}
-                    alt={art.title}
-                    className="w-full object-cover transition duration-300 group-hover:scale-105"
+                    alt=""
+                    className="w-full object-cover"
                     style={{ aspectRatio: "16/9" }}
                     width={1000}
                     height={625}
                   />
-                  <div className="absolute top-3 left-3 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-[#5146C9] dark:text-blue-400 shadow-2xs">
+                </div>
+                <div className="px-2 pt-4 pb-2 flex-1 flex flex-col">
+                  <span className={`self-start px-2.5 py-1 rounded-full text-xs font-bold ${tone.chip} ${tone.ink}`}>
                     {art.categoryLabel}
-                  </div>
-                </div>
-
-                <div className="p-5 space-y-2.5">
-                  <div className="flex items-center gap-3 text-[11px] text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3 h-3" /> {art.date}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {art.readTime}
-                    </span>
-                  </div>
-
-                  <h3 className="font-extrabold text-base text-slate-900 group-hover:text-[#5146C9] transition line-clamp-2 leading-snug">
-                    {art.title}
-                  </h3>
-
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                    {art.excerpt}
-                  </p>
-                </div>
-              </div>
-
-              <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 truncate max-w-[150px]">
-                  {art.author}
-                </span>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={(e) => handleLike(art.id, e)}
-                    className="flex items-center gap-1 text-slate-500 hover:text-rose-500 transition cursor-pointer"
-                  >
-                    <ThumbsUp className="w-3.5 h-3.5" />
-                    <span>{likes[art.id] || 15}</span>
-                  </button>
-
-                  <span className="text-[#5146C9] font-bold flex items-center gap-1 group-hover:translate-x-1 transition">
-                    Đọc <ArrowRight className="w-3.5 h-3.5" />
                   </span>
+                  <h3 className="mt-3 text-lg font-extrabold leading-snug line-clamp-2">{art.title}</h3>
+                  <p className="mt-2 text-sm text-[#525569] line-clamp-2 leading-relaxed">{art.excerpt}</p>
+                  <div className="mt-auto pt-5 flex items-center justify-between gap-3 text-sm">
+                    <span className="text-[#6B6E83] truncate">{art.readTime}</span>
+                    <span className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => handleLike(art.id, e)}
+                        aria-label="Thích bài viết"
+                        className="h-9 px-3 inline-flex items-center gap-1.5 rounded-full text-[#525569] hover:bg-[#FCE4DB] hover:text-[#B8431F] transition cursor-pointer"
+                      >
+                        <ThumbsUp className="w-4 h-4" />
+                        {likes[art.id] ? <span>{likes[art.id]}</span> : null}
+                      </button>
+                      <span className={CORAL_OUTLINE}>
+                        Đọc <PiArrowUpRightBold className="w-3.5 h-3.5" />
+                      </span>
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {filteredArticles.length === 0 && (
-          <div className="text-center py-16 bg-slate-50 rounded-3xl border border-dashed border-slate-300 space-y-3">
-            <BookOpen className="w-10 h-10 text-slate-400 mx-auto" />
-            <p className="text-sm font-bold text-slate-700">Không tìm thấy bài viết nào phù hợp</p>
-            <p className="text-xs text-slate-500">
-              Hãy thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục &quot;Tất Cả Bài
-              Viết&quot;.
-            </p>
+          <div className="text-center py-16 bg-white rounded-[28px] ring-1 ring-[#E8E5DA]">
+            <BookOpen className="w-10 h-10 text-[#9A99A6] mx-auto" />
+            <p className="mt-3 font-bold">Chưa có bài viết nào khớp</p>
+            <p className="mt-1 text-sm text-[#525569]">Thử từ khác, hoặc chọn &quot;Tất cả&quot;.</p>
           </div>
         )}
       </div>
 
       {/* 2. Read Article Modal / Drawer */}
       {selectedArticle && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-white max-w-3xl w-full rounded-3xl shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-[#1D2540]/50 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-[#FBFAF3] max-w-3xl w-full rounded-[32px] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] overflow-hidden my-8 max-h-[90vh] flex flex-col">
             {/* Modal Header */}
             <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <button
@@ -368,7 +325,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
             {/* Modal Content */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
               <div className="space-y-3">
-                <h2 className="text-xl sm:text-3xl font-black text-[#1D2540] leading-tight">
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540] leading-tight">
                   {selectedArticle.title}
                 </h2>
 
@@ -392,7 +349,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
               <Image
                 src={selectedArticle.image}
                 alt={selectedArticle.title}
-                className="w-full rounded-2xl shadow-md border border-slate-200 object-cover"
+                className="w-full rounded-[24px] object-cover"
                 style={{ aspectRatio: "16/9" }}
                 width={1000}
                 height={625}
@@ -405,7 +362,7 @@ export const ArticlesPage: React.FC<ArticlesPageProps> = () => {
               </div>
 
               {/* Callout box */}
-              <div className="bg-blue-50 border-l-4 border-[#5146C9] p-4 rounded-r-2xl space-y-1">
+              <div className="bg-[#E8E4FC] p-5 rounded-[20px] space-y-1">
                 <p className="font-bold text-xs text-[#5146C9] uppercase tracking-wider">
                   Lời khuyên từ ban chuyên môn DMKLab
                 </p>

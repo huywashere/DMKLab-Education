@@ -3,20 +3,19 @@
 import Image from "next/image";
 
 import React from "react";
-import { Sparkles, BookOpen, Award, CheckCircle2, Users } from "@/components/icons";
+import { CheckCircle2 } from "@/components/icons";
 import {
-  PiLightbulbFill,
-  PiRobotFill,
-  PiShieldCheckFill,
+  PiArrowUpRightBold,
+  PiBooksDuotone,
+  PiChatsCircleDuotone,
+  PiGraduationCapDuotone,
+  PiHeartDuotone,
+  PiLightbulbDuotone,
+  PiRobotDuotone,
+  PiShieldCheckDuotone,
   PiTargetDuotone,
 } from "react-icons/pi";
-import {
-  NumberTicker,
-  SpotlightCard,
-  ShimmerButton,
-  GridPattern,
-  AnimatedShinyText,
-} from "@/components/ui";
+import { CORAL_BTN, CREAM, EYEBROW, HEADING, PASTEL } from "@/features/student/home/pastel";
 
 interface AboutPageProps {
   onBackToHome: () => void;
@@ -24,321 +23,211 @@ interface AboutPageProps {
   onOpenContact?: () => void;
 }
 
-export const AboutPage: React.FC<AboutPageProps> = ({
-  onBackToHome,
-  onOpenRegister,
-  onOpenContact,
-}) => {
-  const CORE_VALUES = [
-    {
-      icon: <PiLightbulbFill className="w-6 h-6 text-[#5146C9]" />,
-      title: "Phương Pháp Gợi Mở (Socratic)",
-      desc: "Không đưa ra đáp án có sẵn để học sinh sao chép. DMKLab đặt câu hỏi định hướng, kích hoạt tư duy phản biện và giúp học sinh tự tìm ra câu trả lời.",
-      spotlight: "rgba(81, 70, 201, 0.15)",
-    },
-    {
-      icon: <PiTargetDuotone className="w-6 h-6 text-emerald-600" />,
-      title: "Tinh Thông Từng Kỹ Năng (Mastery Learning)",
-      desc: "Học sinh tiến bộ theo nhịp độ riêng. Mỗi kỹ năng đều được luyện tập qua 4 cấp độ: Chưa học → Làm quen → Thành thạo → Tinh thông.",
-      spotlight: "rgba(20, 191, 150, 0.15)",
-    },
-    {
-      icon: <PiRobotFill className="w-6 h-6 text-purple-600" />,
-      title: "Công Nghệ Trí Tuệ Nhân Tạo",
-      desc: "Trợ lý DMK AI Tutor đồng hành 24/7 với hạn mức 30 lượt/ngày có kiểm soát, bảo vệ học sinh và hỗ trợ giáo viên theo dõi tiến độ chính xác.",
-      spotlight: "rgba(116, 51, 255, 0.15)",
-    },
-    {
-      icon: <PiShieldCheckFill className="w-6 h-6 text-amber-600" />,
-      title: "An Toàn & Bảo Mật Tuyệt Đối",
-      desc: "Thu thập tối thiểu dữ liệu của học sinh, đăng nhập bằng phiên bảo mật HttpOnly và không bán hay chia sẻ dữ liệu học tập cho bên thứ ba.",
-      spotlight: "rgba(245, 158, 11, 0.15)",
-    },
-  ];
+const FACTS = [
+  { icon: PiGraduationCapDuotone, title: "Lớp 1 đến lớp 12", note: "Một tài khoản cho cả chặng" },
+  { icon: PiBooksDuotone, title: "Bám sát GDPT 2018", note: "Theo sách giáo khoa hiện hành" },
+  { icon: PiChatsCircleDuotone, title: "Gia sư AI giải từng bước", note: "Có đáp án, có lời giải" },
+  { icon: PiHeartDuotone, title: "Miễn phí cho học sinh", note: "Không cần thẻ thanh toán" },
+];
 
-  const TEAM = [
-    {
-      name: "ThS. Nguyễn Văn Đức",
-      role: "Đồng Sáng Lập & Viện Trưởng Sư Phạm",
-      bio: "15 năm nghiên cứu phương pháp Socratic tại ĐH Sư Phạm Hà Nội, cố vấn chương trình Toán học K-12.",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=expert_duc",
-    },
-    {
-      name: "TS. Trần Minh Khoa",
-      role: "Kiến Trúc Sư Trưởng Hệ Thống AI",
-      bio: "Chuyên gia học máy giáo dục, cựu kỹ sư tại Silicon Valley, phụ trách mô hình ngôn ngữ định hướng tư duy.",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=expert_khoa",
-    },
-    {
-      name: "Cô Nguyễn Thị Mai",
-      role: "Trưởng Ban Nội Dung & Lớp Học Mẫu",
-      bio: "Giáo viên dạy giỏi cấp Quốc gia, tác giả hơn 50 bài giảng video môn Toán và Khoa học ứng dụng.",
-      avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=teacher_mai",
-    },
-  ];
+const PILLARS = [
+  {
+    icon: PiLightbulbDuotone,
+    title: "Học bằng cách tự nghĩ",
+    desc: "DMKLab đặt câu hỏi gợi mở để em tự tìm ra lời giải, thay vì chép đáp án có sẵn.",
+  },
+  {
+    icon: PiTargetDuotone,
+    title: "Chắc từng kỹ năng",
+    desc: "Em học theo nhịp của mình. Mỗi kỹ năng đi qua 4 mức: chưa học, làm quen, thành thạo, tinh thông.",
+  },
+  {
+    icon: PiRobotDuotone,
+    title: "Gia sư AI có giới hạn",
+    desc: "Gia sư AI trả lời từng bước, mỗi ngày 30 lượt hỏi, để em vẫn phải tự làm phần lớn.",
+  },
+  {
+    icon: PiShieldCheckDuotone,
+    title: "Giữ an toàn dữ liệu",
+    desc: "Chỉ lưu những gì cần cho việc học, đăng nhập bằng phiên an toàn, không bán dữ liệu cho ai.",
+  },
+];
 
+const TEAM = [
+  {
+    name: "ThS. Nguyễn Văn Đức",
+    role: "Đồng sáng lập, phụ trách sư phạm",
+    bio: "15 năm nghiên cứu phương pháp Socratic tại ĐH Sư phạm Hà Nội, cố vấn chương trình Toán K–12.",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=expert_duc",
+  },
+  {
+    name: "TS. Trần Minh Khoa",
+    role: "Phụ trách hệ thống AI",
+    bio: "Chuyên gia học máy trong giáo dục, phụ trách mô hình ngôn ngữ dẫn dắt tư duy.",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=expert_khoa",
+  },
+  {
+    name: "Cô Nguyễn Thị Mai",
+    role: "Trưởng ban nội dung",
+    bio: "Giáo viên dạy giỏi cấp Quốc gia, tác giả hơn 50 bài giảng video môn Toán và Khoa học.",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=teacher_mai",
+  },
+];
+
+export const AboutPage: React.FC<AboutPageProps> = ({ onBackToHome, onOpenRegister, onOpenContact }) => {
   return (
-    <div className="w-full bg-white space-y-16 pb-20">
-      {/* 1. Hero Banner */}
-      <section className="bg-gradient-to-b from-[#FEF8E7] via-white to-white border-b border-[#E8E3D0]/60 pt-14 pb-20 relative overflow-hidden">
-        <GridPattern width={44} height={44} className="opacity-30" />
-
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6 relative z-10">
-          <div className="flex justify-center mb-1">
-            <div className="px-5 py-2.5 bg-white rounded-2xl shadow-sm border border-slate-200 inline-flex items-center justify-center">
-              <Image
-                src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-                alt="DMKLab"
-                className="h-10 w-auto object-contain"
-                width={793}
-                height={315}
-              />
-            </div>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#5146C9] text-xs font-bold shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5" />
-            <AnimatedShinyText>Về Hệ Thống Giáo Dục DMKLab</AnimatedShinyText>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#1D2540] tracking-tight leading-tight">
-            Vì một thế hệ học sinh Việt Nam{" "}
-            <span className="text-[#5146C9]">tự tin làm chủ tri thức</span>.
+    <div className={`w-full ${CREAM} text-[#1D2540] pb-20`}>
+      {/* Đầu trang: chữ trái, ảnh phải. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-center">
+        <div>
+          <p className={EYEBROW}>Về DMKLab</p>
+          <h1 className={`${HEADING} mt-4 text-4xl sm:text-6xl leading-[1.05]`}>
+            Học để hiểu, không chỉ để thi.
           </h1>
-
-          <p className="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            DMKLab Education là nền tảng giáo dục trực tuyến K–12 thế hệ mới, kết hợp tinh hoa sư
-            phạm gợi mở Socratic với công nghệ trí tuệ nhân tạo hiện đại, giúp mọi học sinh từ lớp 1
-            đến lớp 12 học đúng phương pháp và tiến bộ bền vững.
+          <p className="mt-5 max-w-xl text-base sm:text-lg text-[#525569] leading-relaxed">
+            DMKLab là nơi học trực tuyến cho học sinh lớp 1 đến lớp 12: bài giảng video ngắn, trắc
+            nghiệm có giải thích và một gia sư AI gợi ý từng bước khi em bí.
           </p>
-
-          <div className="pt-2 flex flex-wrap justify-center gap-3">
-            <ShimmerButton
-              onClick={onBackToHome}
-              background="#5146C9"
-              className="text-sm px-7 py-3.5"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Khám Phá Các Khóa Học</span>
-            </ShimmerButton>
-
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={onBackToHome} className={CORAL_BTN}>
+              Vào học thử
+              <PiArrowUpRightBold className="w-4 h-4" />
+            </button>
             {onOpenContact && (
               <button
                 type="button"
                 onClick={onOpenContact}
-                className="dmk-btn-secondary text-sm px-6 py-3 cursor-pointer"
+                className="h-12 px-6 rounded-full bg-white ring-1 ring-[#E8E5DA] text-sm font-bold hover:bg-[#F4F2EA] transition-colors cursor-pointer"
               >
-                <span>Liên Hệ Hợp Tác</span>
+                Liên hệ hợp tác
               </button>
             )}
           </div>
         </div>
-      </section>
-
-      {/* 2. Key Stats with NumberTicker */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#2B2668] text-white rounded-3xl p-8 sm:p-12 shadow-xl grid grid-cols-2 md:grid-cols-4 gap-8 text-center relative overflow-hidden border border-slate-800">
-          <GridPattern width={32} height={32} className="opacity-15" />
-
-          <div className="space-y-2 relative z-10">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              <NumberTicker value={12} suffix=" Khối Lớp" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-snug">
-              Chương trình chuẩn hóa K–12 Việt Nam
-            </p>
-          </div>
-
-          <div className="space-y-2 relative z-10">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              <NumberTicker value={100} suffix="+" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-snug">
-              Chuyên đề bài giảng video & trắc nghiệm
-            </p>
-          </div>
-
-          <div className="space-y-2 relative z-10">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              <NumberTicker value={24} suffix="/7" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-snug">
-              Gia sư AI Socratic hỗ trợ giải đáp
-            </p>
-          </div>
-
-          <div className="space-y-2 relative z-10">
-            <p className="text-3xl sm:text-4xl font-black text-[#14BF96]">
-              <NumberTicker value={98.5} decimalPlaces={1} suffix="%" />
-            </p>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-snug">
-              Học sinh cải thiện điểm số sau 4 tuần
-            </p>
-          </div>
+        <div className="rounded-[32px] bg-[#E8E4FC] p-3 sm:p-4">
+          <Image
+            src="/img-web/background-hoc-tap-001.webp"
+            alt="Góc học tập với sách, quả địa cầu và đèn bàn"
+            className="w-full rounded-[24px] object-cover"
+            style={{ aspectRatio: "4/3" }}
+            width={1000}
+            height={625}
+            priority
+          />
         </div>
       </section>
 
-      {/* 3. Sứ Mệnh & Tầm Nhìn */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-        <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#5146C9] uppercase tracking-wider">
-            <span>Sứ Mệnh Của Chúng Tôi</span>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1D2540] leading-snug">
-            Chuyển dịch từ &quot;Học để thi&quot; sang &quot;Học để thấu hiểu và ứng dụng&quot;
-          </h2>
-
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Chúng tôi tin rằng mọi học sinh đều có tiềm năng học giỏi nếu được tiếp cận đúng cách.
-            Trong môi trường học tập truyền thống, tốc độ giảng dạy thường cố định cho cả lớp khiến
-            học sinh hổng kiến thức không kịp bắt nhịp.
-          </p>
-
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Tại <strong>DMKLab Education</strong>, công nghệ được sinh ra để trao quyền: học sinh tự
-            điều khiển nhịp học, xem lại video bất cứ lúc nào, giải bài tập tương tác với sự dẫn dắt
-            từng bước của gia sư AI và nhận điểm thưởng để nuôi dưỡng niềm đam mê khám phá.
-          </p>
-
-          <div className="space-y-3 pt-2">
-            {[
-              "Cung cấp giáo trình chuẩn hóa bám sát chương trình Giáo dục Phổ thông K–12",
-              "Ứng dụng phương pháp gamification: Streak học tập, Huy hiệu Tinh Thông, Điểm Năng Lượng",
-              "Kết nối liền mạch 3 bên: Học sinh – Nhà trường/Giáo viên – Phụ huynh học sinh",
-            ].map((point, i) => (
-              <div key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>{point}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative">
-          <div className="relative mx-auto max-w-md">
-            <Image
-              src="/img-web/background-hoc-tap-001.webp"
-              alt="Môi trường học tập DMKLab"
-              className="w-full rounded-3xl shadow-2xl border border-slate-200 object-cover"
-              style={{ aspectRatio: "4/3" }}
-              width={1000}
-              height={625}
-            />
-            <div className="absolute -bottom-6 -right-6 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 max-w-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#5146C9] flex items-center justify-center shrink-0">
-                <Award className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900">Cam Kết Chất Lượng</p>
-                <p className="text-[11px] text-slate-500">
-                  Giáo trình biên soạn bởi các chuyên gia sư phạm hàng đầu
-                </p>
-              </div>
+      {/* Vài điều có thật về DMKLab. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {FACTS.map((f, i) => {
+          const tone = PASTEL[i % PASTEL.length];
+          const Icon = f.icon;
+          return (
+            <div key={f.title} className={`${tone.card} rounded-[24px] p-5 flex items-center gap-4`}>
+              <span className="w-11 h-11 rounded-2xl bg-white/80 grid place-items-center shrink-0">
+                <Icon className={`w-5 h-5 ${tone.ink}`} aria-hidden="true" />
+              </span>
+              <span>
+                <span className={`block font-bold ${tone.ink}`}>{f.title}</span>
+                <span className="block text-sm text-[#525569]">{f.note}</span>
+              </span>
             </div>
-          </div>
-        </div>
+          );
+        })}
       </section>
 
-      {/* 4. 4 Trụ Cột — SpotlightCard Effect */}
-      <section className="bg-slate-50 py-16 sm:py-24 border-y border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#1D2540]">
-              4 Trụ Cột Tạo Nên Sự Khác Biệt
-            </h2>
-            <p className="text-sm sm:text-base text-slate-500">
-              Kiến trúc hệ thống được xây dựng để phục vụ trực tiếp cho hiệu quả tiếp thu kiến thức
-              của học viên
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {CORE_VALUES.map((val, idx) => (
-              <SpotlightCard
-                key={idx}
-                spotlightColor={val.spotlight}
-                className="space-y-4 border border-slate-200 hover:border-blue-400/60"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center">
-                  {val.icon}
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">{val.title}</h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{val.desc}</p>
-              </SpotlightCard>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Đội Ngũ Chuyên Gia */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5146C9] uppercase tracking-wider">
-            <Users className="w-3.5 h-3.5" />
-            <span>Đội Ngũ Chuyên Môn</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1D2540]">
-            Những Người Xây Dựng DMKLab
+      {/* Sứ mệnh: tiêu đề trái, nội dung phải. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 mt-24 grid gap-10 lg:grid-cols-2">
+        <div>
+          <p className={EYEBROW}>Vì sao có DMKLab</p>
+          <h2 className={`${HEADING} mt-4 text-3xl sm:text-5xl`}>
+            Mỗi em một nhịp học riêng.
           </h2>
-          <p className="text-sm text-slate-500">
-            Sự kết hợp giữa các nhà sư phạm tâm huyết và các kỹ sư công nghệ hàng đầu
-          </p>
         </div>
+        <div className="space-y-5 text-[17px] text-[#3B3F55] leading-relaxed">
+          <p>
+            Ở lớp, cả lớp học cùng một tốc độ. Em nào lỡ một bài là dễ hổng luôn những bài sau.
+          </p>
+          <p>
+            Ở DMKLab, em tự chọn lúc học, xem lại video bao nhiêu lần cũng được, làm bài tập với gợi ý
+            từng bước và nhận điểm thưởng khi chăm chỉ.
+          </p>
+          <ul className="space-y-3 pt-2">
+            {[
+              "Bài học theo đúng chương trình phổ thông lớp 1–12",
+              "Chuỗi ngày học, huy hiệu và điểm năng lượng để giữ thói quen",
+              "Học sinh, thầy cô và phụ huynh cùng xem được tiến độ",
+            ].map((point) => (
+              <li key={point} className="flex items-start gap-3 text-[15px] text-[#1D2540]">
+                <CheckCircle2 className="w-5 h-5 text-[#1F5B48] shrink-0 mt-0.5" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {TEAM.map((member, idx) => (
-            <div
-              key={idx}
-              className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs text-center space-y-4 hover:shadow-md transition"
-            >
-              <Image
-                src={member.avatar}
-                alt={member.name}
-                className="w-20 h-20 rounded-full mx-auto bg-slate-50 border-2 border-slate-200 object-cover"
-                width={96}
-                height={96}
-                unoptimized
-              />
-              <div>
-                <h3 className="font-extrabold text-slate-900 text-base">{member.name}</h3>
-                <p className="text-xs font-bold text-[#5146C9] mt-0.5">{member.role}</p>
+      {/* Bốn điều DMKLab giữ. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 mt-24">
+        <p className={EYEBROW}>Cách DMKLab làm</p>
+        <h2 className={`${HEADING} mt-4 text-3xl sm:text-5xl max-w-2xl`}>Bốn điều tụi mình luôn giữ</h2>
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {PILLARS.map((p, i) => {
+            const tone = PASTEL[i % PASTEL.length];
+            const Icon = p.icon;
+            return (
+              <div key={p.title} className={`${tone.card} rounded-[28px] p-7 sm:p-8`}>
+                <div className="flex items-center justify-between">
+                  <span className="w-12 h-12 rounded-2xl bg-white/80 grid place-items-center">
+                    <Icon className={`w-6 h-6 ${tone.ink}`} aria-hidden="true" />
+                  </span>
+                  <span className={`grid place-items-center h-9 min-w-9 px-2 rounded-xl ${tone.chip} text-sm font-extrabold ${tone.ink}`}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h3 className="mt-8 text-2xl font-extrabold tracking-[-0.02em]">{p.title}</h3>
+                <p className="mt-3 text-[15px] text-[#3B3F55] leading-relaxed">{p.desc}</p>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed">{member.bio}</p>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Đội ngũ. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 mt-24">
+        <p className={EYEBROW}>Đội ngũ</p>
+        <h2 className={`${HEADING} mt-4 text-3xl sm:text-5xl`}>Những người làm DMKLab</h2>
+        <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          {TEAM.map((member, i) => (
+            <div key={member.name} className="bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-6">
+              <div className={`${PASTEL[i % PASTEL.length].card} w-20 h-20 rounded-[22px] overflow-hidden`}>
+                <Image src={member.avatar} alt="" className="w-full h-full object-cover" width={96} height={96} unoptimized />
+              </div>
+              <h3 className="mt-5 text-lg font-extrabold">{member.name}</h3>
+              <p className="text-sm font-bold text-[#B8431F]">{member.role}</p>
+              <p className="mt-3 text-sm text-[#525569] leading-relaxed">{member.bio}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* 6. CTA Cuối Trang */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#2B2668] text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden border border-slate-800">
-          <GridPattern width={32} height={32} className="opacity-20" />
-
-          <div className="relative z-10 space-y-4">
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-              Sẵn sàng trải nghiệm phương pháp học tập tương lai?
-            </h2>
-            <p className="text-sm sm:text-base text-blue-100 max-w-2xl mx-auto leading-relaxed">
-              Đăng ký tài khoản hoàn toàn miễn phí và bắt đầu bài học đầu tiên ngay hôm nay cùng DMK
-              AI Tutor!
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-3">
-              <ShimmerButton
-                onClick={onOpenRegister || onBackToHome}
-                background="#5146C9"
-                className="text-sm px-8 py-3.5"
-              >
-                <span>Tạo Tài Khoản Học Viên Ngay</span>
-              </ShimmerButton>
-              <button
-                type="button"
-                onClick={onBackToHome}
-                className="dmk-btn-secondary text-sm px-6 py-3 cursor-pointer"
-              >
-                <span>Về Trang Chủ</span>
-              </button>
-            </div>
+      {/* Lời mời cuối trang. */}
+      <section className="max-w-6xl mx-auto px-5 sm:px-8 mt-24">
+        <div className="rounded-[32px] bg-[#E8E4FC] px-6 py-14 sm:px-12 text-center">
+          <p className={EYEBROW}>Bắt đầu ngay</p>
+          <h2 className={`${HEADING} mt-4 text-3xl sm:text-5xl`}>Thử một bài học đầu tiên nhé?</h2>
+          <p className="mt-4 text-[#3B3F55]">Tạo tài khoản miễn phí, chọn lớp, rồi học ngay.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <button type="button" onClick={onOpenRegister || onBackToHome} className={CORAL_BTN}>
+              Tạo tài khoản
+            </button>
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="h-12 px-6 rounded-full bg-white text-sm font-bold hover:bg-[#FBFAF3] transition-colors cursor-pointer"
+            >
+              Về trang chủ
+            </button>
           </div>
         </div>
       </section>
