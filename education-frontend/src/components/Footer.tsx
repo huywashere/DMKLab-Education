@@ -35,6 +35,7 @@ export const Footer: React.FC<FooterProps> = ({
 
   // Hiệu ứng theo nhịp cuộn (chạy cả lúc cuộn xuống lẫn cuộn lên): p = 0 khi mép dưới khối trắng vừa chạm đáy màn hình,
   // p = 1 khi footer lộ ra hơn nửa màn hình. Khối trắng bo góc dần, chữ trong đó trôi lên và mờ đi; nội dung footer trồi lên và rõ dần.
+  // Mép dưới khối trắng còn võng xuống theo tốc độ cuộn (--dmk-b, tối đa 72px) rồi êm dần về phẳng khi ngừng cuộn.
   const preFooterRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,8 +43,16 @@ export const Footer: React.FC<FooterProps> = ({
     const wrap = wrapRef.current;
     if (!el || !wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
+    let lastY = window.scrollY;
+    let bend = 0;
     const update = () => {
       frame = 0;
+      const y = window.scrollY;
+      bend += (Math.min(72, Math.abs(y - lastY) * 1.5) - bend) * 0.18;
+      lastY = y;
+      if (bend < 0.3) bend = 0;
+      el.style.setProperty("--dmk-b", `${bend.toFixed(1)}px`);
+      if (bend) frame = requestAnimationFrame(update);
       const progress = Math.min(1, Math.max(0, (window.innerHeight - el.getBoundingClientRect().bottom) / (window.innerHeight * 0.5)));
       el.style.setProperty("--dmk-r", `${Math.round(progress * 48)}px`);
       wrap.style.setProperty("--dmk-p", progress.toFixed(3));
@@ -108,6 +117,12 @@ export const Footer: React.FC<FooterProps> = ({
               </button>
             </p>
           </div>
+          {/* Phần võng của mép dưới: nửa hình elip cùng màu khối trắng, nằm giữa hai góc bo. */}
+          <div
+            aria-hidden="true"
+            className="absolute top-full -mt-px rounded-b-[50%] bg-white dark:bg-[#0B1120] pointer-events-none"
+            style={{ left: "var(--dmk-r, 32px)", right: "var(--dmk-r, 32px)", height: "calc(var(--dmk-b, 0px) + 1px)" }}
+          />
         </section>
       )}
 
