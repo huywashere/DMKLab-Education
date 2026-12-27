@@ -5,13 +5,23 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.env.Environment;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.List;
 
+/**
+ * API /api/v1/internal/** chỉ cho dịch vụ nội bộ (worker Go) có khoá X-Internal-Api-Key.
+ * Khoá đúng thì request mang quyền ROLE_INTERNAL, và WebSecurityConfig đòi đúng quyền đó: nếu bộ lọc này có sót
+ * một đường dẫn nào, Spring Security vẫn chặn.
+ */
 @Component
 public class InternalApiKeyFilter extends OncePerRequestFilter {
     private final Environment environment;
@@ -20,9 +30,14 @@ public class InternalApiKeyFilter extends OncePerRequestFilter {
         this.environment = environment;
     }
 
+    /** Đường dẫn đã giải mã (%69nternal → internal) và bỏ ";...": đúng đường dẫn Spring dùng để chọn controller. */
+    public static String path(HttpServletRequest request) {
+        return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/v1/internal/");
+        return !path(request).startsWith("/api/v1/internal/");
     }
 
     @Override
@@ -36,6 +51,8 @@ public class InternalApiKeyFilter extends OncePerRequestFilter {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "internal-service", null, List.of(new SimpleGrantedAuthority("ROLE_INTERNAL"))));
         filterChain.doFilter(request, response);
     }
 }

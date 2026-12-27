@@ -25,8 +25,9 @@ type header struct {
 }
 
 type claims struct {
-	Sub string  `json:"sub"`
-	Exp float64 `json:"exp"`
+	Sub  string  `json:"sub"`
+	Exp  float64 `json:"exp"`
+	Type string  `json:"type"`
 }
 
 // BearerToken lấy token từ header "Authorization: Bearer <token>".
@@ -38,7 +39,8 @@ func BearerToken(authorization string) (string, error) {
 	return strings.TrimSpace(authorization[len(prefix):]), nil
 }
 
-// Verify kiểm tra chữ ký HS256/HS384/HS512 và hạn dùng; trả về subject (id người dùng).
+// Verify kiểm tra chữ ký HS256/HS384/HS512, hạn dùng và loại token (chỉ ACCESS); trả về subject (id người dùng).
+// Token REFRESH (sống 7 ngày) và MFA (cấp khi mới nhập đúng mật khẩu, chưa qua 2FA) cùng chữ ký nên phải loại riêng.
 func Verify(token string, secret []byte, now time.Time) (string, error) {
 	if len(secret) == 0 {
 		return "", ErrInvalidToken
@@ -78,6 +80,9 @@ func Verify(token string, secret []byte, now time.Time) (string, error) {
 	}
 	if c.Exp == 0 || now.Unix() >= int64(c.Exp) {
 		return "", ErrExpiredToken
+	}
+	if c.Type != "ACCESS" {
+		return "", ErrInvalidToken
 	}
 	return c.Sub, nil
 }

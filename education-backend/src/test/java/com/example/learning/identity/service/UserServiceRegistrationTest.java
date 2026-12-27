@@ -33,6 +33,29 @@ class UserServiceRegistrationTest {
     }
 
     @Test
+    void ssoClaimOfUnverifiedAccountDropsSquatterCredentials() {
+        // Kẻ xấu đăng ký trước bằng email của nạn nhân, đặt mật khẩu và 2FA; nạn nhân rồi đăng nhập bằng Google.
+        com.example.learning.identity.entity.User squatted = com.example.learning.identity.entity.User.builder()
+                .username("victim").email("victim@example.com").passwordHash("attacker-hash")
+                .role(UserRole.STUDENT).build();
+        squatted.setEmailVerified(false);
+        squatted.setTotpEnabled(true);
+        squatted.setTotpSecret("attacker-totp");
+        when(repository.findByEmail("victim@example.com")).thenReturn(java.util.Optional.of(squatted));
+        when(encoder.encode(any())).thenReturn("random-hash");
+        assertEquals(true, service.isUnverifiedAccount("Victim@Example.com"));
+
+        AuthDto.OAuthLoginRequest req = new AuthDto.OAuthLoginRequest();
+        req.setEmail("Victim@Example.com");
+        service.registerOrLoginOAuth(req);
+
+        assertEquals("random-hash", squatted.getPasswordHash());
+        assertEquals(false, squatted.isTotpEnabled());
+        assertEquals(null, squatted.getTotpSecret());
+        assertEquals(true, squatted.isEmailVerified());
+    }
+
+    @Test
     void permitsTeacherRegistration() {
         when(encoder.encode("Hoc-toan-moi-ngay")).thenReturn("encoded-password");
         when(repository.save(any())).thenAnswer(returnsFirstArg());

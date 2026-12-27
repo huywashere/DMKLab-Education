@@ -125,7 +125,10 @@ public class AuthController {
         String email = identity.email();
         boolean isNew = !userService.existsByEmail(email);
 
+        boolean claimsUnverified = userService.isUnverifiedAccount(email);
         User user = userService.registerOrLoginOAuth(req);
+        // Phiên của người đã đăng ký trước bằng email này (không phải chủ email) phải bị đăng xuất.
+        if (claimsUnverified) sessionService.revokeAll(user.getId(), null);
         if (!user.isActive()) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.FORBIDDEN, "Tài khoản đã bị vô hiệu hóa.");

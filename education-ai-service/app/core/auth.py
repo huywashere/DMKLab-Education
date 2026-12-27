@@ -34,9 +34,14 @@ def get_user_id_from_token(authorization: Optional[str] = Header(default=None)) 
             algorithms=[ALGORITHM],
             options={"verify_aud": False},
         )
+        # Token REFRESH/MFA cùng chữ ký nhưng không phải phiên đăng nhập đầy đủ (MFA: chưa nhập mã 2FA).
+        if payload.get("type") != "ACCESS":
+            raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn.")
         subject = payload.get("sub")
         if subject:
             return uuid.UUID(str(subject))
+    except HTTPException:
+        raise
     except JWTError as ex:
         logger.warning("[AUTH] JWT invalid: %s", ex)
         raise HTTPException(status_code=401, detail="Token không hợp lệ hoặc đã hết hạn.")

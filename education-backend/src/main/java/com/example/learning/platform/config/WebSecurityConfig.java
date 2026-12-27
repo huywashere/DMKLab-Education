@@ -75,7 +75,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/grades/**", "/api/v1/subjects/**", "/api/v1/courses/**", "/api/v1/lessons/**", "/api/v1/quizzes/**", "/api/v1/catalog/**").permitAll()
                 // Đáp án không còn gửi xuống trình duyệt, nên khách cũng phải nộp lên server để được chấm (không cộng điểm).
                 .requestMatchers(HttpMethod.POST, "/api/v1/lessons/*/quiz/submit").permitAll()
-                .requestMatchers("/api/v1/internal/**").permitAll()
+                // Quyền ROLE_INTERNAL chỉ InternalApiKeyFilter cấp, khi khoá X-Internal-Api-Key đúng.
+                .requestMatchers("/api/v1/internal/**").hasRole("INTERNAL")
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Khách chưa đăng nhập được hỏi gia sư (giới hạn theo IP, không lưu lịch sử) và xem danh sách model.
                 // Các API AI khác (lịch sử phiên, trợ lý quản trị) vẫn cần đăng nhập.

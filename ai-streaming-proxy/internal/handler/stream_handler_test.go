@@ -117,7 +117,7 @@ const testSecret = "handler-test-secret-that-is-long-enough-0123456789"
 
 func testToken() string {
 	head := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS512"}`))
-	body := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf(`{"sub":"student-1","exp":%d}`, time.Now().Add(time.Hour).Unix())))
+	body := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf(`{"sub":"student-1","type":"ACCESS","exp":%d}`, time.Now().Add(time.Hour).Unix())))
 	mac := hmac.New(sha512.New, []byte(testSecret))
 	mac.Write([]byte(head + "." + body))
 	return head + "." + body + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))

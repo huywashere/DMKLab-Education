@@ -33,7 +33,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        String uri = request.getRequestURI();
+        // Đường dẫn đã giải mã: "/api/v1/auth/%6cogin" vẫn tới API đăng nhập nên phải chịu giới hạn đăng nhập.
+        String uri = com.example.learning.platform.security.InternalApiKeyFilter.path(request);
         String method = request.getMethod();
 
         // Bỏ qua các endpoint tài liệu Swagger, OpenAPI và Actuator health check
@@ -59,7 +60,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
             String token = authHeader.substring(7);
             try {
-                if (jwtTokenProvider.validateToken(token)) {
+                if (jwtTokenProvider.validateToken(token) && jwtTokenProvider.isAccessToken(token)) {
                     java.util.UUID userId = jwtTokenProvider.getUserIdFromToken(token);
                     clientIdentifier = "user:" + userId;
                 }

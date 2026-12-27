@@ -201,12 +201,24 @@ public class UserService {
         }
     }
 
+    /** Tài khoản có email này tồn tại nhưng chưa xác minh: chủ email thật đăng nhập SSO sẽ nhận lại nó (xem dưới). */
+    public boolean isUnverifiedAccount(String email) {
+        return email != null && userRepository.findByEmail(email.toLowerCase().trim())
+                .map(u -> !u.isEmailVerified()).orElse(false);
+    }
+
     @Transactional
     public User registerOrLoginOAuth(AuthDto.OAuthLoginRequest req) {
         String email = req.getEmail().toLowerCase().trim();
         // Email lấy từ token đã được Google/Microsoft xác minh: coi như đã xác minh.
         return userRepository.findByEmail(email).map(existing -> {
             if (!existing.isEmailVerified()) {
+                // Ai cũng đăng ký được bằng email của người khác. Chủ email thật nay đã chứng minh quyền sở hữu,
+                // nên huỷ mật khẩu và 2FA do người đăng ký trước đặt; nếu không, kẻ đó vẫn đăng nhập được vào đây.
+                existing.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+                existing.setTotpEnabled(false);
+                existing.setTotpSecret(null);
+                existing.setTotpRecoveryCodes(null);
                 existing.setEmailVerified(true);
                 userRepository.save(existing);
             }
