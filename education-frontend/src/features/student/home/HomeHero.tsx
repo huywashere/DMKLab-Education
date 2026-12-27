@@ -24,7 +24,7 @@ const formatDuration = (secs: number, isVi: boolean) => {
 
 /** Ảnh minh hoạ do người dùng cung cấp, đã nén WebP và giữ nền trong suốt. */
 const ProblemStrip: React.FC<{ isVi: boolean }> = ({ isVi }) => (
-  <figure className="dmk-hero-art relative mt-14 overflow-hidden bg-[#F5F4F1] sm:mt-20 dark:bg-[#0B1120]">
+  <figure className="dmk-hero-art relative mt-14 overflow-hidden sm:mt-20">
     <Image
       src="/img-web/clean-3d-tilt.webp"
       alt={isVi ? "Các thẻ bài tập Toán và lập trình xếp nghiêng" : "Tilted math and coding practice cards"}
@@ -51,25 +51,24 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
 
   return (
     <section className="text-[#111111] dark:text-white">
-      {/* Nền xám ấm kéo lên dưới thanh điều hướng trong suốt (thanh cao 64px). */}
-      <div className="bg-[#F2F1EE] dark:bg-[#0B1120]">
-        {/* Ảnh nền trời của DMKLab phủ khoảng sau tiêu đề, kéo lên dưới thanh điều hướng trong suốt (cao 64px). */}
-        <div className="relative isolate -mt-16 pt-16 pb-16 sm:pb-28 overflow-hidden">
-          <Image
-            src="/img-web/hero-sky.webp"
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="-z-10 object-cover object-[right_bottom]"
-          />
+      {/* Ảnh nền trời của DMKLab phủ cả tiêu đề lẫn dải thẻ, kéo lên dưới thanh điều hướng trong suốt (cao 64px). */}
+      <div className="relative isolate -mt-16 pt-16 overflow-hidden bg-[#F2F1EE] dark:bg-[#0B1120]">
+        <Image
+          src="/img-web/hero-sky.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-10 object-cover object-[right_bottom]"
+        />
+        <span aria-hidden="true" className="absolute inset-0 -z-10 hidden dark:block bg-[#0B1120]/75" />
+        <div className="relative isolate">
           {/* Quầng sáng mờ sau khối chữ để chữ vẫn đọc rõ khi hình vẽ nằm phía sau (màn hẹp, ~1000px). */}
           <span
             aria-hidden="true"
             className="absolute inset-0 -z-10 dark:hidden"
             style={{ background: "radial-gradient(ellipse 42% 58% at 50% 48%, rgba(188,190,250,0.94), rgba(188,190,250,0.7) 55%, transparent 82%)" }}
           />
-          <span aria-hidden="true" className="absolute inset-0 -z-10 hidden dark:block bg-[#0B1120]/75" />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 text-center">
           <h1 className="font-[family-name:var(--font-serif-display)] text-[40px] sm:text-6xl font-medium leading-[1.08] tracking-[-0.02em] text-balance">
             {isVi ? (
