@@ -52,7 +52,24 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
   return (
     <section className="text-[#111111] dark:text-white">
       {/* Nền xám ấm kéo lên dưới thanh điều hướng trong suốt (thanh cao 64px). */}
-      <div className="-mt-16 pt-16 bg-[#F2F1EE] dark:bg-[#0B1120]">
+      <div className="bg-[#F2F1EE] dark:bg-[#0B1120]">
+        {/* Ảnh nền trời của DMKLab phủ khoảng sau tiêu đề, kéo lên dưới thanh điều hướng trong suốt (cao 64px). */}
+        <div className="relative isolate -mt-16 pt-16 pb-16 sm:pb-28 overflow-hidden">
+          <Image
+            src="/img-web/hero-sky.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="-z-10 object-cover object-[right_bottom]"
+          />
+          {/* Quầng sáng mờ sau khối chữ để chữ vẫn đọc rõ khi hình vẽ nằm phía sau (màn hẹp, ~1000px). */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 dark:hidden"
+            style={{ background: "radial-gradient(ellipse 42% 58% at 50% 48%, rgba(188,190,250,0.94), rgba(188,190,250,0.7) 55%, transparent 82%)" }}
+          />
+          <span aria-hidden="true" className="absolute inset-0 -z-10 hidden dark:block bg-[#0B1120]/75" />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 text-center">
           <h1 className="font-[family-name:var(--font-serif-display)] text-[40px] sm:text-6xl font-medium leading-[1.08] tracking-[-0.02em] text-balance">
             {isVi ? (
@@ -65,7 +82,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
               </>
             )}
           </h1>
-          <p className="mt-5 mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-black/45 dark:text-slate-400">
+          <p className="mt-5 mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-[#3B3770] dark:text-slate-300">
             {isVi
               ? "Bài học theo chương trình GDPT 2018: video ngắn, trắc nghiệm có giải thích và gia sư AI gợi ý khi em bí."
               : "Lessons that follow the national curriculum: short videos, quizzes with explanations and an AI tutor that hints when you're stuck."}
@@ -87,12 +104,13 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             </button>
           </div>
           {onOpenContact && (
-            <p className="mt-6 text-sm text-black/45 dark:text-slate-400">
+            <p className="mt-6 text-sm text-[#3B3770] dark:text-slate-300">
               <button type="button" onClick={onOpenContact} className="underline underline-offset-4 hover:text-[#111111] dark:hover:text-white cursor-pointer">
                 {isVi ? "Trường học muốn triển khai? Liên hệ DMKLab" : "Schools: contact DMKLab"}
               </button>
             </p>
           )}
+        </div>
         </div>
 
         <ProblemStrip isVi={isVi} />
