@@ -20,12 +20,14 @@ import {
   AlertCircle,
 } from "@/components/icons";
 import { PASTEL, EYEBROW, HEADING, CORAL_BTN } from "./home/pastel";
+import { ReviewQueue } from "./ReviewQueue";
 
 interface StudentDashboardProps {
   currentUser: User;
   selectedGrade: Grade;
   onOpenLesson: (lesson: Lesson) => void;
-  onOpenAiChat: () => void;
+  /** Mở khung chat gia sư; draft (nếu có) được điền sẵn vào ô nhập. */
+  onOpenAiChat: (draft?: string) => void;
 }
 
 const formatClock = (seconds: number) => {
@@ -163,7 +165,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             )}
             <button
               type="button"
-              onClick={onOpenAiChat}
+              onClick={() => onOpenAiChat()}
               className={`inline-flex items-center gap-2 h-12 px-6 rounded-full text-sm font-bold transition-colors cursor-pointer ${
                 resume ? "bg-white hover:bg-[#FBFAF3] text-[#1D2540]" : "bg-[#CC4A25] hover:bg-[#B53F1E] text-white"
               }`}
@@ -299,6 +301,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           </div>
         )}
       </section>
+
+      {/* 2.5 CÂU LÀM SAI CẦN ÔN LẠI */}
+      <ReviewQueue onAskTutor={(draft) => onOpenAiChat(draft)} />
 
       {/* 3. MÔN HỌC CỦA LỚP ĐANG CHỌN */}
       <section className="space-y-5">

@@ -67,6 +67,7 @@ export default function DedicatedBooksPage() {
           }}
         />
         <BookReaderPage
+          onAskTutor={() => setIsAiChatOpen(true)}
           onBackToHome={() => {
             window.location.href = "/";
           }}

@@ -9,6 +9,7 @@ import com.example.learning.platform.email.EmailService;
 import com.example.learning.platform.security.OneTimeCodeService;
 import com.example.learning.platform.security.ShortLivedStore;
 import com.example.learning.progress.repository.LearningProgressRepository;
+import com.example.learning.progress.service.StudyDataService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -50,12 +51,13 @@ public class AccountService {
     private final ChatSessionRepository chatSessionRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final LoginSessionRepository loginSessionRepository;
+    private final StudyDataService studyDataService;
     private final String frontendUrl;
 
     public AccountService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, EmailService emailService,
                           OneTimeCodeService codes, ShortLivedStore store, LearningProgressRepository progressRepository,
                           ChatSessionRepository chatSessionRepository, ChatMessageRepository chatMessageRepository,
-                          LoginSessionRepository loginSessionRepository,
+                          LoginSessionRepository loginSessionRepository, StudyDataService studyDataService,
                           @Value("${app.frontend-url:https://dmklab.edu.vn}") String frontendUrl) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -66,6 +68,7 @@ public class AccountService {
         this.chatSessionRepository = chatSessionRepository;
         this.chatMessageRepository = chatMessageRepository;
         this.loginSessionRepository = loginSessionRepository;
+        this.studyDataService = studyDataService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
     }
 
@@ -191,6 +194,7 @@ public class AccountService {
             chats.add(m);
         }
         out.put("aiChats", chats);
+        out.put("studyData", studyDataService.get(user.getId()));
 
         out.put("loginSessions", loginSessionRepository
                 .findByUserIdAndRevokedAtIsNullAndExpiresAtAfterOrderByLastUsedAtDesc(user.getId(), Instant.now()).stream()
@@ -213,6 +217,7 @@ public class AccountService {
             chatMessageRepository.deleteAll(chatMessageRepository.findBySessionIdOrderByCreatedAtAsc(session.getId()));
             chatSessionRepository.delete(session);
         }
+        studyDataService.delete(user.getId());
         String tag = user.getId().toString().substring(0, 8);
         user.setUsername("deleted_" + tag);
         user.setEmail("deleted_" + user.getId() + "@deleted.invalid");

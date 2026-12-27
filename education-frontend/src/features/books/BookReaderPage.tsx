@@ -21,6 +21,8 @@ import confetti from "canvas-confetti";
 
 interface BookReaderPageProps {
   onBackToHome?: () => void;
+  /** Mở khung chat gia sư AI thật (đã có sẵn tên sách và chương đang đọc). */
+  onAskTutor?: () => void;
   initialBookId?: string;
   onActiveContextChange?: (
     bookTitle: string,
@@ -43,6 +45,7 @@ const READER_MODES: ReadonlyArray<[ReaderMode, string]> = [
 export const BookReaderPage: React.FC<BookReaderPageProps> = ({
   initialBookId = "toan-10-canh-dieu",
   onActiveContextChange,
+  onAskTutor,
 }) => {
   // Books Collection State
   const [booksList, setBooksList] = useState<Textbook[]>(K12_SAMPLE_BOOKS);
@@ -126,27 +129,6 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
     }
   }, [currentBook, currentChapter, onActiveContextChange]);
 
-  // Keyboard shortcut listener for Lecture Presentation Mode
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (readerMode === "presentation") {
-        if (e.key === "ArrowRight" || e.key === "Space") {
-          e.preventDefault();
-          nextSlide();
-        } else if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          prevSlide();
-        } else if (e.key === "f" || e.key === "F") {
-          toggleFullscreen();
-        } else if (e.key === "Escape" && isFullscreen) {
-          setIsFullscreen(false);
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [readerMode, presentationSlideIdx, currentChapter]);
-
   // Slides builder for Presentation Mode
   const slides = React.useMemo(() => {
     if (!currentChapter) return [];
@@ -156,7 +138,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
       subtitle?: string;
       content?: string[];
       formula?: string;
-      exercise?: any;
+      exercise?: Textbook["chapters"][number]["exercises"][number];
     }> = [];
 
     // Slide 1: Chapter Title Slide
@@ -235,6 +217,27 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
       setIsFullscreen(false);
     }
   };
+
+  // Keyboard shortcut listener for Lecture Presentation Mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (readerMode === "presentation") {
+        if (e.key === "ArrowRight" || e.key === "Space") {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === "f" || e.key === "F") {
+          toggleFullscreen();
+        } else if (e.key === "Escape" && isFullscreen) {
+          setIsFullscreen(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [readerMode, presentationSlideIdx, currentChapter]);
 
   // Text To Speech Handler
   const handleToggleSpeech = () => {
@@ -398,7 +401,7 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
   const handleAddStickyNote = (sectionId: string) => {
     if (!newNoteInput.trim()) return;
     const note = {
-      id: `note-${Date.now()}`,
+      id: crypto.randomUUID(),
       chapterId: currentChapter.id,
       sectionId,
       note: newNoteInput.trim(),
@@ -1031,11 +1034,11 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
                                   key={oIdx}
                                   type="button"
                                   onClick={() =>
-                                    handleSelectAnswer(slides[presentationSlideIdx].exercise.id, opt)
+                                    handleSelectAnswer(slides[presentationSlideIdx].exercise!.id, opt)
                                   }
                                   className={`p-3 rounded-xl text-left text-xs font-bold border transition cursor-pointer ${
-                                    selectedQuizAnswers[slides[presentationSlideIdx].exercise.id] === opt
-                                      ? opt === slides[presentationSlideIdx].exercise.correctAnswer
+                                    selectedQuizAnswers[slides[presentationSlideIdx].exercise!.id] === opt
+                                      ? opt === slides[presentationSlideIdx].exercise!.correctAnswer
                                         ? "bg-emerald-600 text-white border-emerald-500"
                                         : "bg-rose-600 text-white border-rose-500"
                                       : "bg-white/5 text-white border-white/15 hover:bg-white/10"
@@ -1318,6 +1321,21 @@ export const BookReaderPage: React.FC<BookReaderPageProps> = ({
               </div>
             )}
           </div>
+
+          {onAskTutor && (
+            <div className="p-4 border-t border-[#1D2540]/10 dark:border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setAiAssistantOpen(false);
+                  onAskTutor();
+                }}
+                className="w-full h-11 rounded-full bg-[#1D2540] hover:bg-[#2A3458] dark:bg-white dark:text-[#1D2540] text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                Hỏi gia sư AI về chương này
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -1732,6 +1732,15 @@ export const api = {
     }
   },
 
+  /** Bài đã lưu, ghi chú và câu cần ôn của tài khoản (một khối JSON, xem lib/bookmarks/study-data.ts). */
+  async getStudyData(): Promise<unknown> {
+    return (await authedJson<unknown>("/progress/study-data", { method: "GET" }, "Không tải được dữ liệu ôn tập")).data;
+  },
+
+  async saveStudyData(data: object): Promise<void> {
+    await authedJson<null>("/progress/study-data", { method: "PUT", body: JSON.stringify(data) }, "Không lưu được dữ liệu ôn tập");
+  },
+
   /** Học sinh xoá cuộc trò chuyện: máy chủ mở phiên mới rỗng, trả id phiên đó. */
   async startNewLearningSession(): Promise<string> {
     return (await authedJson<string>("/ai/learning/new-session", { method: "POST" }, "Chưa xoá được cuộc trò chuyện")).data;

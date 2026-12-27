@@ -22,6 +22,21 @@ public class ProgressController {
 
     private final ProgressService progressService;
     private final com.example.learning.progress.service.DashboardService dashboardService;
+    private final com.example.learning.progress.service.StudyDataService studyDataService;
+
+    @GetMapping("/progress/study-data")
+    @Operation(summary = "Bài đã lưu, ghi chú và câu cần ôn của chính học sinh (dùng chung trên mọi máy)", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<com.fasterxml.jackson.databind.JsonNode>> getStudyData(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(studyDataService.get(principal.getId())));
+    }
+
+    @PutMapping("/progress/study-data")
+    @Operation(summary = "Lưu bài đã lưu, ghi chú và câu cần ôn (ghi đè cả khối, tối đa 256 KB)", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> saveStudyData(@RequestBody com.fasterxml.jackson.databind.JsonNode data,
+                                                           @AuthenticationPrincipal UserPrincipal principal) {
+        studyDataService.save(principal.getId(), data);
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
 
     @GetMapping("/progress/dashboard")
     @Operation(summary = "Số liệu bảng học tập: bài học dở, tiến độ theo môn của một lớp, mục tiêu tuần",

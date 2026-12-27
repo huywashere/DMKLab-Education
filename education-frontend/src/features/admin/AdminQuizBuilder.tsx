@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonPath } from "@/lib/lesson-path";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Edit3, Plus, RefreshCw, Trash2 } from "@/components/icons";
 import { api, type AdminLesson, type AdminQuizInput, type AdminQuizQuestion } from "@/lib/api";
@@ -185,7 +186,7 @@ export function AdminQuizBuilder({ onActivity }: { onActivity?: () => void }) {
                 <p className="mt-0.5 text-xs text-slate-500">
                   {questions === null ? "Đang tải..." : `${questions.length} câu hỏi`} · học sinh cần đúng 80% để đạt
                   {" · "}
-                  <a href={`/?lessonId=${lesson.id}`} target="_blank" rel="noreferrer" className="font-semibold text-[#5146C9] hover:underline">Xem như học sinh ↗</a>
+                  <a href={lessonPath(lesson.id, lesson.title)} target="_blank" rel="noreferrer" className="font-semibold text-[#5146C9] hover:underline">Xem như học sinh ↗</a>
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">

@@ -25,6 +25,19 @@ const NUDGES = [
   "Học lâu rồi, em nghỉ tay uống nước chưa?",
   "Bài hôm nay em hiểu tới đâu rồi? Chỗ nào chưa rõ thầy/cô giảng lại.",
   "Có công thức nào em hay quên không? Hỏi thầy/cô liền nha.",
+  "Hôm nay em đã học được điều gì mới? Kể thầy/cô một điều thôi cũng được.",
+  "Em thấy môn nào khó nhất dạo này? Mình chia nhỏ ra học dần nhé.",
+  "Có bài nào em làm sai mà chưa hiểu vì sao không? Gửi thầy/cô xem cùng.",
+  "Em muốn thầy/cô ra thử một câu luyện tập nhỏ không?",
+  "Sắp thi rồi phải không em? Thầy/cô lên lịch ôn cùng em nhé.",
+  "Có từ hay khái niệm nào em đọc mà chưa hiểu không?",
+  "Hôm nay em muốn ôn Toán, Văn hay Tiếng Anh?",
+  "Em có cần thầy/cô tóm tắt lại bài vừa học trong vài dòng không?",
+  "Bài tập về nhà hôm nay nhiều không em? Bài nào khó cứ hỏi nhé.",
+  "Em thử giải thích lại bài vừa học cho thầy/cô nghe xem nào?",
+  "Có dạng bài nào em hay nhầm không? Mình luyện riêng dạng đó nhé.",
+  "Em đang đặt mục tiêu gì cho tuần này? Thầy/cô giúp em chia nhỏ ra.",
+  "Học xong một bài rồi, em có muốn làm vài câu trắc nghiệm kiểm tra lại không?",
 ];
 const NUDGE_OFF_KEY = "dmk-tutor-nudge-off";
 
@@ -317,8 +330,14 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     setAlert(null);
     setIsTyping(true);
 
+    // Em trả lời câu hỏi han của linh vật: máy chủ không biết câu hỏi đó (chỉ hiện trên máy), nên gửi kèm để gia sư hiểu đúng ý.
+    // Khách đã có câu hỏi han trong guestHistory nên không cần.
+    const lastMsg = messages[messages.length - 1];
+    const sendText =
+      currentUser && lastMsg?.id.startsWith("nudge-") && text.length < 1800 ? `(Em trả lời câu thầy/cô hỏi: "${lastMsg.content}")\n${text}` : text;
+
     try {
-      const res = await api.sendLearningChat(text, activeLessonId, sessionId, {
+      const res = await api.sendLearningChat(sendText, activeLessonId, sessionId, {
         mode: "SOLVE",
         gradeLevel: currentUser?.gradeLevel || undefined,
         contextLessonTitle: context,
@@ -359,8 +378,9 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   if (!isOpen) {
     if (!onOpen) return null;
     return (
-      // Điện thoại đã có nút "Gia sư AI" ở thanh dưới, nên nút nổi chỉ hiện từ màn hình md trở lên.
-      <div className="dmk-ai-tutor-trigger fixed bottom-[76px] right-4 z-40 hidden md:block">
+      // Điện thoại đã có nút "Gia sư AI" ở thanh dưới nên nút nổi chỉ hiện từ md; lời hỏi han thì hiện ở mọi màn hình,
+      // trên điện thoại nằm ngay trên thanh dưới.
+      <div className="dmk-ai-tutor-trigger fixed bottom-[76px] right-4 z-40">
         <AnimatePresence>
           {nudge && (
             <motion.div
@@ -370,7 +390,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
               exit={{ opacity: 0, y: 4 }}
               transition={{ duration: 0.2 }}
               role="status"
-              className="absolute bottom-10 right-full mr-1 w-64 rounded-2xl rounded-br-md bg-white p-3 pr-9 text-sm text-[#1D2540] shadow-[0_14px_36px_-14px_rgba(29,37,64,0.4)] ring-1 ring-black/5 dark:bg-[#15253B] dark:text-white dark:ring-white/10"
+              className="absolute bottom-0 right-0 md:bottom-10 md:right-full md:mr-1 w-[min(16rem,calc(100vw-2rem))] rounded-2xl rounded-br-md bg-white p-3 pr-9 text-sm text-[#1D2540] shadow-[0_14px_36px_-14px_rgba(29,37,64,0.4)] ring-1 ring-black/5 dark:bg-[#15253B] dark:text-white dark:ring-white/10"
             >
               <button type="button" onClick={answerNudge} className="block text-left font-medium leading-snug cursor-pointer">
                 {nudge}
@@ -392,7 +412,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
           whileHover={{ scale: 1.06 }}
           whileTap={{ scale: 0.94 }}
           onClick={onOpen}
-          className="group flex w-20 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
+          className="group hidden md:flex w-20 flex-col items-center justify-center gap-0.5 rounded-xl p-1 text-[#111111] transition dark:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23876A]"
           title="Hỏi gia sư AI"
           aria-label="Mở gia sư AI"
         >

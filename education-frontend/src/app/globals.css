@@ -580,7 +580,7 @@ html.text-size-xlarge {
   font-weight: 700;
   line-height: 0.8;
   letter-spacing: -0.04em;
-  color: #3B82F6;
+  color: rgba(59, 130, 246, 0.55);
   user-select: none;
 }
 .dmk-wordmark > span {

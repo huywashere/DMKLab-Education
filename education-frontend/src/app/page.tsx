@@ -6,6 +6,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { User, Grade, Lesson } from "@/types";
 import { MOCK_GRADES } from "@/lib/mock-data";
 import { api } from "@/lib/api";
+import { lessonIdFromUrl, lessonPath } from "@/lib/lesson-path";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import dynamic from "next/dynamic";
@@ -69,9 +70,9 @@ type View =
 // Các trang được ghi lên thanh địa chỉ (/?view=...), để tải lại hay gửi link vẫn mở đúng trang.
 const URL_VIEWS: View[] = ["dashboard", "login", "register", "profile", "about", "articles", "books", "contact"];
 
-/** Đường dẫn của một trang: bài học dùng /?lessonId=... (trang /dashboard cũng mở bài bằng dạng này). */
-function urlFor(view: View, lessonId: string | null): string {
-  if (view === "lesson" && lessonId) return `/?lessonId=${encodeURIComponent(lessonId)}`;
+/** Đường dẫn của một trang: bài học có trang riêng /bai-hoc/<tên>-<id> (dạng cũ /?lessonId=... vẫn mở được). */
+function urlFor(view: View, lessonId: string | null, lessonTitle?: string): string {
+  if (view === "lesson" && lessonId) return lessonPath(lessonId, lessonTitle);
   if (URL_VIEWS.includes(view)) return `/?view=${view}`;
   return "/";
 }
@@ -188,10 +189,10 @@ export default function HomePage() {
     void openLessonById(lesson.id, lesson);
   };
 
-  /** Mở trang theo thanh địa chỉ: /?lessonId=..., /?view=..., hoặc trang chủ. */
+  /** Mở trang theo thanh địa chỉ: /bai-hoc/..., /?lessonId=..., /?view=..., hoặc trang chủ. */
   function applyUrl() {
     const params = new URLSearchParams(window.location.search);
-    const lessonIdParam = params.get("lessonId");
+    const lessonIdParam = lessonIdFromUrl(window.location.pathname, window.location.search);
     const viewParam = params.get("view") as View | null;
     if (lessonIdParam) return void openLessonById(lessonIdParam);
     const view = viewParam && URL_VIEWS.includes(viewParam) ? viewParam : "home";
@@ -217,11 +218,13 @@ export default function HomePage() {
   // Ghi trang đang xem lên thanh địa chỉ (mỗi lần đổi trang là một mục trong lịch sử, nên Back hoạt động).
   useEffect(() => {
     if (!urlReadyRef.current) return;
-    const target = urlFor(activeView, lessonId);
-    if (target !== window.location.pathname + window.location.search) {
-      window.history.pushState(null, "", target);
-    }
-  }, [activeView, lessonId]);
+    const target = urlFor(activeView, lessonId, selectedLesson?.id === lessonId ? selectedLesson?.title : undefined);
+    const here = window.location.pathname + window.location.search;
+    if (target === here) return;
+    // Cùng một bài (chỉ thêm tên bài vào link, hoặc đổi link cũ /?lessonId=) thì thay chứ không thêm mục lịch sử.
+    const sameLesson = activeView === "lesson" && lessonIdFromUrl(window.location.pathname, window.location.search) === lessonId;
+    window.history[sameLesson ? "replaceState" : "pushState"](null, "", target);
+  }, [activeView, lessonId, selectedLesson]);
 
   const handleCompleteLesson = () => {
     if (currentUser) {
@@ -322,7 +325,10 @@ export default function HomePage() {
               currentUser={currentUser}
               selectedGrade={selectedGrade}
               onOpenLesson={handleOpenLesson}
-              onOpenAiChat={() => setIsAiChatOpen(true)}
+              onOpenAiChat={(draft) => {
+                if (draft) setChatDraft(draft);
+                setIsAiChatOpen(true);
+              }}
             />
           </div>
         )}
@@ -354,6 +360,7 @@ export default function HomePage() {
 
         {activeView === "books" && (
           <BookReaderPage
+            onAskTutor={() => setIsAiChatOpen(true)}
             onBackToHome={() => {
               setActiveView("home");
               window.scrollTo({ top: 0, behavior: "smooth" });

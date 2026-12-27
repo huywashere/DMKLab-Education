@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonPath } from "@/lib/lesson-path";
 import { useRouter } from "next/navigation";
 
 import React, { useState, useEffect } from "react";
@@ -20,6 +21,7 @@ export default function DedicatedDashboardPage() {
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [selectedGrade, setSelectedGrade] = useState<Grade>(MOCK_GRADES[4]);
   const [isAiChatOpen, setIsAiChatOpen] = useState(false);
+  const [chatDraft, setChatDraft] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     api
@@ -30,7 +32,7 @@ export default function DedicatedDashboardPage() {
   }, []);
 
   const handleOpenLesson = (lesson: Lesson) => {
-    router.push(`/?lessonId=${lesson.id}`);
+    router.push(lessonPath(lesson.id, lesson.title));
   };
 
   const isAdmin = currentUser?.role === "ADMIN" || currentUser?.role === "SUPER_ADMIN";
@@ -100,7 +102,10 @@ export default function DedicatedDashboardPage() {
             currentUser={currentUser}
             selectedGrade={selectedGrade}
             onOpenLesson={handleOpenLesson}
-            onOpenAiChat={() => setIsAiChatOpen(true)}
+            onOpenAiChat={(draft) => {
+              if (draft) setChatDraft(draft);
+              setIsAiChatOpen(true);
+            }}
           />
         ) : (
           <div className="max-w-md mx-auto my-12 bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm">
@@ -125,6 +130,8 @@ export default function DedicatedDashboardPage() {
         onClose={() => setIsAiChatOpen(false)}
         onOpen={() => setIsAiChatOpen(true)}
         onRequireLogin={() => router.push("/")}
+        draftPrompt={chatDraft}
+        onDraftConsumed={() => setChatDraft(undefined)}
       />
 
       <Footer />

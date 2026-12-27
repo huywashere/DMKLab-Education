@@ -8,20 +8,17 @@ import {
   ArrowLeft,
   Play,
   CheckCircle2,
-  FileText,
   Clock,
   ChevronRight,
   Bookmark,
   Trash2,
-  ExternalLink,
-  Presentation,
-  Network,
   Maximize2,
   Minimize2,
   Video,
 } from "@/components/icons";
 import { VidstackPlayer, VidstackPlayerHandle } from "@/components/VidstackPlayer";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
+import { whyWrongPrompt } from "@/lib/bookmarks/study-data";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
 import { ShimmerButton } from "@/components/ui";
 import { FractionVisualizerWidget } from "./FractionVisualizerWidget";
@@ -50,7 +47,6 @@ const TAB_LABEL = {
   visualizer: "Mô phỏng",
   quiz: "Trắc nghiệm",
   notes: "Lý thuyết & ghi chú",
-  textbook: "Sách giáo khoa",
 } as const;
 
 // Bài học chưa có dữ liệu mục lục chương: không hiện mốc giả (trước đây mọi bài đều dùng chung
@@ -103,7 +99,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   useEffect(() => {
     onActiveLessonChange?.(activeLesson);
   }, [activeLesson, onActiveLessonChange]);
-  const [selectedTab, setActiveTab] = useState<"quiz" | "visualizer" | "notes" | "textbook">("visualizer");
+  const [selectedTab, setActiveTab] = useState<"quiz" | "visualizer" | "notes">("visualizer");
   const isFractionLesson = /phân số|fraction/i.test(
     `${activeLesson.title} ${activeLesson.description ?? ""} ${activeLesson.subjectName ?? ""}`
   );
@@ -112,7 +108,6 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     ...(isFractionLesson ? (["visualizer"] as const) : []),
     ...(quizCount > 0 ? (["quiz"] as const) : []),
     "notes" as const,
-    ...(isFractionLesson ? (["textbook"] as const) : []),
   ];
   const activeTab = (availableTabs as readonly string[]).includes(selectedTab) ? selectedTab : availableTabs[0];
   const breadcrumb = [activeLesson.subjectName, activeLesson.gradeName].filter(Boolean) as string[];
@@ -126,7 +121,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   const [isTheaterMode, setIsTheaterMode] = useState<boolean>(false);
 
   // Bookmarks & Personal Notes
-  const { isBookmarked, toggleBookmark, addNote, getNotesForLesson, deleteNote } = useBookmarks();
+  const { isBookmarked, toggleBookmark, addNote, getNotesForLesson, deleteNote, recordQuizResult, isSynced } = useBookmarks();
   const { subtitlesDefault } = useAccessibility();
   const [newNoteText, setNewNoteText] = useState("");
   const [noteCooldownSec, setNoteCooldownSec] = useState<number>(0);
@@ -245,6 +240,9 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     setSelectedOptions((prev) => ({ ...prev, [questionId]: optionId }));
   };
 
+  /** "opt-b" → "B": chữ cái đáp án máy chủ dùng. */
+  const optionKey = (optId: string) => optId.replace("opt-", "").toUpperCase();
+
   const handleSubmitQuiz = async () => {
     if (!activeLesson.quiz) return;
 
@@ -263,7 +261,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     try {
       const answersPayload = Object.entries(selectedOptions).map(([qId, optId]) => ({
         questionId: qId,
-        selectedOption: optId.replace("opt-", "").toUpperCase(),
+        selectedOption: optionKey(optId),
       }));
       const result = await api.submitQuiz(activeLesson.id, answersPayload);
       const feedback: Record<string, { correctAnswer: string; explanation?: string }> = {};
@@ -273,6 +271,26 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
       if (questions.some((q) => feedback[q.id])) {
         setQuizFeedback(feedback);
         correctCount = result.correctAnswersCount;
+        // Câu sai (kể cả câu bỏ trống) vào mục "Cần ôn lại" trên bảng điều khiển; câu lần này làm đúng thì bỏ ra.
+        recordQuizResult(
+          questions
+            .filter((q) => feedback[q.id])
+            .map((q) => {
+              const chosen = optionKey(selectedOptions[q.id] ?? "");
+              const correctAnswer = feedback[q.id].correctAnswer.toUpperCase();
+              return {
+                id: q.id,
+                lessonId: activeLesson.id,
+                lessonTitle: activeLesson.title,
+                question: q.questionText,
+                options: q.options.map((o) => ({ key: optionKey(o.id), text: o.text })),
+                correctAnswer,
+                explanation: feedback[q.id].explanation,
+                lastChosen: chosen,
+                correct: chosen === correctAnswer,
+              };
+            })
+        );
       }
     } catch {
       // Ngoại tuyến hoặc bài mẫu: giữ kết quả chấm cục bộ.
@@ -606,6 +624,24 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                                   {explanation}
                                 </div>
                               )}
+                              {isSubmitted && serverCorrect && optionKey(selected ?? "") !== serverCorrect.toUpperCase() && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onOpenAiChat(
+                                      whyWrongPrompt({
+                                        question: q.questionText,
+                                        options: q.options.map((o) => ({ key: optionKey(o.id), text: o.text })),
+                                        correctAnswer: serverCorrect.toUpperCase(),
+                                        lastChosen: optionKey(selected ?? ""),
+                                      })
+                                    )
+                                  }
+                                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-[#B8431F] ring-1 ring-[#E9A28C] hover:bg-[#CC4A25] hover:text-white hover:ring-[#CC4A25] dark:text-[#FF9C7F] dark:ring-[#7A3A28] transition-colors cursor-pointer"
+                                >
+                                  Hỏi gia sư vì sao sai →
+                                </button>
+                              )}
                             </li>
                           );
                         })}
@@ -681,7 +717,7 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                   <section className="pt-5 border-t border-[#1D2540]/10 dark:border-white/10 space-y-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h4 className={`${HEADING} text-base`}>Sổ tay của em ({lessonNotes.length})</h4>
-                      <span className="text-xs text-[#1D2540]/60 dark:text-slate-400">Lưu trên trình duyệt này</span>
+                      <span className="text-xs text-[#1D2540]/60 dark:text-slate-400">{isSynced ? "Lưu theo tài khoản, xem được trên mọi máy" : "Lưu trên trình duyệt này (đăng nhập để dùng trên mọi máy)"}</span>
                     </div>
 
                     <form onSubmit={handleSaveNote} className="space-y-2.5 rounded-3xl bg-[#FBFAF3] dark:bg-white/[0.03] ring-1 ring-[#1D2540]/8 dark:ring-white/10 p-4">
@@ -748,90 +784,6 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
                 </div>
               )}
 
-              {/* TAB 4: TEXTBOOK DIGITAL REFORMATTER */}
-              {activeTab === "textbook" && (
-                <div className="space-y-6 animate-in fade-in">
-                  <div className="p-5 rounded-2xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-600 text-white">
-                        Sách giáo khoa số hóa
-                      </span>
-                      <h3 className="text-base font-black text-slate-900 dark:text-white">
-                        Tài Liệu SGK Đi Kèm: {activeLesson.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Nội dung bài học được trích xuất và trình bày lại theo chuẩn sư phạm tương tác DMKLab
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => (window.location.href = "/books")}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition cursor-pointer shadow-xs self-start sm:self-auto shrink-0"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      <span>Mở Studio Đọc Sách Đầy Đủ</span>
-                    </button>
-                  </div>
-
-                  {/* Textbook Section Preview */}
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 bg-white dark:bg-[#070D18] font-serif leading-relaxed">
-                    <h4 className="text-lg font-black font-sans text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
-                      §1. Khái niệm phân số và tính chất cơ bản của phân số
-                    </h4>
-                    <p className="text-sm text-slate-700 dark:text-slate-300">
-                      Một chiếc bánh pizza được cắt thành 6 miếng đều nhau. Nếu em lấy đi 2 miếng, ta nói em đã lấy 2/6 chiếc bánh. Số 2 ở trên là TỬ SỐ (chỉ số phần được lấy), số 6 ở dưới là MẪU SỐ (chỉ tổng số phần bằng nhau được chia ra, mẫu số luôn khác 0).
-                    </p>
-                    <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 font-mono text-center text-sm font-bold text-blue-700 dark:text-blue-300 font-sans">
-                      a / b = (a × m) / (b × m) = (a : n) / (b : n) (m, n ≠ 0)
-                    </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-300">
-                      <strong>Tính chất vàng:</strong> Khi nhân hoặc chia cả tử và mẫu của một phân số với cùng một số tự nhiên khác 0, giá trị của phân số đó hoàn toàn KHÔNG THAY ĐỔI.
-                    </p>
-                  </div>
-
-                  {/* 3 Quick Launch Modes */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <button
-                      onClick={() => (window.location.href = "/books")}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/40 text-left space-y-1 transition cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2 text-blue-600 font-bold text-xs">
-                        <FileText className="w-4 h-4" />
-                        <span>Chế Độ E-Reader</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Đọc sách cỡ chữ lớn, màu giấy Sepia, ghi chú bên lề
-                      </p>
-                    </button>
-
-                    <button
-                      onClick={() => (window.location.href = "/books")}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-purple-500 bg-slate-50 dark:bg-slate-800/40 text-left space-y-1 transition cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2 text-purple-600 font-bold text-xs">
-                        <Presentation className="w-4 h-4" />
-                        <span>Chế Độ Trình Chiếu</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Chiếu slide giảng dạy 16:9 toàn màn hình cho lớp học
-                      </p>
-                    </button>
-
-                    <button
-                      onClick={() => (window.location.href = "/books")}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 bg-slate-50 dark:bg-slate-800/40 text-left space-y-1 transition cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2 text-emerald-600 font-bold text-xs">
-                        <Network className="w-4 h-4" />
-                        <span>Sơ Đồ & Công Thức</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Bản đồ khái niệm phân nhánh và bảng công thức ôn tập
-                      </p>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

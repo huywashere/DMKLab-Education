@@ -39,7 +39,8 @@ class AccountServiceTest {
     void setUp() {
         service = new AccountService(users, encoder, email, new OneTimeCodeService(store), store,
                 mock(LearningProgressRepository.class), mock(ChatSessionRepository.class), mock(ChatMessageRepository.class),
-                mock(LoginSessionRepository.class), "https://web.example.test/");
+                mock(LoginSessionRepository.class), mock(com.example.learning.progress.service.StudyDataService.class),
+                "https://web.example.test/");
         child = User.builder().id(UUID.randomUUID()).username("be_na").email("na@example.test").fullName("Bé <Na>")
                 .role(UserRole.STUDENT).passwordHash(encoder.encode("Mat-khau-cua-na")).active(true)
                 .birthYear(2016).parentEmail("me@example.test").consentStatus("PENDING")
