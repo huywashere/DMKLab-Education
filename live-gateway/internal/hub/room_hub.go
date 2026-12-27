@@ -117,7 +117,7 @@ func (h *RoomHub) HandleClientMessage(client *Client, msg InboundMessage) {
 			h.LeaveRoom(client, msg.LessonID)
 		}
 
-	// Không có chat giữa học sinh: phòng chat mở cho trẻ em cần kiểm duyệt và che thông tin cá nhân trước.
+		// Không có chat giữa học sinh: phòng chat mở cho trẻ em cần kiểm duyệt và che thông tin cá nhân trước.
 	}
 }
 

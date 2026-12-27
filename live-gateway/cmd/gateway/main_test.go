@@ -100,10 +100,10 @@ func TestConnectionWithoutValidAuthIsClosed(t *testing.T) {
 	srv, _ := startGateway(t, backend.URL)
 
 	cases := map[string]any{
-		"wrong token":       map[string]string{"type": "AUTH", "token": "stolen-or-expired"},
-		"no auth first":     map[string]any{"type": "HEARTBEAT", "lessonId": "lesson-1", "positionSeconds": 30},
-		"empty token":       map[string]string{"type": "AUTH"},
-		"chat before auth":  map[string]string{"type": "CHAT", "lessonId": "lesson-1", "text": "hi"},
+		"wrong token":      map[string]string{"type": "AUTH", "token": "stolen-or-expired"},
+		"no auth first":    map[string]any{"type": "HEARTBEAT", "lessonId": "lesson-1", "positionSeconds": 30},
+		"empty token":      map[string]string{"type": "AUTH"},
+		"chat before auth": map[string]string{"type": "CHAT", "lessonId": "lesson-1", "text": "hi"},
 	}
 	for name, first := range cases {
 		c, _, err := dial(t, srv, origin)
