@@ -57,7 +57,14 @@ export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocume
   useEffect(() => {
     let alive = true;
     api.getLibraryDocuments()
-      .then((d) => { if (alive) setBooks(d); })
+      .then((d) => {
+        if (!alive) return;
+        setBooks(d);
+        // Ô tìm kiếm trên thanh điều hướng mở thẳng một cuốn bằng /books?sach=<id>.
+        const id = new URLSearchParams(window.location.search).get("sach");
+        const hit = id ? d.find((b) => b.id === id) : undefined;
+        if (hit) setReading(hit);
+      })
       .catch((e) => { if (alive) { setBooks([]); setError(e instanceof Error ? e.message : "Không tải được thư viện."); } });
     return () => { alive = false; };
   }, []);

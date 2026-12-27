@@ -340,6 +340,32 @@ export interface ContactMessage {
   handledAt: string | null;
 }
 
+export type ArticleCategory = "math" | "ai" | "skills" | "parents";
+
+/** Bài viết công khai (danh sách không kèm nội dung). */
+export interface ArticleSummary {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: ArticleCategory;
+  coverUrl: string | null;
+  authorName: string;
+  readMinutes: number;
+  publishedAt: string;
+}
+
+/** Bài viết trong trang quản trị, gồm cả bản nháp. */
+export interface AdminArticle extends Omit<ArticleSummary, "publishedAt"> {
+  content: string;
+  status: "DRAFT" | "PUBLISHED";
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdminArticleInput = Pick<AdminArticle, "title" | "excerpt" | "content" | "category" | "coverUrl" | "authorName" | "status">;
+
 export interface BackendAuditLog {
   id: string;
   userId?: string;
@@ -1709,6 +1735,34 @@ export const api = {
   async setContactMessageStatus(id: string, status: ContactMessage["status"]): Promise<ContactMessage> {
     return (await authedJson<ContactMessage>(`/admin/contact-messages/${encodeURIComponent(id)}/status`,
       { method: "PATCH", body: JSON.stringify({ status }) }, "Không thể cập nhật tin nhắn.")).data;
+  },
+
+  /** Bài viết đã xuất bản, mới nhất trước (không cần đăng nhập). */
+  async getArticles(limit = 50): Promise<ArticleSummary[]> {
+    const res = await fetch(`${API_BASE}/public/articles?limit=${limit}`);
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được bài viết.");
+    return json.data as ArticleSummary[];
+  },
+
+  async getArticle(slug: string): Promise<{ summary: ArticleSummary; content: string }> {
+    const res = await fetch(`${API_BASE}/public/articles/${encodeURIComponent(slug)}`);
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được bài viết.");
+    return json.data;
+  },
+
+  async getAdminArticles(): Promise<AdminArticle[]> {
+    return (await authedJson<AdminArticle[]>("/admin/articles", { method: "GET" }, "Không thể tải bài viết.")).data;
+  },
+
+  async saveAdminArticle(input: AdminArticleInput, id?: string): Promise<AdminArticle> {
+    return (await authedJson<AdminArticle>(id ? `/admin/articles/${encodeURIComponent(id)}` : "/admin/articles",
+      { method: id ? "PUT" : "POST", body: JSON.stringify(input) }, "Không lưu được bài viết.")).data;
+  },
+
+  async deleteAdminArticle(id: string): Promise<void> {
+    await authedJson<null>(`/admin/articles/${encodeURIComponent(id)}`, { method: "DELETE" }, "Không xoá được bài viết.");
   },
 
   async setAdminLessonPublication(id: string, published: boolean): Promise<AdminLesson> {

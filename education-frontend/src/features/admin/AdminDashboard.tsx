@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit3,
+  FileText,
   GraduationCap,
   Mail,
   MessageSquare,
@@ -37,6 +38,7 @@ import { AdminSecurityPanel } from "@/features/admin/AdminSecurityPanel";
 import { KnowledgeBasePanel } from "@/features/admin/KnowledgeBasePanel";
 import { AdminLessonEditor } from "@/features/admin/AdminLessonEditor";
 import { AdminContactInbox } from "@/features/admin/AdminContactInbox";
+import { AdminArticles } from "@/features/admin/AdminArticles";
 import { AdminAiConversations } from "@/features/admin/AdminAiConversations";
 import { CloudLibrary } from "@/features/books/CloudLibrary";
 import { AdminOpsPanel } from "@/features/admin/AdminOpsPanel";
@@ -52,6 +54,7 @@ export type AdminTabType =
   | "curriculum"
   | "rbac"
   | "contact"
+  | "articles"
   | "ai_questions"
   | "teacher"
   | "parent"
@@ -376,6 +379,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               { key: "ai_quality", label: "Kiểm Định Chất Lượng AI K-12", icon: CheckCircle2 },
               { key: "curriculum", label: "Quản Lý Bài Học & Phân Trang", icon: BookOpen },
               { key: "media", label: "Tối Ưu CDN, HLS & Caching", icon: Video },
+              { key: "articles", label: "Bài viết", icon: FileText },
               { key: "rbac", label: "Người Dùng & Phân Quyền", icon: Users },
     { key: "contact", label: "Hộp Thư Liên Hệ", icon: Mail },
               { key: "ai_questions", label: "Hỏi Đáp Gia Sư AI", icon: MessageSquare },
@@ -425,6 +429,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Bên dưới: mọi tài liệu đang có trên Cloudinary (kể cả tệp tải thẳng trên trang Cloudinary), như học sinh thấy ở trang Sách. */}
       {activeTab === "media" && (<><AdminMediaPanel onActivity={refreshAuditLogs} /><CloudLibrary /></>)}
       {activeTab === "contact" && <AdminContactInbox onActivity={refreshAuditLogs} />}
+      {activeTab === "articles" && <AdminArticles onActivity={refreshAuditLogs} />}
       {activeTab === "ai_questions" && <AdminAiConversations onActivity={refreshAuditLogs} />}
 
       {activeTab === "security" && (<><AdminSecurityPanel /><AdminOpsPanel onActivity={refreshAuditLogs} /></>)}

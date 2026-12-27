@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { HomeHero } from "./home/HomeHero";
 import { GradeExplorer } from "./home/GradeExplorer";
 import { SubjectMarquee } from "./home/SubjectMarquee";
+import { HomeArticles } from "./home/HomeArticles";
 import { FeatureShowcase } from "./home/FeatureShowcase";
 
 interface HomepageProps {
@@ -54,6 +55,7 @@ export const Homepage: React.FC<HomepageProps> = ({
       <SubjectMarquee isVi={isVi} />
 
       <FeatureShowcase isVi={isVi} onTryLesson={tryLesson} onOpenAiChat={onOpenAiChat} />
+      <HomeArticles isVi={isVi} />
     </div>
   );
 };

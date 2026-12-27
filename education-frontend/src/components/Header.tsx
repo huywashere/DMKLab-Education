@@ -27,6 +27,13 @@ import {
 } from "@/components/icons";
 import {
   PiArrowRightBold,
+  PiArticleDuotone,
+  PiBookBookmarkDuotone,
+  PiChatsCircleDuotone,
+  PiEnvelopeSimpleDuotone,
+  PiHouseDuotone,
+  PiInfoDuotone,
+  PiNewspaperDuotone,
   PiBookmarkSimpleDuotone,
   PiBookOpenTextDuotone,
   PiBooksDuotone,
@@ -42,8 +49,29 @@ import {
   PiTranslateDuotone,
   PiUserCircleDuotone,
 } from "react-icons/pi";
-import { api } from "@/lib/api";
-import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { api, type ArticleSummary, type LibraryDocument } from "@/lib/api";
+import type { IconType } from "react-icons";
+
+/** Một dòng kết quả trong hộp tìm kiếm (trang, bài học, bài viết hoặc sách). */
+type SearchHit = { key: string; title: string; sub: string; Icon: IconType; tone: string; run: () => void };
+
+/** Bỏ dấu tiếng Việt để "phan so" khớp "phân số". */
+const foldVi = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
+const matchesAll = (words: string[], text: string) => {
+  const folded = foldVi(text);
+  return words.every((w) => folded.includes(w));
+};
+
+/** Các trang của web, kèm từ khoá hay gõ; href rỗng nghĩa là mở gia sư AI. */
+const SITE_PAGES: { vi: string; en: string; keywords: string; href?: string; Icon: IconType }[] = [
+  { vi: "Trang chủ", en: "Home", keywords: "home bat dau hoc", href: "/", Icon: PiHouseDuotone },
+  { vi: "Bài viết", en: "Articles", keywords: "blog meo hoc cam nang phu huynh tin tuc", href: "/articles", Icon: PiNewspaperDuotone },
+  { vi: "Tủ sách", en: "Books", keywords: "sach giao khoa sgk thu vien tai lieu pdf", href: "/books", Icon: PiBooksDuotone },
+  { vi: "Bảng điều khiển", en: "Dashboard", keywords: "tien do hoc tap chuoi ngay diem", href: "/dashboard", Icon: PiChartLineUpDuotone },
+  { vi: "Giới thiệu", en: "About", keywords: "ve chung toi doi ngu su menh dmklab", href: "/about", Icon: PiInfoDuotone },
+  { vi: "Liên hệ", en: "Contact", keywords: "ho tro email dien thoai gop y truong hoc hop tac", href: "/contact", Icon: PiEnvelopeSimpleDuotone },
+  { vi: "Hỏi gia sư AI", en: "Ask the AI tutor", keywords: "ai chatbot tro ly hoi bai giai bai", Icon: PiChatsCircleDuotone },
+];import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useTheme } from "@/lib/theme/ThemeContext";
 import { useBookmarks } from "@/lib/bookmarks/BookmarksContext";
 import { useAccessibility } from "@/lib/a11y/AccessibilityContext";
@@ -193,22 +221,105 @@ export const Header: React.FC<HeaderProps> = ({
           if (!cancelled)
             setRemoteSearch({ term: trimmedTerm, lessons: [], error: "Không tìm được bài học. Vui lòng thử lại." });
         });
-    }, 250);
+    }, 150);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
   }, [trimmedTerm]);
 
+  // Bài viết và sách được tải một lần khi mở hộp tìm lần đầu, rồi lọc ngay trong trình duyệt (không chờ mạng).
+  const [siteData, setSiteData] = useState<{ articles: ArticleSummary[]; books: LibraryDocument[] } | null>(null);
+  useEffect(() => {
+    if (!commandPaletteOpen || siteData) return;
+    let cancelled = false;
+    Promise.all([api.getArticles(100).catch(() => []), api.getLibraryDocuments().catch(() => [])]).then(([articles, books]) => {
+      if (!cancelled) setSiteData({ articles, books });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [commandPaletteOpen, siteData]);
+
   const isSearching = trimmedTerm.length >= 2 && remoteSearch.term !== trimmedTerm;
   const searchError = isSearching ? null : remoteSearch.error;
-  const searchResults: Lesson[] =
-    trimmedTerm.length < 2 ? featuredLessons.slice(0, 4) : isSearching ? [] : remoteSearch.lessons;
+  const isEn = lang === "en";
+  const goTo = (href: string) => () => {
+    window.location.href = href;
+  };
+  const lessonHit = (lesson: Lesson): SearchHit => {
+    const subject = (lesson.subjectName ?? "").toLowerCase();
+    const [Icon, tone] = /toán|math/.test(subject)
+      ? [PiMathOperationsDuotone, "bg-[#E8E4FC] text-[#3A2F8F]"]
+      : /hoá|hóa|lý|sinh|khoa học|công nghệ|tin/.test(subject)
+        ? [PiFlaskDuotone, "bg-[#DDF0E9] text-[#1F5B48]"]
+        : /văn|anh|sử|địa|việt/.test(subject)
+          ? [PiBookOpenTextDuotone, "bg-[#FCE4DB] text-[#8A3A22]"]
+          : [PiPlayCircleDuotone, "bg-[#EEF7B8] text-[#3D4A0B]"];
+    return {
+      key: `l-${lesson.id}`,
+      title: lesson.title,
+      sub: [lesson.subjectName, lesson.gradeName].filter(Boolean).join(" · ") || lesson.description || "Bài học",
+      Icon,
+      tone,
+      run: () => onSelectLesson?.(lesson),
+    };
+  };
+  const words = trimmedTerm.length >= 2 ? foldVi(trimmedTerm).split(/\s+/).filter(Boolean) : [];
+  const lessonHits = (trimmedTerm.length < 2 ? featuredLessons.slice(0, 4) : isSearching ? [] : remoteSearch.lessons).map(lessonHit);
+  const searchGroups: { label: string; hits: SearchHit[] }[] =
+    words.length === 0
+      ? [{ label: isEn ? "New lessons" : "Bài học mới", hits: lessonHits }]
+      : [
+          {
+            label: isEn ? "Pages" : "Trang",
+            hits: SITE_PAGES.filter((p) => matchesAll(words, `${p.vi} ${p.en} ${p.keywords}`))
+              .slice(0, 4)
+              .map((p) => ({
+                key: `p-${p.href ?? "ai"}`,
+                title: isEn ? p.en : p.vi,
+                sub: p.href ?? (isEn ? "Opens the AI tutor chat" : "Mở khung chat gia sư"),
+                Icon: p.Icon,
+                tone: "bg-[#F4F2EA] text-[#1D2540] dark:bg-white/10 dark:text-white",
+                run: p.href ? goTo(p.href) : onOpenAiChat,
+              })),
+          },
+          { label: isEn ? "Lessons" : "Bài học", hits: lessonHits },
+          {
+            label: isEn ? "Articles" : "Bài viết",
+            hits: (siteData?.articles ?? [])
+              .filter((a) => matchesAll(words, `${a.title} ${a.excerpt} ${a.authorName}`))
+              .slice(0, 4)
+              .map((a) => ({
+                key: `a-${a.id}`,
+                title: a.title,
+                sub: `${a.authorName} · ${a.readMinutes} ${isEn ? "min read" : "phút đọc"}`,
+                Icon: PiArticleDuotone,
+                tone: "bg-[#E8E4FC] text-[#3A2F8F]",
+                run: goTo(`/articles?bai=${encodeURIComponent(a.slug)}`),
+              })),
+          },
+          {
+            label: isEn ? "Books" : "Sách",
+            hits: (siteData?.books ?? [])
+              .filter((b) => matchesAll(words, `${b.title} ${b.subject ?? ""} ${b.category}`))
+              .slice(0, 5)
+              .map((b) => ({
+                key: `b-${b.id}`,
+                title: b.title,
+                sub: [b.category, b.subject].filter(Boolean).join(" · "),
+                Icon: PiBookBookmarkDuotone,
+                tone: "bg-[#FCE4DB] text-[#8A3A22]",
+                run: goTo(`/books?sach=${encodeURIComponent(b.id)}`),
+              })),
+          },
+        ].filter((g) => g.hits.length > 0);
+  const searchResults = searchGroups.flatMap((g) => g.hits);
   const activeResult = Math.min(activeIndex, searchResults.length - 1);
-  const pickResult = (lesson: Lesson) => {
-    onSelectLesson?.(lesson);
+  const pickResult = (hit: SearchHit) => {
     setCommandPaletteOpen(false);
     setSearchTerm("");
+    hit.run();
   };
   const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (searchResults.length === 0) return;
@@ -221,7 +332,6 @@ export const Header: React.FC<HeaderProps> = ({
       pickResult(searchResults[activeResult]);
     }
   };
-  const isEn = lang === "en";
   // Chọn cấp học: đặt lớp đầu cấp rồi cuộn tới khu "Học theo lớp" trên trang chủ.
   const pickGrade = (g: number) => {
     onSelectGrade({
@@ -668,64 +778,71 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="px-3 sm:px-4 pb-3 max-h-[min(60vh,26rem)] overflow-y-auto">
-              <p className="px-2 mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]" aria-live="polite">
-                {trimmedTerm.length >= 2
-                  ? isSearching
-                    ? isEn ? "Searching…" : "Đang tìm…"
-                    : searchError ?? (isEn ? `${searchResults.length} results` : `${searchResults.length} kết quả cho “${trimmedTerm}”`)
-                  : isEn ? "New lessons" : "Bài học mới"}
+              <p className="sr-only" aria-live="polite">
+                {trimmedTerm.length >= 2 ? (isEn ? `${searchResults.length} results` : `${searchResults.length} kết quả`) : ""}
               </p>
 
-              {!isSearching && !searchError && trimmedTerm.length >= 2 && searchResults.length === 0 && (
+              {trimmedTerm.length >= 2 && searchResults.length === 0 && (
                 <div className="mx-1 mb-1 rounded-[20px] bg-white dark:bg-white/5 px-4 py-8 text-center">
-                  <p className="font-bold">{isEn ? "No lessons found" : "Chưa có bài học nào khớp"}</p>
-                  <p className="mt-1 text-sm text-[#525569] dark:text-slate-400">
-                    {isEn ? "Try another word, or ask the AI tutor." : "Thử từ khác, hoặc hỏi gia sư AI nhé."}
+                  <p className="font-bold">
+                    {isSearching ? (isEn ? "Searching…" : "Đang tìm…") : searchError ?? (isEn ? "Nothing found" : "Chưa có kết quả nào khớp")}
                   </p>
+                  {!isSearching && (
+                    <p className="mt-1 text-sm text-[#525569] dark:text-slate-400">
+                      {isEn ? "Try another word, or ask the AI tutor." : "Thử từ khác, hoặc hỏi gia sư AI nhé."}
+                    </p>
+                  )}
                 </div>
               )}
 
               <ul id="global_command_results" role="listbox" className="space-y-1">
-                {searchResults.map((lesson, i) => {
-                  const subject = (lesson.subjectName ?? "").toLowerCase();
-                  // Icon và màu theo nhóm môn.
-                  const [Icon, tone] = /toán|math/.test(subject)
-                    ? [PiMathOperationsDuotone, "bg-[#E8E4FC] text-[#3A2F8F]"]
-                    : /hoá|hóa|lý|sinh|khoa học|công nghệ|tin/.test(subject)
-                      ? [PiFlaskDuotone, "bg-[#DDF0E9] text-[#1F5B48]"]
-                      : /văn|anh|sử|địa|việt/.test(subject)
-                        ? [PiBookOpenTextDuotone, "bg-[#FCE4DB] text-[#8A3A22]"]
-                        : [PiPlayCircleDuotone, "bg-[#EEF7B8] text-[#3D4A0B]"];
-                  const active = i === activeResult;
+                {searchGroups.map((group) => {
+                  const offset = searchResults.indexOf(group.hits[0]);
                   return (
-                    <li
-                      key={lesson.id}
-                      id={`search-opt-${i}`}
-                      role="option"
-                      aria-selected={active}
-                      onMouseEnter={() => setActiveIndex(i)}
-                      onClick={() => pickResult(lesson)}
-                      className={`flex items-center gap-3 px-2 py-2 rounded-[18px] cursor-pointer transition-colors ${
-                        active ? "bg-white dark:bg-white/[0.07] ring-1 ring-[#E8E5DA] dark:ring-white/10" : ""
-                      }`}
-                    >
-                      <span className={`w-11 h-11 rounded-[14px] grid place-items-center shrink-0 ${tone}`}>
-                        <Icon className="w-5 h-5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-bold truncate">{lesson.title}</span>
-                        <span className="block text-xs text-[#6B6E83] dark:text-slate-400 truncate">
-                          {[lesson.subjectName, lesson.gradeName].filter(Boolean).join(" · ") || lesson.description || "Bài học"}
-                        </span>
-                      </span>
-                      <span
-                        className={`w-8 h-8 rounded-full grid place-items-center shrink-0 bg-[#CC4A25] text-white transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
-                      >
-                        <PiArrowRightBold className="w-3.5 h-3.5" />
-                      </span>
+                    <li key={group.label} role="presentation">
+                      <p className="px-2 pt-2 pb-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]">
+                        {group.label}
+                      </p>
+                      <ul role="group" aria-label={group.label} className="space-y-1">
+                        {group.hits.map((hit, j) => {
+                          const i = offset + j;
+                          const active = i === activeResult;
+                          return (
+                            <li
+                              key={hit.key}
+                              id={`search-opt-${i}`}
+                              role="option"
+                              aria-selected={active}
+                              onMouseEnter={() => setActiveIndex(i)}
+                              onClick={() => pickResult(hit)}
+                              className={`flex items-center gap-3 px-2 py-2 rounded-[18px] cursor-pointer transition-colors ${
+                                active ? "bg-white dark:bg-white/[0.07] ring-1 ring-[#E8E5DA] dark:ring-white/10" : ""
+                              }`}
+                            >
+                              <span className={`w-11 h-11 rounded-[14px] grid place-items-center shrink-0 ${hit.tone}`}>
+                                <hit.Icon className="w-5 h-5" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[15px] font-bold truncate">{hit.title}</span>
+                                <span className="block text-xs text-[#6B6E83] dark:text-slate-400 truncate">{hit.sub}</span>
+                              </span>
+                              <span
+                                className={`w-8 h-8 rounded-full grid place-items-center shrink-0 bg-[#CC4A25] text-white transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
+                              >
+                                <PiArrowRightBold className="w-3.5 h-3.5" />
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </li>
                   );
                 })}
+                {trimmedTerm.length >= 2 && isSearching && searchResults.length > 0 && (
+                  <li role="presentation" className="px-2 py-2 text-xs font-semibold text-[#6B6E83] dark:text-slate-400">
+                    {isEn ? "Searching lessons…" : "Đang tìm thêm bài học…"}
+                  </li>
+                )}
               </ul>
             </div>
 
