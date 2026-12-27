@@ -46,7 +46,7 @@ const VideoMock: React.FC<{ isVi: boolean }> = ({ isVi }) => (
     </div>
     <div className="p-4 flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-[#6B6B6B] dark:text-slate-400">{isVi ? "Ví dụ minh hoạ" : "Illustration"}</p>
+        <p className="text-xs font-semibold text-[#6B6B6B] dark:text-slate-400">{isVi ? "Ví dụ minh hoạ" : "Illustration"}</p>
         <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{isVi ? "Học tiếp từ phút 04:12" : "Resume at 04:12"}</p>
       </div>
       <span className="px-3 py-1.5 rounded-full bg-[#111111] dark:bg-white text-white dark:text-[#111111] text-xs font-semibold shrink-0">{isVi ? "Học tiếp" : "Resume"}</span>
@@ -99,7 +99,7 @@ const QuizMock: React.FC<{ isVi: boolean }> = ({ isVi }) => {
         </div>
       </div>
       <div className="px-4 sm:px-5 pb-5 pt-1 space-y-2.5 border-t border-slate-100 dark:border-slate-800" role="img" aria-label={isVi ? "4 mức độ thành thạo" : "4 mastery levels"}>
-        <p className="pt-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isVi ? "Mức độ thành thạo" : "Mastery"}</p>
+        <p className="pt-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{isVi ? "Mức độ thành thạo" : "Mastery"}</p>
         {levels.map((lv) => (
           <div key={lv.label} className="flex items-center gap-3">
             <span className="w-20 text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">{lv.label}</span>
@@ -201,8 +201,8 @@ export const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isVi, onTryLes
                   </span>
                   <p className={EYEBROW}>{row.eyebrow}</p>
                 </div>
-                <h3 className={`text-3xl sm:text-[40px] leading-[1.15] ${HEADING}`}>{row.title}</h3>
-                <p className="text-base sm:text-[17px] text-[#4A5068] dark:text-slate-300 leading-relaxed">{row.desc}</p>
+                <h3 className={`text-[28px] sm:text-4xl leading-[1.2] ${HEADING}`}>{row.title}</h3>
+                <p className="text-base sm:text-lg text-[#4A5068] dark:text-slate-300 leading-relaxed">{row.desc}</p>
                 <button
                   type="button"
                   onClick={row.onClick}

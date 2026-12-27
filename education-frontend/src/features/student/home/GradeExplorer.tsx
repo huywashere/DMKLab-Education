@@ -211,7 +211,7 @@ export const GradeExplorer: React.FC<GradeExplorerProps> = ({ isVi, selectedGrad
                       {openingId === s.id ? <Loader size={24} label={isVi ? "Đang mở bài học" : "Opening lesson"} /> : subjectMark(s.name)}
                     </span>
                     <span>
-                      <span className={`block text-base sm:text-xl font-extrabold tracking-[-0.01em] leading-snug line-clamp-2 ${tone.ink}`}>{s.name}</span>
+                      <span className={`block text-base sm:text-xl font-bold leading-snug line-clamp-2 ${tone.ink}`}>{s.name}</span>
                       <span className={`mt-1 flex items-center gap-1 text-xs sm:text-sm font-semibold opacity-80 ${tone.ink}`}>
                         {isVi ? "Vào bài đầu tiên" : "Open first lesson"}
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

@@ -9,7 +9,7 @@ export const PASTEL = [
 /** Nhãn nhỏ viết hoa màu san hô phía trên tiêu đề (đủ tương phản 4.5:1 trên nền kem). */
 export const EYEBROW = "text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F] dark:text-[#FF9C7F]";
 /** Tiêu đề khối: chữ đậm, màu xanh than. */
-export const HEADING = "font-extrabold tracking-[-0.015em] text-[#1D2540] dark:text-white text-balance";
+export const HEADING = "font-bold tracking-[-0.015em] text-[#1D2540] dark:text-white text-balance";
 /** Nút chính san hô (chữ trắng đạt 4.5:1). */
 export const CORAL_BTN =
   "inline-flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-[#CC4A25] hover:bg-[#B53F1E] text-white text-sm font-bold transition-colors cursor-pointer";

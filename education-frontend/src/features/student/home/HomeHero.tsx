@@ -142,7 +142,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                 </span>
                 <span className="min-w-0">
                   <span className={`block text-sm font-bold ${PASTEL[i].ink}`}>{f.t}</span>
-                  <span className={`block text-xs opacity-80 ${PASTEL[i].ink}`}>{f.d}</span>
+                  <span className={`block text-[13px] leading-snug opacity-80 ${PASTEL[i].ink}`}>{f.d}</span>
                 </span>
               </li>
             ))}
@@ -226,7 +226,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             ].map((s, i) => (
               <div key={s.n} className={`rounded-[28px] p-5 sm:p-6 flex flex-col ${PASTEL[i].card}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className={`text-xl sm:text-2xl font-extrabold tracking-[-0.01em] ${PASTEL[i].ink}`}>{s.t}</h3>
+                  <h3 className={`text-xl sm:text-2xl font-bold ${PASTEL[i].ink}`}>{s.t}</h3>
                   <span className={`shrink-0 w-10 h-10 rounded-xl grid place-items-center text-sm font-extrabold ${PASTEL[i].chip} ${PASTEL[i].ink}`}>{s.n}</span>
                 </div>
                 <p className={`mt-2 text-sm leading-relaxed opacity-85 ${PASTEL[i].ink}`}>{s.d}</p>
@@ -270,7 +270,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                     </span>
                     <span className="block px-2 pt-3 pb-2">
                       {lesson.subjectName && (
-                        <span className={`inline-block max-w-full truncate px-2.5 py-0.5 rounded-full text-[11px] font-bold ${tone.chip} ${tone.ink}`}>
+                        <span className={`inline-block max-w-full truncate px-2.5 py-0.5 rounded-full text-xs font-semibold ${tone.chip} ${tone.ink}`}>
                           {lesson.subjectName}
                         </span>
                       )}
