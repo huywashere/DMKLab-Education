@@ -1,26 +1,59 @@
-import styles from "./AiTutorMascot.module.css";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import "./AiTutorMascot.css";
 
 interface AiTutorMascotProps {
   className?: string;
+  interactive?: boolean;
 }
 
 /** DMKLab's own animated AI tutor mark, shared by the feature and navigation. */
-export function AiTutorMascot({ className = "" }: AiTutorMascotProps) {
+export function AiTutorMascot({ className = "", interactive = false }: AiTutorMascotProps) {
+  const [celebrating, setCelebrating] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+  }, []);
+
+  const celebrate = () => {
+    if (!interactive) return;
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    setCelebrating(false);
+    requestAnimationFrame(() => setCelebrating(true));
+    resetTimer.current = setTimeout(() => setCelebrating(false), 1500);
+  };
+
   return (
-    <span className={`${styles.mascot} ${className}`} aria-hidden="true">
+    <span
+      className={`dmk-ai-mascot ${celebrating ? "dmk-ai-mascot-celebrating" : ""} ${interactive ? "dmk-ai-mascot-interactive" : ""} ${className}`}
+      aria-hidden={interactive ? undefined : true}
+      aria-label={interactive ? "Chạm để gia sư AI chào em" : undefined}
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={interactive ? celebrate : undefined}
+      onKeyDown={interactive ? (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          celebrate();
+        }
+      } : undefined}
+    >
       <svg viewBox="0 0 100 100" fill="none" role="presentation">
         <defs>
-          <linearGradient id="dmkTutorGreen" x1="18" y1="16" x2="82" y2="86" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#16C883" />
-            <stop offset=".57" stopColor="#5DD940" />
-            <stop offset="1" stopColor="#C9E73F" />
+          <linearGradient id="dmkTutorGreen" x1="50" y1="8" x2="54" y2="95" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#18C960" />
+            <stop offset=".53" stopColor="#48D53E" />
+            <stop offset="1" stopColor="#B9E52D" />
           </linearGradient>
         </defs>
-        <path className={styles.body} d="M50 7C61 7 64 20 71 26C77 32 89 34 91 46C93 57 81 63 77 70C73 78 73 90 61 93C51 96 44 87 35 84C26 81 12 80 9 69C6 59 17 51 18 43C20 34 16 23 26 18C34 13 40 7 50 7Z" fill="url(#dmkTutorGreen)" />
-        <g className={styles.eye}>
-          <path d="M37 34C37 27 43 23 50 23H58C65 23 69 28 69 35V48H37V34Z" fill="white" />
-          <path d="M50 30H58V46H50V30Z" fill="#172A22" />
+        <path className="dmk-ai-mascot-body" d="M50 5C61 5 67 16 74 26C81 36 92 41 94 52C96 63 85 70 76 77C67 84 62 95 51 96C40 97 34 86 25 78C15 70 5 65 5 54C5 43 16 37 24 28C32 18 39 5 50 5Z" fill="url(#dmkTutorGreen)" />
+        <g className="dmk-ai-mascot-eye">
+          <path d="M31 28H69V58H31V28Z" fill="white" />
+          <path className="dmk-ai-mascot-pupil" d="M43 28H59V48H43V28Z" fill="#152820" />
         </g>
+        <path className="dmk-ai-mascot-smile" d="M37 67C46 76 58 76 66 66" stroke="#258B38" strokeWidth="3" strokeLinecap="round" />
       </svg>
     </span>
   );

@@ -1,0 +1,63 @@
+.dmk-ai-mascot {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  transform-origin: 50% 80%;
+  animation: dmk-ai-breathe 3.2s ease-in-out infinite;
+}
+.dmk-ai-mascot-interactive { cursor: pointer; border-radius: 50%; }
+.dmk-ai-mascot-interactive:focus-visible { outline: 3px solid #23876a; outline-offset: 5px; }
+.dmk-ai-mascot-interactive:hover { filter: drop-shadow(0 6px 7px rgba(57, 176, 71, .17)); animation: dmk-ai-hello 650ms ease-in-out both; }
+.dmk-ai-mascot-celebrating { animation: dmk-ai-spin 900ms cubic-bezier(.32,.03,.29,1.04) both; }
+.dmk-ai-mascot-interactive.dmk-ai-mascot-celebrating { animation: dmk-ai-spin 900ms cubic-bezier(.32,.03,.29,1.04) both; }
+.dmk-ai-mascot svg { width: 100%; height: 100%; overflow: visible; }
+.dmk-ai-mascot-body { transform-origin: 50% 70%; animation: dmk-ai-wobble 4.5s ease-in-out infinite; }
+.dmk-ai-mascot-eye { transform-origin: 50% 42%; animation: dmk-ai-blink 5.1s ease-in-out infinite; }
+.dmk-ai-mascot-pupil { animation: dmk-ai-look 4.5s ease-in-out infinite; }
+.dmk-ai-mascot-smile { opacity: 0; transform-origin: 50% 72%; transform: scale(.6); transition: opacity 180ms ease, transform 180ms ease; }
+.dmk-ai-mascot-celebrating .dmk-ai-mascot-smile { opacity: 1; transform: scale(1); }
+.dmk-ai-mascot-celebrating .dmk-ai-mascot-eye { animation: dmk-ai-happy-eye 900ms ease-in-out both; }
+.dmk-ai-tutor-trigger:hover .dmk-ai-mascot,
+.dmk-ai-tutor-trigger:focus-visible .dmk-ai-mascot { animation: dmk-ai-hello 650ms ease-in-out both; }
+.dmk-ai-tutor-trigger:hover .dmk-ai-mascot-smile,
+.dmk-ai-tutor-trigger:focus-visible .dmk-ai-mascot-smile { opacity: 1; transform: scale(1); }
+.dmk-ai-tutor-trigger:hover .dmk-ai-mascot-eye,
+.dmk-ai-tutor-trigger:focus-visible .dmk-ai-mascot-eye { animation: dmk-ai-happy-eye 900ms ease-in-out both; }
+
+@keyframes dmk-ai-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5%) scale(1.035, .97); }
+}
+@keyframes dmk-ai-wobble {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@keyframes dmk-ai-blink {
+  0%, 43%, 46%, 100% { transform: scaleY(1); }
+  44.5% { transform: scaleY(.08); }
+}
+@keyframes dmk-ai-look {
+  0%, 30%, 100% { transform: translateX(0); }
+  45%, 65% { transform: translateX(-4px); }
+}
+@keyframes dmk-ai-spin {
+  0% { transform: rotate(0) scale(1); }
+  35% { transform: rotate(150deg) scale(.82, 1.12); }
+  70% { transform: rotate(330deg) scale(1.1, .86); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes dmk-ai-hello {
+  0% { transform: translateY(0) rotate(0) scale(1); }
+  40% { transform: translateY(-3px) rotate(-8deg) scale(1.04); }
+  72% { transform: translateY(-1px) rotate(5deg) scale(.98); }
+  100% { transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes dmk-ai-happy-eye {
+  0%, 100% { transform: scaleY(1); }
+  48% { transform: scaleY(.24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmk-ai-mascot, .dmk-ai-mascot-body, .dmk-ai-mascot-eye, .dmk-ai-mascot-pupil { animation: none; }
+}
