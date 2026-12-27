@@ -137,6 +137,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
   ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const replySeq = useRef(0);
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [alert, setAlert] = useState<string | null>(null);
   const [models, setModels] = useState<{ id: string; model: string; vision: boolean }[]>(FALLBACK_MODELS);
@@ -340,6 +341,17 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
     const sendText =
       currentUser && lastMsg?.id.startsWith("nudge-") && text.length < 1800 ? `(Em trả lời câu thầy/cô hỏi: "${lastMsg.content}")\n${text}` : text;
 
+    // Câu trả lời hiện dần vào một tin nháp, xong thì thay bằng tin đầy đủ (gợi ý, đáp án, model).
+    const replyId = `a-stream-${++replySeq.current}`;
+    let draft = "";
+    const showDraft = (content: string) =>
+      setMessages((prev) =>
+        prev.some((m) => m.id === replyId)
+          ? prev.map((m) => (m.id === replyId ? { ...m, content } : m))
+          : [...prev, { id: replyId, role: "assistant", content, timestamp: time() }]
+      );
+    const dropDraft = () => setMessages((prev) => prev.filter((m) => m.id !== replyId));
+
     try {
       const res = await api.sendLearningChat(sendText, activeLessonId, sessionId, {
         mode: "SOLVE",
@@ -349,12 +361,17 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         preferredModel: preferredModel || undefined,
         imageDataUrl: attached ?? undefined,
         history: guestHistory,
+        onDelta: (t) => showDraft((draft += t)),
+        onReset: () => {
+          draft = "";
+          dropDraft();
+        },
       });
       if (res.sessionId) setSessionId(res.sessionId);
       setMessages((prev) => [
-        ...prev,
+        ...prev.filter((m) => m.id !== replyId),
         {
-          id: `a-${Date.now()}`,
+          id: replyId,
           role: "assistant",
           content: res.reply,
           timestamp: time(),
@@ -366,6 +383,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         },
       ]);
     } catch (err: unknown) {
+      dropDraft();
       // Khách hết lượt trong ngày: hiện nút đăng nhập cạnh thông báo.
       setLoginPrompt(!currentUser && err instanceof ApiError && err.status === 429);
       // 400: câu hỏi không hợp lệ; 429: hết lượt hoặc gửi quá nhanh. Lỗi khác: mạng/máy chủ.
@@ -468,7 +486,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3" aria-live="polite">
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3" aria-live="polite" aria-busy={isTyping}>
         {messages.map((m) => {
           const isBot = m.role === "assistant";
           return (
@@ -540,7 +558,7 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
           );
         })}
 
-        {isTyping && (
+        {isTyping && messages[messages.length - 1]?.role !== "assistant" && (
           <div className="flex justify-start">
             <div className="px-4 py-3 rounded-[18px] rounded-bl-[6px] bg-[#F3F3F3] dark:bg-slate-900 flex items-center gap-1.5" aria-label="Gia sư đang trả lời">
               <span className="w-1.5 h-1.5 rounded-full bg-[#9A9A9A] animate-bounce" />

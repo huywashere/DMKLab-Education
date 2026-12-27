@@ -98,6 +98,84 @@ public class OpenAiClient {
 
     /** Gọi một model bất kỳ có endpoint /chat/completions chuẩn OpenAI (OpenAI, Gemini, Groq...). */
     public ChatResult chat(AiProperties.Provider provider, List<Message> messages, boolean jsonMode) {
+        return toChatResult(post(provider, "/chat/completions", chatBody(provider, messages, jsonMode), restClient), provider.getModel());
+    }
+
+    /**
+     * Như {@link #chat} nhưng nhận câu trả lời dần (stream SSE của API chuẩn OpenAI): mỗi đoạn chữ mới được đưa cho onContent
+     * ngay khi tới. Không thử lại: lỗi thì để AiService chuyển sang model khác.
+     */
+    public ChatResult chatStream(AiProperties.Provider provider, List<Message> messages, boolean jsonMode,
+                                 java.util.function.Consumer<String> onContent) {
+        if (!provider.isConfigured()) {
+            throw new LlmException("Chưa cấu hình khoá API cho model " + provider.getModel(), null);
+        }
+        Map<String, Object> body = chatBody(provider, messages, jsonMode);
+        body.put("stream", true);
+        body.put("stream_options", Map.of("include_usage", true));
+        String url = provider.getBaseUrl().replaceAll("/+$", "") + "/chat/completions";
+        try {
+            return restClient.post()
+                    .uri(url)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .header("Authorization", "Bearer " + provider.getApiKey().trim())
+                    .body(body)
+                    .exchange((req, res) -> {
+                        HttpStatusCode status = res.getStatusCode();
+                        if (status.isError()) {
+                            log.warn("[OPENAI] /chat/completions (stream) trả về HTTP {}", status.value());
+                            throw new LlmException("OpenAI trả về HTTP " + status.value(), new RestClientResponseException(
+                                    "HTTP " + status.value(), status, res.getStatusText(), res.getHeaders(), null, null));
+                        }
+                        return readStream(res.getBody(), provider.getModel(), messages, onContent);
+                    }, true);
+        } catch (LlmException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.warn("[OPENAI] Lỗi khi nhận stream: {}", e.getMessage());
+            throw new LlmException("Không nhận được câu trả lời dạng stream", e);
+        }
+    }
+
+    /** Đọc các dòng "data: {...}" của stream; gom nội dung và số token (một số nhà cung cấp không gửi thì ước lượng). */
+    ChatResult readStream(java.io.InputStream in, String model, List<Message> messages,
+                          java.util.function.Consumer<String> onContent) throws java.io.IOException {
+        StringBuilder content = new StringBuilder();
+        int promptTokens = 0;
+        int completionTokens = 0;
+        String usedModel = model;
+        java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (!line.startsWith("data:")) continue;
+            String data = line.substring(5).trim();
+            if (data.equals("[DONE]")) break;
+            if (data.isEmpty()) continue;
+            JsonNode json = objectMapper.readTree(data);
+            if (json.has("error")) throw new LlmException(model + " báo lỗi khi đang trả lời", null);
+            String piece = json.path("choices").path(0).path("delta").path("content").asText("");
+            if (!piece.isEmpty()) {
+                content.append(piece);
+                onContent.accept(piece);
+            }
+            // Groq gửi usage ở x_groq.usage, các nhà cung cấp khác ở usage (đoạn cuối).
+            JsonNode usage = json.path("usage").isObject() ? json.path("usage") : json.path("x_groq").path("usage");
+            if (usage.isObject()) {
+                promptTokens = usage.path("prompt_tokens").asInt(promptTokens);
+                completionTokens = usage.path("completion_tokens").asInt(completionTokens);
+            }
+            usedModel = json.path("model").asText(usedModel);
+        }
+        if (content.isEmpty()) throw new LlmException(model + " trả về nội dung rỗng", null);
+        // Thiếu usage: ước lượng ~4 ký tự/token để trần chi phí vẫn tính được.
+        if (promptTokens == 0) promptTokens = messages.stream().mapToInt(m -> m.content().length()).sum() / 4;
+        if (completionTokens == 0) completionTokens = content.length() / 4;
+        return new ChatResult(content.toString(), promptTokens, completionTokens, usedModel);
+    }
+
+    private Map<String, Object> chatBody(AiProperties.Provider provider, List<Message> messages, boolean jsonMode) {
         AiProperties.OpenAi defaults = properties.getOpenai();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", provider.getModel());
@@ -110,7 +188,7 @@ public class OpenAiClient {
         if (jsonMode) {
             body.put("response_format", Map.of("type", "json_object"));
         }
-        return toChatResult(post(provider, "/chat/completions", body, restClient), provider.getModel());
+        return body;
     }
 
     /**

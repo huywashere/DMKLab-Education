@@ -574,6 +574,43 @@ const apiCache = {
   },
 };
 
+/**
+ * Đọc câu trả lời dạng SSE của /ai/learning/chat/stream: "delta" = chữ mới, "reset" = model hỏng giữa chừng (xoá chữ đã hiện),
+ * "done" = câu trả lời đầy đủ, "error" = {status, message}.
+ */
+async function readChatStream(
+  body: ReadableStream<Uint8Array>,
+  onDelta: (text: string) => void,
+  onReset?: () => void
+): Promise<SocraticChatResponse> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true }).replace(/\r/g, "");
+    let end: number;
+    while ((end = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, end);
+      buf = buf.slice(end + 2);
+      let event = "message";
+      const data: string[] = [];
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+      }
+      if (data.length === 0) continue;
+      const d = JSON.parse(data.join("\n"));
+      if (event === "delta") onDelta(d.text);
+      else if (event === "reset") onReset?.();
+      else if (event === "done") return d;
+      else if (event === "error") throw new ApiError(d.message || "Lỗi kết nối Trợ lý DMK AI", d.status || 500);
+    }
+  }
+  throw new ApiError("Mất kết nối khi gia sư đang trả lời.", 503);
+}
+
 export function normalizeLessonId(id: string): string {
   if (!id) return "c0000001-0000-0000-0000-000000000001";
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
@@ -1351,6 +1388,10 @@ export const api = {
       imageDataUrl?: string;
       /** Khách chưa đăng nhập: máy chủ không lưu phiên nên gửi kèm vài tin gần nhất. */
       history?: { role: "user" | "assistant"; content: string }[];
+      /** Có thì câu trả lời hiện dần: nhận từng đoạn chữ mới. */
+      onDelta?: (text: string) => void;
+      /** Model hỏng giữa chừng, model sau viết lại: xoá chữ đã hiện. */
+      onReset?: () => void;
     }
   ): Promise<SocraticChatResponse> {
     // Backend nhận lessonId dạng UUID; id bài học mẫu (mock) thì bỏ qua để tránh lỗi 400.
@@ -1370,6 +1411,19 @@ export const api = {
       imageDataUrl: options?.imageDataUrl,
       history: options?.history,
     };
+    if (options?.onDelta) {
+      const res = await fetch(`${AI_API_BASE}/ai/learning/chat/stream`, {
+        method: "POST",
+        headers: { ...this.getAuthHeaders(), Accept: "text/event-stream" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok && res.body) return readChatStream(res.body, options.onDelta, options.onReset);
+      // Máy chủ chưa có bản trả lời dần (404/405) thì hỏi kiểu cũ bên dưới.
+      if (res.status !== 404 && res.status !== 405) {
+        const json = await res.json().catch(() => ({}));
+        throw new ApiError(json.message || "Lỗi kết nối Trợ lý DMK AI", res.status);
+      }
+    }
     const res = await fetch(`${AI_API_BASE}/ai/learning/chat`, {
       method: "POST",
       headers: this.getAuthHeaders(),

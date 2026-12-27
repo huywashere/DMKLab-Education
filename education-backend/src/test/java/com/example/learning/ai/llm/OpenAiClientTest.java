@@ -58,6 +58,47 @@ class OpenAiClientTest {
     }
 
     @Test
+    void chatStreamPassesEachPieceOnAndReadsGroqUsage() {
+        server.expect(requestTo("https://api.example.test/v1/chat/completions"))
+                .andExpect(jsonPath("$.stream").value(true))
+                .andExpect(jsonPath("$.response_format.type").value("json_object"))
+                .andRespond(withSuccess("""
+                        data: {"model":"m1","choices":[{"delta":{"role":"assistant"}}]}
+
+                        data: {"model":"m1","choices":[{"delta":{"content":"{\\"reply\\":"}}]}
+
+                        : keep-alive
+                        data: {"model":"m1","choices":[{"delta":{"content":"\\"Chào em\\"}"}}],"x_groq":{"usage":{"prompt_tokens":30,"completion_tokens":6}}}
+
+                        data: [DONE]
+
+                        """, MediaType.TEXT_EVENT_STREAM));
+        List<String> pieces = new java.util.ArrayList<>();
+
+        OpenAiClient.ChatResult r = client.chatStream(properties.getOpenai(),
+                List.of(OpenAiClient.Message.user("Xin chào")), true, pieces::add);
+
+        assertEquals(List.of("{\"reply\":", "\"Chào em\"}"), pieces);
+        assertEquals("{\"reply\":\"Chào em\"}", r.content());
+        assertEquals(30, r.promptTokens());
+        assertEquals(6, r.completionTokens());
+        assertEquals("m1", r.model());
+        server.verify();
+    }
+
+    @Test
+    void chatStreamReportsHttpErrorsWithStatus() {
+        server.expect(requestTo("https://api.example.test/v1/chat/completions"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+        OpenAiClient.LlmException e = assertThrows(OpenAiClient.LlmException.class, () -> client.chatStream(
+                properties.getOpenai(), List.of(OpenAiClient.Message.user("x")), true, s -> { }));
+
+        assertTrue(e.getCause() instanceof org.springframework.web.client.RestClientResponseException r
+                && r.getStatusCode().value() == 400);
+    }
+
+    @Test
     void mergesAllSystemMessagesIntoOneBecauseGeminiKeepsOnlyTheLast() {
         server.expect(requestTo("https://api.example.test/v1/chat/completions"))
                 .andExpect(jsonPath("$.messages.length()").value(3))

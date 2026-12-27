@@ -80,7 +80,7 @@ public class WebSecurityConfig {
                 .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Khách chưa đăng nhập được hỏi gia sư (giới hạn theo IP, không lưu lịch sử) và xem danh sách model.
                 // Các API AI khác (lịch sử phiên, trợ lý quản trị) vẫn cần đăng nhập.
-                .requestMatchers(HttpMethod.POST, "/api/v1/ai/learning/chat").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/ai/learning/chat", "/api/v1/ai/learning/chat/stream").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/ai/models").permitAll()
                 .requestMatchers("/api/v1/ai/admin/chat").hasAnyRole("TEACHER", "ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/api/v1/ai/**", "/api/v1/progress/**").authenticated()

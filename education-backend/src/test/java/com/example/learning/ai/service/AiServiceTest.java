@@ -280,6 +280,36 @@ class AiServiceTest {
     }
 
     @Test
+    void streamingShowsReplyTextAndResetsWhenAModelBreaksMidway() {
+        properties.getOpenai().setApiKey("sk-test");
+        AiProperties.Provider groq = provider("gsk-test", "llama-3.3-70b-versatile");
+        properties.getProviders().put("groq", groq);
+        properties.getTiers().setEasy(List.of("groq", "openai"));
+        doAnswer(inv -> {
+            java.util.function.Consumer<String> out = inv.getArgument(3);
+            out.accept("{\"reply\":\"Chà");
+            throw new OpenAiClient.LlmException("đứt kết nối", null);
+        }).when(openAiClient).chatStream(eq(groq), any(), eq(true), any());
+        doAnswer(inv -> {
+            java.util.function.Consumer<String> out = inv.getArgument(3);
+            out.accept("{\"reply\":\"Chào \\\"em\\\"");
+            out.accept("!\",\"stepByStepHints\":[\"x\"]}");
+            return new OpenAiClient.ChatResult("{\"reply\":\"Chào \\\"em\\\"!\",\"stepByStepHints\":[\"x\"]}", 10, 5, "gpt-4o-mini");
+        }).when(openAiClient).chatStream(eq(properties.getOpenai()), any(), eq(true), any());
+        List<String> events = new java.util.ArrayList<>();
+
+        AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Chào thầy", null), new AiService.ReplyListener() {
+            public void delta(String text) { events.add(text); }
+            public void reset() { events.add("<reset>"); }
+        });
+
+        assertEquals(List.of("Chà", "<reset>", "Chào \"em\"", "!"), events);
+        assertEquals("Chào \"em\"!", res.getReply());
+        assertEquals("gpt-4o-mini", res.getModel());
+        verify(openAiClient, never()).chat(any(), any(), anyBoolean());
+    }
+
+    @Test
     void allModelsFailingFallsBackToRuleBasedTutor() {
         properties.getOpenai().setApiKey("sk-test");
         properties.getProviders().put("groq", provider("gsk-test", "llama-3.3-70b-versatile"));
