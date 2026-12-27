@@ -221,42 +221,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-120px)] bg-[#F7F8FA] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100vh-120px)] bg-[#FBFAF3] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
       {/* Back button */}
       <div className="w-full max-w-md mb-4 flex items-center justify-between">
         <button
           onClick={onBackToHome}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5146C9] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#525569] hover:text-[#1D2540] transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Về trang chủ</span>
         </button>
 
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Xác thực JWT HMAC-512</span>
-        </div>
       </div>
 
-      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-8 sm:p-10 relative overflow-hidden">
-        {/* Dải màu nhấn phía trên */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#14BF96] via-[#5146C9] to-[#8B5CF6]" />
+      <div className="w-full max-w-md bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-7 sm:p-10">
 
         {/* Brand Logo & Title */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center mb-3">
-            <img
-              src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-              alt="DMKLab"
-              className="h-11 w-auto object-contain"
-            />
-          </div>
-          <h1 className="text-2xl font-black text-[#1D2540] tracking-tight">
-            Đăng nhập vào DMKLab Education
+        <div className="mb-8">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Đăng nhập</p>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540]">
+            Chào em, học tiếp nhé!
           </h1>
-          <p className="text-xs text-slate-500 mt-1.5 font-medium">
-            Hệ sinh thái học tập trực tuyến thông minh K–12
-          </p>
+          <p className="mt-2 text-[15px] text-[#525569]">Bài học dở dang vẫn đang chờ em.</p>
         </div>
 
         {/* Nút đăng nhập bằng mạng xã hội */}
@@ -267,7 +253,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               setSsoError(null);
               setIsSsoModalOpen(true);
             }}
-            className="w-full flex items-center justify-center gap-3 py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-full font-bold text-xs text-slate-700 shadow-2xs transition cursor-pointer"
+            className="w-full h-12 flex items-center justify-center gap-3 px-4 bg-white hover:bg-[#FBFAF3] ring-1 ring-[#E8E5DA] rounded-full font-bold text-sm text-[#1D2540] transition cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -287,7 +273,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span className="truncate">Tiếp tục với Google Workspace</span>
+            <span className="truncate">Tiếp tục với Google</span>
           </button>
 
         </div>
@@ -295,27 +281,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         {/* Divider */}
         <div className="relative my-6">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-slate-200" />
+            <div className="w-full border-t border-[#E8E5DA]" />
           </div>
-          <div className="relative flex justify-center text-[11px] uppercase tracking-wider font-bold">
-            <span className="bg-white px-3 text-slate-400">HOẶC</span>
+          <div className="relative flex justify-center text-xs font-semibold">
+            <span className="bg-white px-3 text-[#9A99A6]">hoặc dùng tài khoản</span>
           </div>
         </div>
 
         {/* Lockout Banner */}
         {lockedUntil && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 shadow-sm animate-pulse">
+          <div className="mb-6 p-4 rounded-2xl bg-[#FCE4DB] text-[#8A3A22]">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-rose-200 text-rose-700 flex items-center justify-center shrink-0">
                 <Lock className="w-4 h-4" />
               </div>
               <div className="flex-1">
                 <h4 className="font-extrabold text-xs text-rose-800">
-                  TÀI KHOẢN ĐANG BỊ TẠM KHÓA BẢO VỆ
+                  Tài khoản đang tạm khoá
                 </h4>
                 <p className="text-[11px] text-rose-700 mt-1">
-                  Đã nhập sai mật khẩu quá 5 lần liên tiếp. Hệ thống kích hoạt cơ chế chống tấn công
-                  dò quét Brute-force/Credential Stuffing.
+                  Mật khẩu bị nhập sai 5 lần liên tiếp, nên tài khoản tạm khoá để giữ an toàn.
                 </p>
                 <div className="mt-2 flex items-center justify-between">
                   <span className="font-mono font-bold text-xs bg-rose-100 px-2.5 py-1 rounded-lg text-rose-800 border border-rose-200">
@@ -330,18 +315,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         {/* Failed attempts warning (3 or 4 failures) */}
         {!lockedUntil && failedAttempts >= 3 && (
-          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-2xl bg-[#EEF7B8] text-[#3D4A0B] text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
-              <strong>Cảnh báo bảo mật:</strong> Bạn đã nhập sai {failedAttempts}/5 lần. Tài khoản
-              sẽ tự động khóa 15 phút nếu nhập sai tiếp!
+              Em đã nhập sai {failedAttempts}/5 lần. Sai thêm thì tài khoản
+              sẽ tạm khoá 15 phút.
             </span>
           </div>
         )}
 
         {/* Error Alert */}
         {errorMessage && !lockedUntil && (
-          <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <div className="mb-5 p-3 rounded-2xl bg-[#FCE4DB] text-[#8A3A22] text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
             <span>{errorMessage}</span>
           </div>
@@ -349,10 +334,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         {mfaToken ? (
           <form onSubmit={handleMfaSubmit} className="space-y-4" aria-labelledby="mfa_title">
-            <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#E8E4FC]">
               <ShieldCheck className="w-5 h-5 text-[#5146C9] shrink-0 mt-0.5" />
               <div>
-                <h2 id="mfa_title" className="text-sm font-extrabold text-slate-900">Xác thực 2 lớp</h2>
+                <h2 id="mfa_title" className="text-base font-extrabold text-[#1D2540]">Xác thực 2 lớp</h2>
                 <p className="text-xs text-slate-600 mt-0.5">
                   {useRecoveryCode
                     ? "Nhập một mã dự phòng bạn đã lưu khi bật xác thực 2 lớp. Mỗi mã chỉ dùng được một lần."
@@ -361,7 +346,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </div>
             </div>
             <div>
-              <label htmlFor="mfa_code" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="mfa_code" className="block text-sm font-semibold text-[#1D2540] mb-2">
                 {useRecoveryCode ? "Mã dự phòng" : "Mã xác thực"}
               </label>
               <input
@@ -377,13 +362,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 }
                 placeholder={useRecoveryCode ? "abcd-efgh" : "123456"}
                 required
-                className="w-full text-center tracking-[0.4em] font-mono text-lg font-black py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9]"
+                className="w-full h-14 text-center tracking-[0.4em] font-mono text-xl font-bold bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[#1D2540] focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full min-h-11 py-3 px-4 bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold text-sm rounded-full shadow-md transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full h-12 px-4 bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold text-[15px] rounded-full transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader size={16} />
@@ -419,7 +404,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         /* Đăng nhập bằng email / tên đăng nhập và mật khẩu */
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="login_username" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="login_username" className="block text-sm font-semibold text-[#1D2540] mb-2">
                 Email hoặc tên đăng nhập
               </label>
               <div className="relative">
@@ -431,17 +416,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   disabled={Boolean(lockedUntil)}
                   value={usernameOrEmail}
                   onChange={(e) => setUsernameOrEmail(e.target.value)}
-                  placeholder="Nhập username hoặc email..."
+                  placeholder="ten.dang.nhap hoặc email"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] focus:border-transparent transition disabled:opacity-50"
+                  className="pl-11 pr-4 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition disabled:opacity-50"
                 />
-                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <UserIcon className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="login_password" className="block text-xs font-bold text-slate-700">Mật khẩu</label>
+                <label htmlFor="login_password" className="block text-sm font-semibold text-[#1D2540]">Mật khẩu</label>
                 <a
                   href="#"
                   onClick={(e) => {
@@ -451,7 +436,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     setForgotSuccess(null);
                     setForgotStep(1);
                   }}
-                  className="text-[11px] font-bold text-[#5146C9] hover:underline"
+                  className="text-sm font-semibold text-[#B8431F] hover:underline"
                 >
                   Quên mật khẩu?
                 </a>
@@ -465,15 +450,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   disabled={Boolean(lockedUntil)}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu của bạn..."
+                  placeholder="Mật khẩu"
                   required
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] focus:border-transparent transition disabled:opacity-50"
+                  className="pl-11 pr-11 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition disabled:opacity-50"
                 />
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Lock className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition"
+                  className="absolute right-3 top-2 w-8 h-8 grid place-items-center text-[#9A99A6] hover:text-[#1D2540] transition"
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -485,7 +470,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="submit"
               disabled={isLoading || Boolean(lockedUntil)}
-              className="w-full mt-2 py-3 px-4 bg-[#5146C9] hover:bg-[#4239A8] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full mt-2 h-12 px-4 bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold text-[15px] rounded-full transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader size={16} />
@@ -497,13 +482,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         )}
 
         {/* Footer switch to Register */}
-        <div className="mt-6 text-center text-xs text-slate-500">
+        <div className="mt-6 text-center text-sm text-[#525569]">
           <span>Chưa có tài khoản? </span>
           <button
             onClick={onGoToRegister}
-            className="font-bold text-[#5146C9] hover:underline cursor-pointer"
+            className="font-bold text-[#B8431F] hover:underline cursor-pointer"
           >
-            Đăng ký tham gia ngay
+            Tạo tài khoản
           </button>
         </div>
       </div>
@@ -511,9 +496,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* MODAL QUÊN MẬT KHẨU & ĐẶT LẠI VỚI OTP 6 SỐ */}
       {isForgotPasswordOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div className="bg-[#FBFAF3] rounded-[28px] max-w-md w-full p-6 sm:p-8 ring-1 ring-[#E8E5DA] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.02em] flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#5146C9]" />
                 <span>Khôi Phục Mật Khẩu An Toàn K-12</span>
               </h3>
@@ -526,14 +511,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
 
             {forgotError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-[#FCE4DB] text-[#8A3A22] text-sm flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
                 <span>{forgotError}</span>
               </div>
             )}
 
             {forgotSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-[#DDF0E9] text-[#1F5B48] text-sm flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{forgotSuccess}</span>
               </div>
@@ -557,21 +542,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="ví dụ: an.student@dmklab.edu.vn"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
+                    className="w-full h-12 px-4 text-[15px] bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[#1D2540] focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsForgotPasswordOpen(false)}
-                    className="px-4 py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                    className="h-11 px-5 ring-1 ring-[#E8E5DA] bg-white text-[#1D2540] font-bold rounded-full hover:bg-[#F4F2EA] cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-4 py-2 bg-[#5146C9] hover:bg-[#4239A8] text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="h-11 px-5 bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold rounded-full cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {forgotLoading ? "Đang tạo mã OTP..." : "Gửi Mã OTP Xác Thực"}
                   </button>
@@ -592,7 +577,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="123456"
                     value={forgotOtp}
                     onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ""))}
-                    className="w-full text-center tracking-widest font-mono text-lg font-black p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
+                    className="w-full h-14 text-center tracking-widest font-mono text-xl font-bold bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[#1D2540] focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div>
@@ -610,21 +595,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="Nhập mật khẩu mới..."
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
+                    className="w-full h-12 px-4 text-[15px] bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[#1D2540] focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setForgotStep(1)}
-                    className="px-4 py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                    className="h-11 px-5 ring-1 ring-[#E8E5DA] bg-white text-[#1D2540] font-bold rounded-full hover:bg-[#F4F2EA] cursor-pointer"
                   >
                     Quay lại
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="h-11 px-5 bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold rounded-full cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                   >
                     {forgotLoading ? "Đang cập nhật..." : "Xác Nhận Đổi Mật Khẩu"}
                   </button>
@@ -638,9 +623,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {/* MODAL SSO OAUTH CHO TRƯỜNG HỌC & TỔ CHỨC GIÁO DỤC */}
       {isSsoModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div className="bg-[#FBFAF3] rounded-[28px] max-w-md w-full p-6 sm:p-8 ring-1 ring-[#E8E5DA] shadow-[0_30px_80px_-24px_rgba(29,37,64,0.5)] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+              <h3 className="font-extrabold text-[#1D2540] text-xl tracking-[-0.02em] flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#5146C9]" />
                 <span>Đăng nhập bằng Google</span>
               </h3>
@@ -653,7 +638,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
 
             {ssoError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-[#FCE4DB] text-[#8A3A22] text-sm flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
                 <span>{ssoError}</span>
               </div>
@@ -674,7 +659,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   value={customSsoRole}
                   disabled={ssoLoading}
                   onChange={(e) => setCustomSsoRole(e.target.value as "STUDENT" | "TEACHER" | "PARENT")}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
+                  className="w-full h-12 px-4 text-[15px] bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[#1D2540] focus:bg-white focus:ring-2 focus:ring-[#5146C9] outline-none"
                 >
                   <option value="STUDENT">Học sinh K-12</option>
                   <option value="TEACHER">Giáo viên bộ môn</option>
@@ -707,7 +692,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSsoModalOpen(false)}
-                className="w-full py-2 border border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                className="w-full h-11 ring-1 ring-[#E8E5DA] bg-white text-[#1D2540] font-bold rounded-full hover:bg-[#F4F2EA] cursor-pointer"
               >
                 Đóng
               </button>

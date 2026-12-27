@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 
 import React, { useState, useEffect } from "react";
 import { User } from "@/types";
@@ -13,7 +12,6 @@ import {
   Lock,
   User as UserIcon,
   Mail,
-  ShieldCheck,
   ArrowLeft,
   AlertCircle,
   GraduationCap,
@@ -138,131 +136,84 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   return (
     <div className="min-h-[calc(100vh-120px)] bg-[#F7F8FA] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
       {/* Top navigation */}
-      <div className="w-full max-w-xl mb-4 flex items-center justify-between">
+      <div className="w-full max-w-xl mb-4">
         <button
           onClick={onBackToHome}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-[#5146C9] transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#525569] hover:text-[#1D2540] transition cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Về trang chủ</span>
         </button>
-
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Tiêu chuẩn bảo mật K–12</span>
-        </div>
       </div>
 
-      <div className="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-200/80 p-8 sm:p-10 relative overflow-hidden">
-        {/* Accent Bar */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#14BF96] via-[#5146C9] to-[#8B5CF6]" />
-
-        {/* Title & Brand */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center mb-3">
-            <Image
-              src="/img-web/duc_mai_khoi_lab-removebg-removebg-preview.png"
-              alt="DMKLab"
-              className="h-11 w-auto object-contain"
-              width={793}
-              height={315}
-            />
-          </div>
-          <h1 className="text-2xl font-black text-[#1D2540] tracking-tight">
-            Tham gia DMKLab Education
+      <div className="w-full max-w-xl bg-white rounded-[28px] ring-1 ring-[#E8E5DA] p-7 sm:p-10">
+        <div className="mb-8">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#B8431F]">Tạo tài khoản</p>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#1D2540]">
+            Bắt đầu học cùng DMKLab
           </h1>
-          <p className="text-xs text-slate-500 mt-1 font-medium">
-            Xây dựng nền tảng tri thức vững chắc cho tương lai của bạn
-          </p>
+          <p className="mt-2 text-[15px] text-[#525569]">Miễn phí, mất chưa tới một phút.</p>
         </div>
 
-        {/* 1. DMKLab Role Selector */}
-        <div className="mb-7">
-          <label className="block text-xs font-bold text-slate-700 mb-2.5 text-center">
-            Tham gia DMKLab Education với tư cách là:
-          </label>
+        {/* Chọn vai trò: ba thẻ pastel. */}
+        <fieldset className="mb-7">
+          <legend className="block text-sm font-semibold text-[#1D2540] mb-3">Em là</legend>
           <div className="grid grid-cols-3 gap-3">
-            <button
-              type="button"
-              onClick={() => setSelectedRole("STUDENT")}
-              className={`p-3.5 rounded-2xl border-2 text-center transition flex flex-col items-center gap-1.5 cursor-pointer ${
-                selectedRole === "STUDENT"
-                  ? "border-[#5146C9] bg-blue-50/40 text-[#5146C9] shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 text-slate-600"
-              }`}
-            >
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center ${selectedRole === "STUDENT" ? "bg-[#5146C9] text-white" : "bg-slate-100 text-slate-600"}`}
-              >
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <span className="font-extrabold text-xs">Học sinh</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedRole("TEACHER")}
-              className={`p-3.5 rounded-2xl border-2 text-center transition flex flex-col items-center gap-1.5 cursor-pointer ${
-                selectedRole === "TEACHER"
-                  ? "border-[#14BF96] bg-emerald-50/40 text-[#0B6A56] shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 text-slate-600"
-              }`}
-            >
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center ${selectedRole === "TEACHER" ? "bg-[#14BF96] text-white" : "bg-slate-100 text-slate-600"}`}
-              >
-                <Briefcase className="w-5 h-5" />
-              </div>
-              <span className="font-extrabold text-xs">Giáo viên</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedRole("PARENT")}
-              className={`p-3.5 rounded-2xl border-2 text-center transition flex flex-col items-center gap-1.5 cursor-pointer ${
-                selectedRole === "PARENT"
-                  ? "border-[#8B5CF6] bg-purple-50/40 text-[#6D28D9] shadow-xs"
-                  : "border-slate-200 hover:border-slate-300 text-slate-600"
-              }`}
-            >
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center ${selectedRole === "PARENT" ? "bg-[#8B5CF6] text-white" : "bg-slate-100 text-slate-600"}`}
-              >
-                <Heart className="w-5 h-5" />
-              </div>
-              <span className="font-extrabold text-xs">Phụ huynh</span>
-            </button>
+            {(
+              [
+                ["STUDENT", "Học sinh", GraduationCap, "bg-[#E8E4FC] text-[#3A2F8F]", "ring-[#5146C9]"],
+                ["TEACHER", "Giáo viên", Briefcase, "bg-[#DDF0E9] text-[#1F5B48]", "ring-[#1F5B48]"],
+                ["PARENT", "Phụ huynh", Heart, "bg-[#FCE4DB] text-[#8A3A22]", "ring-[#B8431F]"],
+              ] as const
+            ).map(([role, label, Icon, tone, ring]) => {
+              const on = selectedRole === role;
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSelectedRole(role)}
+                  className={`${tone} p-4 rounded-[20px] flex flex-col items-start gap-3 text-left transition cursor-pointer ${
+                    on ? `ring-2 ${ring}` : "opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <span className="w-10 h-10 rounded-[12px] bg-white/80 grid place-items-center">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <span className="font-bold text-sm text-[#1D2540]">{label}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </fieldset>
 
-        {/* Grade selector for student */}
+        {/* Chọn lớp (chỉ học sinh). */}
         {selectedRole === "STUDENT" && (
-          <div className="mb-6 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-            <label className="block text-xs font-bold text-slate-700 mb-2">
-              Bạn đang học lớp mấy?
-            </label>
+          <fieldset className="mb-6">
+            <legend className="block text-sm font-semibold text-[#1D2540] mb-3">Em học lớp mấy?</legend>
             <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={selectedGrade === g}
                   onClick={() => setSelectedGrade(g)}
-                  className={`min-h-[38px] py-1.5 rounded-xl text-center font-bold text-xs transition cursor-pointer flex items-center justify-center ${
+                  className={`h-10 rounded-full text-center font-bold text-sm transition cursor-pointer ${
                     selectedGrade === g
-                      ? "bg-[#5146C9] text-white shadow-xs"
-                      : "bg-white hover:bg-slate-200 text-slate-700 border border-slate-200"
+                      ? "bg-[#1D2540] text-white"
+                      : "bg-[#FBFAF3] hover:bg-[#F4F2EA] text-[#1D2540] ring-1 ring-inset ring-[#E8E5DA]"
                   }`}
                 >
                   {g}
                 </button>
               ))}
             </div>
-          </div>
+          </fieldset>
         )}
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <div className="mb-5 p-3 rounded-2xl bg-[#FCE4DB] text-[#8A3A22] text-sm flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
             <span>{errorMessage}</span>
           </div>
@@ -272,7 +223,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="reg_fullname" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="reg_fullname" className="block text-sm font-semibold text-[#1D2540] mb-2">
                 Họ và tên
               </label>
               <div className="relative">
@@ -285,14 +236,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Nguyễn Minh An"
                   required
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
+                  className="pl-10 pr-4 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
                 />
-                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <UserIcon className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg_username" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="reg_username" className="block text-sm font-semibold text-[#1D2540] mb-2">
                 Tên đăng nhập (Username)
               </label>
               <div className="relative">
@@ -307,15 +258,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   }
                   placeholder="minhan2026"
                   required
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition font-mono"
+                  className="pl-10 pr-4 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition font-mono"
                 />
-                <span className="text-slate-400 font-bold absolute left-3 top-2.5 text-xs">@</span>
+                <span className="text-[#9A99A6] font-bold absolute left-4 top-3 text-[15px]">@</span>
               </div>
             </div>
           </div>
 
           <div>
-            <label htmlFor="reg_email" className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label htmlFor="reg_email" className="block text-sm font-semibold text-[#1D2540] mb-2">
               Địa chỉ Email
             </label>
             <div className="relative">
@@ -328,15 +279,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@example.com"
                 required
-                className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
+                className="pl-10 pr-4 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
               />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
             </div>
           </div>
 
           {selectedRole === "STUDENT" && (
             <div>
-              <label htmlFor="reg_birth_year" className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="reg_birth_year" className="block text-sm font-semibold text-[#1D2540] mb-2">
                 Năm sinh
               </label>
               <input
@@ -349,14 +300,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, ""))}
                 placeholder="Ví dụ: 2014"
                 required
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
+                className="px-4 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
               />
             </div>
           )}
 
           {needsParent && (
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
-              <label htmlFor="reg_parent_email" className="block text-xs font-bold text-slate-800 mb-1">
+            <div className="p-4 rounded-[20px] bg-[#E8E4FC]">
+              <label htmlFor="reg_parent_email" className="block text-sm font-semibold text-[#1D2540] mb-1">
                 Email của bố mẹ hoặc người giám hộ
               </label>
               <p id="reg_parent_email_hint" className="text-[11px] text-slate-600 mb-2">
@@ -372,13 +323,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 onChange={(e) => setParentEmail(e.target.value)}
                 placeholder="bome@example.com"
                 required
-                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
+                className="w-full h-12 px-4 bg-white ring-1 ring-inset ring-[#D3CCF8] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="reg_password" className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label htmlFor="reg_password" className="block text-sm font-semibold text-[#1D2540] mb-2">
               Mật khẩu
             </label>
             <div className="relative">
@@ -393,13 +344,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 required
                 minLength={8}
                 maxLength={72}
-                className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
+                className="pl-10 pr-11 w-full h-12 bg-[#FBFAF3] ring-1 ring-inset ring-[#E8E5DA] rounded-2xl text-[15px] text-[#1D2540] placeholder:text-[#9A99A6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#5146C9] transition"
               />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-[#9A99A6] absolute left-4 top-4" />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600 transition"
+                className="absolute right-3 top-2 w-8 h-8 grid place-items-center text-[#9A99A6] hover:text-[#1D2540] transition"
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -463,7 +414,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
           {/* Rate Limit Cooldown Notice */}
           {cooldownSec > 0 && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-2xl bg-[#EEF7B8] text-[#3D4A0B] text-sm flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
                 Hệ thống tạm khóa đăng ký chống bot: Vui lòng đợi{" "}
@@ -488,7 +439,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           <button
             type="submit"
             disabled={isLoading || cooldownSec > 0}
-            className="w-full py-3 px-4 bg-[#5146C9] hover:bg-[#4239A8] active:scale-[0.99] text-white font-extrabold text-sm rounded-full shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full h-12 px-4 bg-[#CC4A25] hover:bg-[#B53F1E] text-white font-bold text-[15px] rounded-full transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             {isLoading ? (
               <Loader size={16} />
@@ -501,22 +452,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               <span>Tạo tài khoản và bắt đầu học</span>
             )}
           </button>
-
-          {/* Anti-Bot Badge */}
-          <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Anti-Bot & Rate Limit kích hoạt (Tối đa 3 tài khoản / 30 phút)</span>
-          </div>
         </form>
 
-        {/* Footer switch to Login */}
-        <div className="mt-6 text-center text-xs text-slate-500 pt-5 border-t border-slate-100">
+        <div className="mt-6 text-center text-sm text-[#525569] pt-5 border-t border-[#E8E5DA]">
           <span>Đã có tài khoản? </span>
           <button
             onClick={onGoToLogin}
-            className="font-bold text-[#5146C9] hover:underline cursor-pointer"
+            className="font-bold text-[#B8431F] hover:underline cursor-pointer"
           >
-            Đăng nhập ngay
+            Đăng nhập
           </button>
         </div>
       </div>
