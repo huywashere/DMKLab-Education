@@ -160,6 +160,15 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           <h2 className="relative mt-8 px-4 font-[family-name:var(--font-serif-display)] text-[34px] sm:text-5xl font-medium leading-[1.1] tracking-[-0.02em] text-balance">
             {isVi ? "Gặp gia sư AI, người bạn học riêng của em" : "Meet your AI tutor"}
           </h2>
+          {/* Hình trang trí: chú cáo DMKLab ngồi học bên laptop (SVG do người dùng cung cấp). */}
+          <Image
+            src="/img-web/dmk-fox.svg"
+            alt=""
+            width={1019}
+            height={919}
+            unoptimized
+            className="relative mx-auto mt-10 h-auto w-56 sm:w-72"
+          />
         </div>
 
         {/* Học trong 3 bước: tiêu đề trái, mô tả phải; ba thẻ màu có hình. */}
