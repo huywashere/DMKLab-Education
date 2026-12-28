@@ -96,6 +96,9 @@ services:
       dockerfile: Dockerfile
     container_name: education_backend
     restart: unless-stopped
+    # JVM lấy 75% RAM nó thấy (MaxRAMPercentage trong Dockerfile). Không giới hạn thì nó thấy cả RAM của VPS và có thể
+    # lấn chỗ Postgres. VPS lớn hơn 4 GB thì nâng số này lên.
+    mem_limit: 1536m
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_HOST: postgres
@@ -177,8 +180,7 @@ services:
       args:
         # NEXT_PUBLIC_* được nhúng lúc build; URL tương đối đi qua nginx nên không lỗi CORS / Mixed Content.
         NEXT_PUBLIC_API_URL: /api/v1
-        # Hai dịch vụ realtime đi qua nginx cùng tên miền; thiếu hai dòng này frontend sẽ gọi localhost trên máy học sinh.
-        NEXT_PUBLIC_AI_PROXY_URL: /ai-stream
+        # Dịch vụ realtime đi qua nginx cùng tên miền; thiếu dòng này frontend sẽ gọi localhost trên máy học sinh.
         NEXT_PUBLIC_LIVE_GATEWAY_WS: wss://${DOMAIN_NAME:-localhost}/ws
         NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
         NEXT_PUBLIC_MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
@@ -236,39 +238,7 @@ services:
         max-size: "20m"
         max-file: "5"
 
-  # 7. Golang AI Streaming Proxy & Prompt Cache
-  ai_proxy:
-    build:
-      context: ./ai-streaming-proxy
-      dockerfile: Dockerfile
-    container_name: education_ai_proxy
-    restart: unless-stopped
-    environment:
-      PORT: 8086
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
-      REDIS_ADDR: redis:6379
-      REDIS_PASSWORD: ""
-      CACHE_TTL_MINUTES: 1440
-      TYPING_CADENCE_MS: 25
-      # Kiểm tra token đăng nhập do backend ký, nên phải dùng cùng JWT_SECRET.
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      FRONTEND_ORIGINS: "https://${DOMAIN_NAME:-localhost},https://www.${DOMAIN_NAME:-localhost}"
-    ports:
-      - "127.0.0.1:8086:8086"
-    depends_on:
-      redis:
-        condition: service_healthy
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "20m"
-        max-file: "5"
+  # 7. (Đã gỡ ai_proxy: gọi AI thẳng không qua hạn mức, trần chi phí và Prompt Guard. Gia sư AI stream qua backend.)
 
   # 8. Golang Live Gateway & Progress Heartbeat Aggregator
   live_gateway:
@@ -319,7 +289,6 @@ services:
       - frontend
       - backend
       - live_gateway
-      - ai_proxy
     logging:
       driver: "json-file"
       options:
@@ -375,9 +344,16 @@ services:
     volumes:
       - ./docker/monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager_data:/alertmanager
+    environment:
+      # Webhook Discord/Slack nhận cảnh báo. Chưa đặt thì Alertmanager vẫn chạy nhưng cảnh báo không đi đâu.
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://127.0.0.1:9/chua-cau-hinh-webhook}
+    # Alertmanager không đọc biến môi trường trong file cấu hình: thay __ALERT_WEBHOOK_URL__ trước khi chạy.
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - "--config.file=/etc/alertmanager/alertmanager.yml"
-      - "--storage.path=/alertmanager"
+      - >-
+        u=$$(printf '%s' "$$ALERT_WEBHOOK_URL" | sed 's/[&|\\]/\\&/g');
+        sed "s|__ALERT_WEBHOOK_URL__|$$u|g" /etc/alertmanager/alertmanager.yml > /tmp/alertmanager.yml
+        && exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager
     logging:
       driver: "json-file"
       options:

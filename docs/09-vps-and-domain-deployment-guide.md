@@ -17,14 +17,12 @@ flowchart LR
   N -->|/| F[frontend<br/>Next.js :3000]
   N -->|/api/| B[backend<br/>Spring Boot :8080]
   N -->|/ws| L[live_gateway<br/>Go :8087]
-  N -->|/ai-stream| A[ai_proxy<br/>Go :8086]
   B --> P[(postgres 16<br/>+ pgvector)]
   B --> R[(redis 7)]
   B -->|Admin API, ký upload| C
   B -->|LLM| G[Gemini / Groq / OpenAI]
   L -->|INTERNAL_API_KEY| B
   L --> R
-  A --> R
   CB[certbot] -. gia hạn 12h .-> N
   PM[prometheus + grafana<br/>+ alertmanager] -.-> B
 ```
@@ -35,7 +33,7 @@ flowchart LR
 | `frontend` | Có | Next.js; chờ backend healthy mới khởi động |
 | `backend` | Có | API, gia sư AI, thư viện sách, Flyway migration |
 | `postgres`, `redis` | Có | Dữ liệu, cache, rate limit |
-| `live_gateway`, `ai_proxy` | Có | Realtime và streaming AI (nginx cần hai dịch vụ này để khởi động) |
+| `live_gateway` | Có | Realtime (nginx cần dịch vụ này để khởi động). Gia sư AI stream thẳng từ backend (SSE) |
 | `certbot` | Có | Gia hạn chứng chỉ |
 | `prometheus`, `grafana`, `alertmanager` | Có | Giám sát; mở qua SSH tunnel |
 | `minio` | Không (`--profile minio`) | Chỉ khi `STORAGE_PROVIDER=minio` |
@@ -160,7 +158,6 @@ Script triển khai sẽ tự động:
   - `education_backend` (Spring Boot 3.3 & Java 21)
   - `education_frontend` (Next.js 16.4 & React 19)
   - `education_video_worker` (Go & FFmpeg Transcoder, chỉ khi bật `--profile transcoder`)
-  - `education_ai_proxy` (Go SSE Streaming Proxy)
   - `education_live_gateway` (Go WebSocket Hub)
   - `education_nginx_gateway` (Nginx Reverse Proxy & SSL)
   - `education_certbot` (Let's Encrypt Companion)

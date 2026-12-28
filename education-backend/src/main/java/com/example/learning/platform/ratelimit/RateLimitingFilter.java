@@ -120,10 +120,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
         if ((uri.startsWith("/api/v1/auth/forgot-password") || uri.startsWith("/api/v1/auth/reset-password"))
                 && "POST".equalsIgnoreCase(method)) {
-            return RateLimitPolicy.AUTH_LOGIN;
+            return RateLimitPolicy.AUTH_PASSWORD_RESET;
         }
         if (uri.startsWith("/api/v1/notifications/email/") && "POST".equalsIgnoreCase(method)) {
-            return RateLimitPolicy.AUTH_LOGIN;
+            return RateLimitPolicy.AUTH_PASSWORD_RESET;
         }
         if (uri.startsWith("/api/v1/auth/register") && "POST".equalsIgnoreCase(method)) {
             return RateLimitPolicy.AUTH_REGISTER;

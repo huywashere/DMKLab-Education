@@ -22,16 +22,6 @@ scrape_configs:
           service: 'education-backend'
           environment: 'production'
 
-  # 2. Golang AI Streaming Proxy Metrics
-  - job_name: 'ai-streaming-proxy'
-    metrics_path: '/metrics'
-    scrape_interval: 10s
-    static_configs:
-      - targets: ['ai_proxy:8086']
-        labels:
-          service: 'ai-streaming-proxy'
-          environment: 'production'
-
   # 3. Golang Live Gateway & Heartbeat Hub
   - job_name: 'live-gateway'
     metrics_path: '/metrics'

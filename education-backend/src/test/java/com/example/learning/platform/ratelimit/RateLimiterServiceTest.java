@@ -19,7 +19,7 @@ class RateLimiterServiceTest {
     @Test
     @DisplayName("Request trong hạn mức cho phép phải có allowed = true")
     void shouldAllowRequestsWithinLimit() {
-        RateLimitPolicy policy = RateLimitPolicy.AUTH_LOGIN; // Max 5 reqs
+        RateLimitPolicy policy = RateLimitPolicy.AUTH_LOGIN;
         String clientIp = "192.168.1.100";
 
         for (int i = 1; i <= policy.getMaxRequests(); i++) {
@@ -33,18 +33,18 @@ class RateLimiterServiceTest {
     @Test
     @DisplayName("Request vượt quá hạn mức tối đa phải bị chặn (allowed = false)")
     void shouldBlockRequestsExceedingLimit() {
-        RateLimitPolicy policy = RateLimitPolicy.AUTH_REGISTER; // Max 3 reqs
+        RateLimitPolicy policy = RateLimitPolicy.AUTH_REGISTER;
         String clientIp = "10.0.0.1";
 
-        // Gửi 3 request hợp lệ
+        // Dùng hết hạn mức
         for (int i = 0; i < policy.getMaxRequests(); i++) {
             rateLimiterService.checkRateLimit(policy, clientIp);
         }
 
-        // Request thứ 4 phải bị chặn ngay lập tức
+        // Request kế tiếp phải bị chặn ngay lập tức
         RateLimitResult blockedResult = rateLimiterService.checkRateLimit(policy, clientIp);
-        assertFalse(blockedResult.isAllowed(), "Request thứ 4 phải bị từ chối");
-        assertEquals(4, blockedResult.getCurrentCount());
+        assertFalse(blockedResult.isAllowed(), "Request vượt hạn mức phải bị từ chối");
+        assertEquals(policy.getMaxRequests() + 1, blockedResult.getCurrentCount());
         assertEquals(0, blockedResult.getRemainingRequests());
         assertTrue(blockedResult.getRetryAfterSeconds() > 0);
     }
@@ -55,8 +55,8 @@ class RateLimiterServiceTest {
         RateLimitPolicy policy = RateLimitPolicy.AUTH_LOGIN;
         String clientIp = "192.168.1.200";
 
-        // Gửi quá tải 6 requests
-        for (int i = 0; i < 6; i++) {
+        // Gửi vượt hạn mức
+        for (int i = 0; i <= policy.getMaxRequests(); i++) {
             rateLimiterService.checkRateLimit(policy, clientIp);
         }
 

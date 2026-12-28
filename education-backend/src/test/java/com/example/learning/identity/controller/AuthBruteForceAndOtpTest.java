@@ -78,8 +78,8 @@ class AuthBruteForceAndOtpTest {
         String attackerIp = "192.168.1.99";
         RateLimitPolicy policy = RateLimitPolicy.AUTH_LOGIN;
 
-        // 5 lần thử đầu tiên
-        for (int i = 1; i <= 5; i++) {
+        // Dùng hết hạn mức của chính sách
+        for (int i = 1; i <= policy.getMaxRequests(); i++) {
             RateLimitResult r = rateLimiterService.checkRateLimit(policy, attackerIp);
             assertTrue(r.isAllowed(), "Lần thử #" + i + " vẫn được ghi nhận");
         }

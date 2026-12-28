@@ -18,15 +18,17 @@ route:
       receiver: 'critical-receiver'
       repeat_interval: 1h
 
+# Alertmanager không tự thay biến môi trường: __ALERT_WEBHOOK_URL__ được thay bằng ALERT_WEBHOOK_URL trong .env
+# lúc container khởi động (xem service alertmanager trong docker-compose.prod.yml).
 receivers:
   - name: 'default-receiver'
     webhook_configs:
-      - url: '${ALERT_WEBHOOK_URL:-http://localhost:5001/alerts}'
+      - url: '__ALERT_WEBHOOK_URL__'
         send_resolved: true
 
   - name: 'critical-receiver'
     webhook_configs:
-      - url: '${ALERT_WEBHOOK_URL:-http://localhost:5001/alerts}'
+      - url: '__ALERT_WEBHOOK_URL__'
         send_resolved: true
     # Nếu dùng Telegram Bot:
     # telegram_configs:
