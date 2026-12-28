@@ -350,7 +350,7 @@ public class AdminController {
         res.put("jobId", jobId);
         res.put("status", queuedInRedis ? "QUEUED_IN_REDIS" : "SUBMITTED");
         res.put("targetQualities", qualities);
-        res.put("workerService", "video-transcoder-worker (Golang 1.23 / Alpine)");
+        res.put("workerService", "video-transcoder-worker (Golang 1.27 / Alpine)");
 
         return ResponseEntity.ok(ApiResponse.success("Đã tiếp nhận tác vụ nén video HLS thành công!", res));
     }
