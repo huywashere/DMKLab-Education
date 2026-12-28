@@ -134,7 +134,7 @@ func (h *RoomHub) JoinRoom(client *Client, lessonID string) {
 		h.rooms[lessonID] = make(map[*Client]bool)
 	}
 	h.rooms[lessonID][client] = true
-	roomCount := len(h.rooms[lessonID])
+	roomCount := h.presenceLocked(lessonID)
 
 	// Broadcast presence count to all students in this lesson room
 	presenceMsg, _ := json.Marshal(OutboundMessage{
@@ -162,15 +162,14 @@ func (h *RoomHub) LeaveRoom(client *Client, lessonID string) {
 func (h *RoomHub) leaveRoomUnsafe(client *Client, lessonID string) {
 	if h.rooms[lessonID] != nil {
 		delete(h.rooms[lessonID], client)
-		roomCount := len(h.rooms[lessonID])
-		if roomCount == 0 {
+		if len(h.rooms[lessonID]) == 0 {
 			delete(h.rooms, lessonID)
 		} else {
 			// Broadcast updated count
 			presenceMsg, _ := json.Marshal(OutboundMessage{
 				Type:           "ROOM_PRESENCE",
 				LessonID:       lessonID,
-				ActiveStudents: roomCount,
+				ActiveStudents: h.presenceLocked(lessonID),
 			})
 			for member := range h.rooms[lessonID] {
 				select {
@@ -210,10 +209,16 @@ func (h *RoomHub) BroadcastToRoom(lessonID string, msg OutboundMessage) {
 func (h *RoomHub) GetPresence(lessonID string) int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	if members, ok := h.rooms[lessonID]; ok {
-		return len(members)
+	return h.presenceLocked(lessonID)
+}
+
+// presenceLocked: số học sinh khác nhau trong phòng (một em mở hai tab chỉ tính một). Gọi khi đang giữ h.mu.
+func (h *RoomHub) presenceLocked(lessonID string) int {
+	seen := make(map[string]struct{}, len(h.rooms[lessonID]))
+	for c := range h.rooms[lessonID] {
+		seen[c.UserID] = struct{}{}
 	}
-	return 0
+	return len(seen)
 }
 
 func (h *RoomHub) GetStats() HubStats {

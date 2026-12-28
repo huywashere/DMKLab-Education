@@ -58,14 +58,18 @@ func (a *HeartbeatAggregator) RecordHeartbeat(item HeartbeatRecord) {
 	}
 
 	a.totalReceived.Add(1)
-	key := fmt.Sprintf("%s:%s", item.UserID, item.LessonID)
+	item.LastUpdated = time.Now()
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.mergeLocked(item)
+}
 
+// mergeLocked gộp một bản ghi vào buffer (gọi khi đang giữ a.mu).
+func (a *HeartbeatAggregator) mergeLocked(item HeartbeatRecord) {
+	key := fmt.Sprintf("%s:%s", item.UserID, item.LessonID)
 	existing, exists := a.buffer[key]
 	if !exists {
-		item.LastUpdated = time.Now()
 		a.buffer[key] = &item
 		return
 	}
@@ -126,8 +130,17 @@ func (a *HeartbeatAggregator) Flush(ctx context.Context) int {
 	a.totalBatches.Add(1)
 	count := len(batch)
 
-	// Send batch to Spring Boot backend
-	go a.sendBatchToBackend(context.Background(), batch)
+	// Gửi ngay trong lời gọi (không chạy nền): lần flush cuối lúc tắt gateway phải gửi xong trước khi thoát.
+	if !a.sendBatchToBackend(context.WithoutCancel(ctx), batch) {
+		// Backend tạm lỗi: trả lô về buffer để lần flush sau gửi lại, không mất tiến độ của học sinh.
+		a.mu.Lock()
+		for _, rec := range batch {
+			a.mergeLocked(rec)
+		}
+		a.mu.Unlock()
+		log.Printf("[WRITE_BEHIND_RETRY] Backend chưa nhận %d bản ghi; giữ lại để gửi ở lần sau.", count)
+		return 0
+	}
 
 	log.Printf("[WRITE_BEHIND_FLUSH] Flushed %d aggregated heartbeats in 1 batch. Total writes saved: %d",
 		count, a.totalReceived.Load()-a.totalBatches.Load())
@@ -135,9 +148,10 @@ func (a *HeartbeatAggregator) Flush(ctx context.Context) int {
 	return count
 }
 
-func (a *HeartbeatAggregator) sendBatchToBackend(ctx context.Context, batch []HeartbeatRecord) {
+// sendBatchToBackend trả false khi nên gửi lại (mạng lỗi hoặc backend trả 5xx). 4xx là lô hỏng: bỏ, không gửi lại mãi.
+func (a *HeartbeatAggregator) sendBatchToBackend(ctx context.Context, batch []HeartbeatRecord) bool {
 	if a.cfg.BackendSyncURL == "" {
-		return
+		return true
 	}
 
 	payload, err := json.Marshal(map[string]interface{}{
@@ -147,12 +161,12 @@ func (a *HeartbeatAggregator) sendBatchToBackend(ctx context.Context, batch []He
 	})
 	if err != nil {
 		log.Printf("[SYNC_ERR] Failed to marshal batch payload: %v", err)
-		return
+		return true
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.cfg.BackendSyncURL, bytes.NewBuffer(payload))
 	if err != nil {
-		return
+		return true
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Internal-Api-Key", a.cfg.InternalAPIKey)
@@ -160,14 +174,20 @@ func (a *HeartbeatAggregator) sendBatchToBackend(ctx context.Context, batch []He
 
 	resp, err := a.httpClient.Do(req)
 	if err != nil {
-		// Log softly - backend might be offline during dev
 		log.Printf("[SYNC_LOG] Backend batch webhook endpoint (%s) pending: %v", a.cfg.BackendSyncURL, err)
-		return
+		return false
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode < 300 {
+	switch {
+	case resp.StatusCode < 300:
 		log.Printf("[SYNC_SUCCESS] Synchronized %d progress records with Spring Boot.", len(batch))
+		return true
+	case resp.StatusCode >= 500:
+		return false
+	default:
+		log.Printf("[SYNC_ERR] Backend từ chối lô tiến độ: HTTP %d", resp.StatusCode)
+		return true
 	}
 }
 

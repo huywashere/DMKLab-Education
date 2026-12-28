@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+@lombok.extern.slf4j.Slf4j
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
@@ -98,8 +99,22 @@ public class ProgressController {
             @RequestBody java.util.Map<String, Object> req) {
 
         @SuppressWarnings("unchecked")
-        java.util.List<java.util.Map<String, Object>> records = (java.util.List<java.util.Map<String, Object>>) req.get("records");
-        int updated = progressService.processBatchSync(records);
+        java.util.List<java.util.Map<String, Object>> records = req.get("records") instanceof java.util.List<?> l
+                ? (java.util.List<java.util.Map<String, Object>>) l : java.util.List.of();
+        // Mỗi bản ghi một transaction riêng: một bài sai (đã gỡ, id lạ) không làm hỏng cả lô của học sinh khác.
+        // isCompleted gateway gửi lên bị bỏ qua: server tự quyết định hoàn thành như đường REST.
+        int updated = 0;
+        for (java.util.Map<String, Object> r : records) {
+            try {
+                UUID userId = UUID.fromString(String.valueOf(r.get("userId")));
+                UUID lessonId = UUID.fromString(String.valueOf(r.get("lessonId")));
+                int pos = r.get("positionSeconds") instanceof Number n ? n.intValue() : 0;
+                progressService.recordHeartbeat(userId, lessonId, pos);
+                updated++;
+            } catch (RuntimeException e) {
+                log.debug("[BATCH_SYNC] Bỏ qua bản ghi tiến độ: {}", e.getMessage());
+            }
+        }
 
         java.util.Map<String, Object> result = java.util.Map.of(
                 "updatedCount", updated,

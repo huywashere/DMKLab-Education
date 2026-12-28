@@ -2,6 +2,9 @@ package aggregator
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -55,6 +58,45 @@ func TestRecordHeartbeatDeduplication(t *testing.T) {
 	}
 	if afterStats.ReductionPercent < 90.0 {
 		t.Errorf("Expected >= 90%% database load reduction, got %.2f%%", afterStats.ReductionPercent)
+	}
+}
+
+// Backend lỗi 5xx: lô được giữ lại và gửi lại ở lần flush sau, không mất tiến độ.
+func TestFlushKeepsBatchWhenBackendFails(t *testing.T) {
+	status := http.StatusServiceUnavailable
+	var got []HeartbeatRecord
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Records []HeartbeatRecord `json:"records"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if status == http.StatusOK {
+			got = body.Records
+		}
+		w.WriteHeader(status)
+	}))
+	defer srv.Close()
+	agg := NewHeartbeatAggregator(&config.Config{BackendSyncURL: srv.URL})
+
+	agg.RecordHeartbeat(HeartbeatRecord{UserID: "u1", LessonID: "l1", PositionSeconds: 40})
+	if n := agg.Flush(context.Background()); n != 0 {
+		t.Fatalf("backend down: flushed %d, want 0", n)
+	}
+	if p := agg.GetStats().PendingRecords; p != 1 {
+		t.Fatalf("backend down: pending %d, want 1 (batch kept)", p)
+	}
+
+	// Học sinh xem tiếp trong lúc chờ: lần gửi lại mang vị trí mới nhất.
+	agg.RecordHeartbeat(HeartbeatRecord{UserID: "u1", LessonID: "l1", PositionSeconds: 52})
+	status = http.StatusOK
+	if n := agg.Flush(context.Background()); n != 1 {
+		t.Fatalf("backend up: flushed %d, want 1", n)
+	}
+	if len(got) != 1 || got[0].PositionSeconds != 52 {
+		t.Fatalf("backend received %+v, want one record at 52s", got)
+	}
+	if p := agg.GetStats().PendingRecords; p != 0 {
+		t.Fatalf("after success: pending %d, want 0", p)
 	}
 }
 

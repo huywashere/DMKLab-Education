@@ -115,6 +115,25 @@ class ProgressCompletionRuleTest {
     }
 
     @Test
+    void lateGatewayHeartbeatDoesNotMovePositionBack() {
+        LearningProgress p = LearningProgress.builder().userId(userId).lessonId(lessonId)
+                .startedAt(Instant.now().minusSeconds(60)).positionSeconds(200).build();
+        when(progressRepo.findByUserIdAndLessonId(userId, lessonId)).thenReturn(Optional.of(p));
+        // Trang đã lưu 200s qua REST lúc đóng; lô của gateway đến sau còn mang 180s.
+        assertEquals(200, service.recordHeartbeat(userId, lessonId, 180).getPositionSeconds());
+        assertEquals(230, service.recordHeartbeat(userId, lessonId, 230).getPositionSeconds());
+    }
+
+    @Test
+    void gatewayHeartbeatFollowsTheSameCompletionRule() {
+        openedSecondsAgo(5);
+        assertFalse(service.recordHeartbeat(userId, lessonId, 600).isCompleted());
+        openedSecondsAgo(240);
+        assertTrue(service.recordHeartbeat(userId, lessonId, 480).isCompleted());
+        verify(userRepo).addEnergyPoints(userId, 50);
+    }
+
+    @Test
     void draftLessonIsNotFound() {
         lesson(false, 600);
         assertThrows(ResponseStatusException.class, () -> watch(10, 600));

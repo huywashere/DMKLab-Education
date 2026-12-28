@@ -34,13 +34,25 @@ public class ProgressService {
             UUID userId,
             UUID lessonId,
             ProgressDto.UpdateProgressRequest req) {
+        return apply(userId, lessonId, req.getPositionSeconds(), false);
+    }
 
+    /**
+     * Nhịp xem video gom qua live gateway (gửi trễ tới 60 giây): chỉ đẩy vị trí tiến lên, để lô đến muộn không ghi đè
+     * vị trí mới hơn mà trang đã lưu qua REST lúc đóng. Cùng luật hoàn thành và cộng điểm như REST.
+     */
+    @Transactional
+    public ProgressDto.ProgressResponse recordHeartbeat(UUID userId, UUID lessonId, int positionSeconds) {
+        return apply(userId, lessonId, positionSeconds, true);
+    }
+
+    private ProgressDto.ProgressResponse apply(UUID userId, UUID lessonId, int requestedPosition, boolean forwardOnly) {
         // Thời lượng lấy từ DB; durationSeconds trình duyệt gửi bị bỏ qua (gửi 1/1 từng đủ để lấy điểm mọi bài).
         Lesson lesson = lessonRepository.findById(lessonId)
                 .filter(Lesson::isPublished)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy bài học"));
         int duration = Math.max(0, lesson.getVideoDurationSeconds());
-        int position = Math.max(0, req.getPositionSeconds());
+        int position = Math.max(0, requestedPosition);
         if (duration > 0) position = Math.min(position, duration);
         Instant now = Instant.now();
 
@@ -53,8 +65,9 @@ public class ProgressService {
                         .masteryLevel("FAMILIAR")
                         .build());
         if (progress.getStartedAt() == null) progress.setStartedAt(now);
-        progress.setPositionSeconds(position);
+        if (!forwardOnly || position > progress.getPositionSeconds()) progress.setPositionSeconds(position);
         LearningProgress saved = progressRepository.saveAndFlush(progress);
+        position = saved.getPositionSeconds();
 
         // Xong bài: đã tới 80% video (hoặc 2 phút nếu bài chưa có thời lượng) VÀ đã ở trên bài ít nhất
         // nửa khoảng đó theo đồng hồ server (cho phép tua 2x), nên không thể khai vị trí cuối ngay lập tức.
@@ -117,42 +130,4 @@ public class ProgressService {
                 .build();
     }
 
-    @Transactional
-    public int processBatchSync(java.util.List<java.util.Map<String, Object>> records) {
-        if (records == null || records.isEmpty()) return 0;
-        int count = 0;
-        for (java.util.Map<String, Object> r : records) {
-            try {
-                String uStr = (String) r.get("userId");
-                String lStr = (String) r.get("lessonId");
-                if (uStr == null || lStr == null) continue;
-                UUID userId = UUID.fromString(uStr);
-                UUID lessonId = UUID.fromString(lStr);
-                int pos = r.get("positionSeconds") instanceof Number ? ((Number) r.get("positionSeconds")).intValue() : 0;
-                boolean completed = Boolean.TRUE.equals(r.get("isCompleted"));
-
-                LearningProgress progress = progressRepository.findByUserIdAndLessonId(userId, lessonId)
-                        .orElseGet(() -> LearningProgress.builder()
-                                .userId(userId)
-                                .lessonId(lessonId)
-                                .positionSeconds(0)
-                                .isCompleted(false)
-                                .masteryLevel("FAMILIAR")
-                                .build());
-
-                if (pos > progress.getPositionSeconds()) {
-                    progress.setPositionSeconds(pos);
-                }
-                if (completed) {
-                    if (!progress.isCompleted()) progress.setCompletedAt(java.time.Instant.now());
-                    progress.setCompleted(true);
-                    progress.setMasteryLevel("PROFICIENT");
-                }
-                progressRepository.save(progress);
-                count++;
-            } catch (Exception ignored) {
-            }
-        }
-        return count;
-    }
 }

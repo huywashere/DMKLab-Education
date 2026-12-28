@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Lesson } from "@/types";
 import { api } from "@/lib/api";
+import { useLiveLesson } from "@/lib/useLiveLesson";
 import confetti from "canvas-confetti";
 import {
   ArrowLeft,
@@ -62,6 +63,8 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
   onActiveLessonChange,
 }) => {
   const [activeLesson, setActiveLesson] = useState<Lesson>(initialLesson);
+  const live = useLiveLesson(activeLesson.id);
+  const { sendHeartbeat } = live;
   const lessonList = playlist.length > 0 ? playlist : [initialLesson];
 
   // Mở bài khác từ bên ngoài (ví dụ từ trang chủ) khi đang ở phòng học: chuyển sang bài mới.
@@ -193,16 +196,22 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
     lastSavedRef.current = Math.floor(activeLesson.positionSeconds || 0);
   }, [activeLesson.id, activeLesson.positionSeconds, activeLesson.durationSeconds]);
 
-  /** Lưu vị trí đang xem; bỏ qua nếu chưa xem hoặc vị trí không đổi so với lần lưu trước. */
+  /**
+   * Lưu vị trí đang xem; bỏ qua nếu chưa xem hoặc vị trí không đổi so với lần lưu trước.
+   * Đang xem: gửi qua live gateway (gom lại, ghi DB mỗi phút) nếu đã kết nối, không thì REST.
+   * Rời bài / đóng tab (keepalive): luôn REST, vì tin WebSocket có thể chưa kịp đi khi trang đóng.
+   */
   const saveProgress = useCallback(
     (lessonId: string, keepalive = false) => {
       const pos = Math.floor(positionRef.current);
       if (pos <= 0 || pos === lastSavedRef.current) return false;
       lastSavedRef.current = pos;
-      api.updateLessonProgress(lessonId, pos, Math.floor(durationRef.current), false, keepalive);
+      if (keepalive || !sendHeartbeat(pos)) {
+        api.updateLessonProgress(lessonId, pos, Math.floor(durationRef.current), false, keepalive);
+      }
       return true;
     },
-    []
+    [sendHeartbeat]
   );
 
   // Heartbeat tiến độ xem video mỗi 12s khi đang phát
@@ -359,6 +368,13 @@ export const LessonRoom: React.FC<LessonRoomProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 self-end md:self-auto">
+
+          {live.activeStudents > 1 && (
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full ${PASTEL[1].chip} ${PASTEL[1].ink}`}>
+              <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#22C55E] motion-safe:animate-pulse" />
+              Đang học cùng {live.activeStudents - 1} bạn
+            </span>
+          )}
 
           {saveStatus && (
             <span role="status" className={`text-xs font-semibold px-3 py-1 rounded-full ${PASTEL[3].chip} ${PASTEL[3].ink}`}>
