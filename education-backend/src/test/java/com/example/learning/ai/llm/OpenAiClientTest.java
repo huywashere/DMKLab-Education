@@ -153,6 +153,16 @@ class OpenAiClientTest {
     }
 
     @Test
+    void doesNotRetryAServerErrorThatTookLong() {
+        client.slowFailureNanos = 0; // mọi lỗi đều coi là tới chậm
+        server.expect(requestTo("https://api.example.test/v1/chat/completions"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThrows(OpenAiClient.LlmException.class, () -> client.chat(List.of(OpenAiClient.Message.user("hi")), false));
+        server.verify(); // chỉ một request, không thử lại
+    }
+
+    @Test
     void retriesOnceAfterServerError() {
         server.expect(requestTo("https://api.example.test/v1/chat/completions"))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));

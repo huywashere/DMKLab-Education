@@ -393,6 +393,12 @@ public class AiService {
     record LlmAnswer<T>(T value, OpenAiClient.ChatResult result) {
     }
 
+    /**
+     * Tổng thời gian cho cả chuỗi model: nginx cắt request /api/ sau 60 giây không có dữ liệu, nên phải trả câu dự phòng trước đó.
+     * Chỉ thử model tiếp theo khi còn đủ một lượt chờ (openai.timeout-seconds) trong ngân sách này.
+     */
+    static final long MODEL_CHAIN_BUDGET_MS = 50_000;
+
     /** Thử lần lượt các model của tầng; model lỗi, hết hạn mức hoặc trả JSON hỏng thì sang model sau. null = hết model. */
     private <T> LlmAnswer<T> askModels(List<AiProperties.NamedProvider> chain, boolean hard, UUID userId,
                                        List<Message> messages, Function<String, T> parse, ReplyListener listener) {
@@ -401,7 +407,16 @@ public class AiService {
             log.warn("[AI] Đã chạm trần ngân sách AI tháng này, dùng bộ máy dự phòng.");
             return null;
         }
+        long start = clock.millis();
+        long perModelMs = aiProperties.getOpenai().getTimeoutSeconds() * 1000L;
+        boolean first = true;
         for (AiProperties.NamedProvider np : chain) {
+            long elapsed = clock.millis() - start;
+            if (!first && elapsed + perModelMs > MODEL_CHAIN_BUDGET_MS) {
+                log.warn("[AI] Đã chờ các model {} ms, không thử thêm '{}' để kịp trả lời trước khi hết giờ.", elapsed, np.name());
+                return null;
+            }
+            first = false;
             boolean[] streamed = {false};
             try {
                 OpenAiClient.ChatResult result = listener == null

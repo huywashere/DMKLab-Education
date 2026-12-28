@@ -370,7 +370,7 @@ bash scripts/run-load-test.sh http://localhost:8080
 
 Khung chat học sinh và chat quản trị gọi **module AI trên backend Java** (`/api/v1/ai/**`). Khóa API chỉ nằm ở backend.
 - Câu hỏi chia 2 tầng: **dễ** (chào hỏi, khái niệm ngắn) và **khó** (phép tính, lập luận, chấm bài làm, tra cứu quản trị).
-- Mỗi tầng thử model theo thứ tự `AI_TIER_EASY` / `AI_TIER_HARD` (mặc định `groq,qwen,gemini,openai` và `openai,gemini,gemini35,groq,qwen`); model lỗi hoặc chưa có khoá thì sang model sau, hết model thì dùng câu trả lời viết sẵn.
+- Mỗi tầng thử model theo thứ tự `AI_TIER_EASY` / `AI_TIER_HARD` (mặc định `groq,qwen,gemini,openai` và `openai,gemini,groq,qwen,gemini35`); model lỗi hoặc chưa có khoá thì sang model sau, hết model thì dùng câu trả lời viết sẵn.
 - Model nào cũng gọi qua API chuẩn OpenAI; thêm model mới bằng `APP_AI_PROVIDERS_<TEN>_API_KEY`, `_BASE_URL`, `_MODEL` rồi ghi tên vào tầng.
 - Dịch vụ Python `education-ai-service` (cổng 8000) vẫn còn code nhưng web không gọi tới nữa; chỉ dùng khi đặt `NEXT_PUBLIC_AI_API_URL`.
 

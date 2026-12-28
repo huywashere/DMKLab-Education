@@ -310,6 +310,48 @@ class AiServiceTest {
     }
 
     @Test
+    void stopsTryingModelsWhenTheNextOneCouldNotFinishBeforeTheDeadline() {
+        properties.getOpenai().setApiKey("sk-test");
+        AiProperties.Provider groq = provider("gsk-test", "llama-3.3-70b-versatile");
+        AiProperties.Provider gemini = provider("gm-test", "gemini-2.5-flash");
+        properties.getProviders().put("groq", groq);
+        properties.getProviders().put("gemini", gemini);
+        properties.getTiers().setEasy(List.of("gemini", "groq", "openai"));
+        Instant t0 = Instant.parse("2026-12-28T03:00:00Z");
+        service.clock = Clock.fixed(t0, ZoneOffset.UTC);
+        // gemini báo 503 sau 27 giây: 27 + 30 giây chờ model sau > 50 giây ngân sách.
+        when(openAiClient.chat(eq(gemini), any(), eq(true))).thenAnswer(inv -> {
+            service.clock = Clock.fixed(t0.plusSeconds(27), ZoneOffset.UTC);
+            throw new OpenAiClient.LlmException("HTTP 503", null);
+        });
+
+        AiChatDto.ChatResponse res = service.processLearningChat(userId, request("Chào thầy", null));
+
+        assertEquals(AiService.ENGINE_FALLBACK, res.getEngine());
+        verify(openAiClient, never()).chat(eq(groq), any(), anyBoolean());
+    }
+
+    @Test
+    void fastFailureStillLetsTheNextModelAnswer() {
+        properties.getOpenai().setApiKey("sk-test");
+        AiProperties.Provider groq = provider("gsk-test", "llama-3.3-70b-versatile");
+        AiProperties.Provider gemini = provider("gm-test", "gemini-2.5-flash");
+        properties.getProviders().put("groq", groq);
+        properties.getProviders().put("gemini", gemini);
+        properties.getTiers().setEasy(List.of("gemini", "groq"));
+        Instant t0 = Instant.parse("2026-12-28T03:00:00Z");
+        service.clock = Clock.fixed(t0, ZoneOffset.UTC);
+        when(openAiClient.chat(eq(gemini), any(), eq(true))).thenAnswer(inv -> {
+            service.clock = Clock.fixed(t0.plusSeconds(2), ZoneOffset.UTC);
+            throw new OpenAiClient.LlmException("HTTP 429", null);
+        });
+        when(openAiClient.chat(eq(groq), any(), eq(true))).thenReturn(
+                new OpenAiClient.ChatResult("{\"reply\":\"Chào em!\"}", 10, 5, "llama-3.3-70b-versatile"));
+
+        assertEquals("llama-3.3-70b-versatile", service.processLearningChat(userId, request("Chào thầy", null)).getModel());
+    }
+
+    @Test
     void allModelsFailingFallsBackToRuleBasedTutor() {
         properties.getOpenai().setApiKey("sk-test");
         properties.getProviders().put("groq", provider("gsk-test", "llama-3.3-70b-versatile"));

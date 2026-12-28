@@ -141,7 +141,7 @@ services:
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://${DOMAIN_NAME:-localhost}}
       # Thứ tự thử model cho câu dễ / câu khó; model chưa có khoá tự bị bỏ qua.
       AI_TIER_EASY: ${AI_TIER_EASY:-groq,qwen,gemini,openai}
-      AI_TIER_HARD: ${AI_TIER_HARD:-openai,gemini,gemini35,groq,qwen}
+      AI_TIER_HARD: ${AI_TIER_HARD:-openai,gemini,groq,qwen,gemini35}
       AI_MONTHLY_BUDGET_USD: ${AI_MONTHLY_BUDGET_USD:-50}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}

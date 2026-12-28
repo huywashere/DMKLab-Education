@@ -61,6 +61,8 @@ public class OpenAiClient {
     private final RestClient restClient;
     /** OCR một tệp PDF mất tới vài phút: client riêng với thời gian chờ dài, không làm chậm việc trả lời học sinh. */
     private final RestClient ocrClient;
+    /** Lỗi tới sau chừng này thì không thử lại (test đặt 0). */
+    long slowFailureNanos = Duration.ofSeconds(5).toNanos();
 
     @org.springframework.beans.factory.annotation.Autowired
     public OpenAiClient(AiProperties properties, ObjectMapper objectMapper, RestClient.Builder builder) {
@@ -289,6 +291,7 @@ public class OpenAiClient {
         String url = provider.getBaseUrl().replaceAll("/+$", "") + path;
         RuntimeException last = null;
         for (int attempt = 1; attempt <= 2; attempt++) {
+            long attemptStart = System.nanoTime();
             try {
                 String raw = client.post()
                         .uri(url)
@@ -304,6 +307,8 @@ public class OpenAiClient {
                 log.warn("[OPENAI] {} trả về HTTP {} (lần {})", path, status.value(), attempt);
                 last = new LlmException("OpenAI trả về HTTP " + status.value(), e);
                 if (!(status.value() == 429 || status.is5xxServerError())) break;
+                // Lỗi tới sau khi đã chờ lâu (vd 503 sau 27 giây): thử lại sẽ chờ thêm chừng ấy, để model khác trả lời.
+                if (System.nanoTime() - attemptStart >= slowFailureNanos) break;
             } catch (RestClientException e) {
                 log.warn("[OPENAI] Lỗi kết nối {} (lần {}): {}", path, attempt, e.getMessage());
                 last = new LlmException("Không kết nối được OpenAI", e);

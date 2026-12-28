@@ -237,7 +237,7 @@ app:
       threshold: ${AI_GUARD_THRESHOLD:0.9}
     tiers:
       easy: ${AI_TIER_EASY:groq,qwen,gemini,openai}
-      hard: ${AI_TIER_HARD:openai,gemini,gemini35,groq,qwen}
+      hard: ${AI_TIER_HARD:openai,gemini,groq,qwen,gemini35}
     retrieval:
       top-k: 5
       max-candidates: 3000
