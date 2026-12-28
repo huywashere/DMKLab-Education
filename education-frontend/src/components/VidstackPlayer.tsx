@@ -454,6 +454,9 @@ export const VidstackPlayer = forwardRef<VidstackPlayerHandle, VidstackPlayerPro
               <DefaultVideoLayout
                 icons={defaultLayoutIcons}
                 translations={VIETNAMESE_TRANSLATIONS}
+                // Mặc định Vidstack dùng bố cục điện thoại khi cao < 380px: khung 16:9 rộng ~640px trên máy tính
+                // chỉ cao ~360px nên mất thanh điều khiển đầy đủ. Chỉ xét chiều rộng.
+                smallLayoutWhen={({ width }) => width < 576}
               />
             </MediaPlayer>
           ) : (
