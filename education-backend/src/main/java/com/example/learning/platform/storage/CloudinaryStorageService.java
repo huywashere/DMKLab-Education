@@ -2,7 +2,15 @@ package com.example.learning.platform.storage;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -33,11 +41,25 @@ public class CloudinaryStorageService implements StorageService {
     /** Chữ ký Cloudinary có hiệu lực 1 giờ tính từ timestamp. */
     static final int SIGNATURE_VALIDITY_SECONDS = 3600;
 
+    /** Khoá tệp Cloudinary đã tách: loại tài nguyên (image/video/raw) và public_id. */
+    record Ref(String resourceType, String publicId) {
+    }
+
+    private record DestroyResult(String result) {
+    }
+
     private final StorageProperties properties;
+    private final RestClient http;
     Clock clock = Clock.systemUTC();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public CloudinaryStorageService(StorageProperties properties) {
+        this(properties, RestClient.builder().requestFactory(timeouts()).build());
+    }
+
+    CloudinaryStorageService(StorageProperties properties, RestClient http) {
         this.properties = properties;
+        this.http = http;
         StorageProperties.CloudinaryProperties c = properties.getCloudinary();
         if (c.isConfigured()) {
             log.info("[STORAGE] Cloudinary signed upload đã sẵn sàng. Cloud: {}, thư mục gốc: {}", c.getCloudName(), c.getRootFolder());
@@ -116,16 +138,82 @@ public class CloudinaryStorageService implements StorageService {
      */
     @Override
     public String getHlsUrl(String storageKey) {
-        String prefix = "video/upload/";
+        Ref ref = parseKey(storageKey);
+        if (ref == null || !"video".equals(ref.resourceType())) return null;
+        return DELIVERY_BASE + properties.getCloudinary().getCloudName() + "/video/upload/sp_auto/" + ref.publicId() + ".m3u8";
+    }
+
+    /** Xoá bằng Admin API "destroy" có chữ ký; invalidate để CDN thôi phát bản đã lưu đệm. */
+    @Override
+    public void delete(String storageKey) {
+        Ref ref = parseKey(storageKey);
+        if (ref == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Khoá tệp không phải của Cloudinary.");
+        }
+        StorageProperties.CloudinaryProperties c = properties.getCloudinary();
+        if (!c.isConfigured()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình Cloudinary.");
+        }
+        Map<String, String> params = new TreeMap<>();
+        params.put("public_id", ref.publicId());
+        params.put("invalidate", "true");
+        params.put("timestamp", String.valueOf(clock.instant().getEpochSecond()));
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        params.forEach(form::add);
+        form.add("api_key", c.getApiKey());
+        form.add("signature", sign(params, c.getApiSecret(), c.getSignatureAlgorithm()));
+
+        DestroyResult res;
+        try {
+            res = http.post().uri(API_BASE + c.getCloudName() + "/" + ref.resourceType() + "/destroy")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .body(DestroyResult.class);
+        } catch (RestClientException e) {
+            log.warn("[STORAGE_CLOUDINARY] Không xoá được {}: {}", storageKey, e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cloudinary chưa xoá được tệp, thử lại sau.");
+        }
+        String result = res == null ? null : res.result();
+        if (!"ok".equals(result) && !"not found".equals(result)) {
+            log.warn("[STORAGE_CLOUDINARY] Xoá {} trả về: {}", storageKey, result);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Cloudinary chưa xoá được tệp, thử lại sau.");
+        }
+        log.info("[STORAGE_CLOUDINARY] Đã xoá {} ({})", storageKey, result);
+    }
+
+    /** Cùng dạng mã mà CloudinaryDocumentSource đặt cho tài liệu nạp vào gia sư AI: "&lt;loại&gt;/&lt;public_id&gt;". */
+    @Override
+    public String knowledgeRef(String storageKey) {
+        Ref ref = parseKey(storageKey);
+        return ref == null ? null : ref.resourceType() + "/" + ref.publicId();
+    }
+
+    /**
+     * "video/upload/dmklab/videos/x.mp4" → (video, dmklab/videos/x). Ảnh và video bỏ đuôi (Cloudinary tự thêm khi phát);
+     * raw giữ đuôi trong public_id. Khoá không phải dạng "&lt;loại&gt;/upload/..." trả null.
+     */
+    static Ref parseKey(String storageKey) {
         if (storageKey == null) return null;
         String key = storageKey.replaceAll("^/+", "");
-        if (!key.startsWith(prefix)) return null;
-        String publicId = key.substring(prefix.length());
-        int slash = publicId.lastIndexOf('/');
-        int dot = publicId.lastIndexOf('.');
-        if (dot > slash) publicId = publicId.substring(0, dot);
-        if (publicId.isBlank()) return null;
-        return DELIVERY_BASE + properties.getCloudinary().getCloudName() + "/" + prefix + "sp_auto/" + publicId + ".m3u8";
+        int at = key.indexOf("/upload/");
+        if (at <= 0) return null;
+        String type = key.substring(0, at);
+        if (!List.of("image", "video", "raw").contains(type)) return null;
+        String publicId = key.substring(at + "/upload/".length());
+        if (!"raw".equals(type)) {
+            int slash = publicId.lastIndexOf('/');
+            int dot = publicId.lastIndexOf('.');
+            if (dot > slash) publicId = publicId.substring(0, dot);
+        }
+        return publicId.isBlank() ? null : new Ref(type, publicId);
+    }
+
+    private static SimpleClientHttpRequestFactory timeouts() {
+        SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
+        f.setConnectTimeout(java.time.Duration.ofSeconds(10));
+        f.setReadTimeout(java.time.Duration.ofSeconds(30));
+        return f;
     }
 
     @Override

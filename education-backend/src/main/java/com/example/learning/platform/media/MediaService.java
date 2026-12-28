@@ -1,5 +1,6 @@
 package com.example.learning.platform.media;
 
+import com.example.learning.ai.knowledge.KnowledgeService;
 import com.example.learning.content.entity.Lesson;
 import com.example.learning.content.repository.LessonRepository;
 import com.example.learning.content.service.ContentService;
@@ -36,6 +37,7 @@ public class MediaService {
     private final ContentService contentService;
     private final StorageService storageService;
     private final UploadPolicy uploadPolicy;
+    private final KnowledgeService knowledgeService;
 
     @Transactional
     public MediaDto.AssetItem register(MediaDto.RegisterRequest req, UUID actorId) {
@@ -75,6 +77,35 @@ public class MediaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tệp."));
         Lesson lesson = attach(asset, req.lessonId(), req.durationSeconds());
         return toItem(asset, lesson.getTitle());
+    }
+
+    /**
+     * Xoá tệp. Xoá trên kho lưu trữ trước: kho lỗi thì không đổi gì và bấm xoá lại được. Video đang phát ở bài
+     * nào thì bài đó trở về chưa có video; tài liệu thì gỡ luôn khỏi kho tri thức của gia sư AI.
+     */
+    @Transactional
+    public MediaDto.AssetItem delete(UUID assetId) {
+        MediaAsset asset = mediaAssetRepository.findById(assetId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy tệp."));
+        storageService.delete(asset.getStorageKey());
+
+        // Tìm theo URL chứ không theo lesson_id: bài có thể phát tệp này mà không qua "gắn" (dữ liệu mẫu), hoặc
+        // đã được gắn video khác sau đó (khi ấy giữ nguyên).
+        List<String> urls = java.util.stream.Stream.of(asset.getHlsUrl(), asset.getUrl())
+                .filter(u -> u != null && !u.isBlank()).toList();
+        List<Lesson> playing = urls.isEmpty() ? List.of() : lessonRepository.findByVideoUrlIn(urls);
+        for (Lesson lesson : playing) {
+            lesson.setVideoUrl(null);
+            lesson.setVideoDurationSeconds(0);
+            lessonRepository.save(lesson);
+        }
+        if (!playing.isEmpty()) contentService.evictContentCaches();
+        String lessonTitle = playing.isEmpty() ? null : playing.get(0).getTitle();
+        if (UploadPolicy.MediaCategory.DOCUMENT.name().equals(asset.getCategory())) {
+            knowledgeService.deleteBySourceRef(storageService.knowledgeRef(asset.getStorageKey()));
+        }
+        mediaAssetRepository.delete(asset);
+        return toItem(asset, lessonTitle);
     }
 
     @Transactional(readOnly = true)

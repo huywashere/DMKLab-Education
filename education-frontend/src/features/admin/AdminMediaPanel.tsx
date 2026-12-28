@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CloudUpload, FileVideo, HardDrive, RefreshCw, Video } from "@/components/icons";
+import { CloudUpload, FileVideo, HardDrive, RefreshCw, Trash2, Video } from "@/components/icons";
 import {
   api,
   readVideoDuration,
@@ -42,6 +42,7 @@ export function AdminMediaPanel({ onActivity }: Props) {
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const [uploadLessonId, setUploadLessonId] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -95,6 +96,29 @@ export function AdminMediaPanel({ onActivity }: Props) {
       setListError(getErrorMessage(err, "Không gắn được video vào bài học."));
     } finally {
       setAssigningId(null);
+    }
+  };
+
+  const handleDelete = async (asset: MediaAssetItem) => {
+    const effect =
+      asset.category === "VIDEO"
+        ? asset.lessonTitle
+          ? ` Bài "${asset.lessonTitle}" sẽ không còn video.`
+          : " Bài học nào đang phát video này sẽ không còn video."
+        : asset.category === "DOCUMENT"
+          ? " Tài liệu cũng biến mất khỏi thư viện và gia sư AI."
+          : "";
+    if (!window.confirm(`Xoá hẳn "${asset.originalFilename}" khỏi kho lưu trữ?${effect} Không khôi phục được.`)) return;
+    setDeletingId(asset.id);
+    setListError(null);
+    try {
+      await api.deleteMediaAsset(asset.id);
+      onActivity?.();
+      reload(); // tải lại cả danh sách bài để cờ "(đã có video)" đúng
+    } catch (err) {
+      setListError(getErrorMessage(err, "Không xoá được tệp."));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -309,12 +333,15 @@ export function AdminMediaPanel({ onActivity }: Props) {
                   <th className="p-3 font-medium">Thời lượng</th>
                   <th className="p-3 font-medium">Bài học</th>
                   <th className="p-3 font-medium">Phát</th>
+                  <th className="p-3 font-medium">
+                    <span className="sr-only">Xoá</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f0f0f0] dark:divide-[#262626]">
                 {assets.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-[#777]">
+                    <td colSpan={7} className="p-8 text-center text-[#777]">
                       {loading ? "Đang tải danh sách tệp..." : "Chưa có tệp nào được tải lên."}
                     </td>
                   </tr>
@@ -351,6 +378,19 @@ export function AdminMediaPanel({ onActivity }: Props) {
                       <a href={m.hlsUrl || m.url} target="_blank" rel="noopener noreferrer" className="font-medium underline">
                         {m.hlsUrl ? "HLS" : "Mở tệp"}
                       </a>
+                    </td>
+                    <td className="p-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(m)}
+                        disabled={deletingId !== null}
+                        aria-label={`Xoá ${m.originalFilename}`}
+                        title="Xoá tệp"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e9e9e9] px-3 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-[#333] dark:hover:bg-rose-950/40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {deletingId === m.id ? "Đang xoá..." : "Xoá"}
+                      </button>
                     </td>
                   </tr>
                 ))}

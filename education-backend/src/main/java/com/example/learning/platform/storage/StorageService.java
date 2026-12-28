@@ -30,4 +30,19 @@ public interface StorageService {
      * Kiểm tra trạng thái và thông tin nhà cung cấp lưu trữ (R2 vs S3)
      */
     StorageDto.StorageProviderInfo getProviderInfo();
+
+    /** Xoá hẳn tệp khỏi kho. Tệp đã không còn ở đó thì coi như xoá xong (bấm xoá lại được). */
+    default void delete(String storageKey) {
+        // shortcut: chỉ Cloudinary xoá được; khi dùng R2 thật thì thêm DeleteObject bằng S3Client.
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_IMPLEMENTED, "Kho lưu trữ đang dùng chưa hỗ trợ xoá tệp.");
+    }
+
+    /**
+     * Mã của tệp trong kho tri thức của gia sư AI (tài liệu được quét tự động từ kho), hoặc null nếu kho này
+     * không được quét. Dùng để gỡ tài liệu khỏi gia sư AI khi xoá tệp gốc.
+     */
+    default String knowledgeRef(String storageKey) {
+        return null;
+    }
 }

@@ -238,6 +238,12 @@ public class KnowledgeService {
         });
     }
 
+    /** Tệp gốc trong kho đã bị xoá: gỡ bản đã nạp để gia sư AI không còn trích nội dung của nó. */
+    public void deleteBySourceRef(String sourceRef) {
+        if (sourceRef == null) return;
+        documentRepository.findFirstBySourceRef(sourceRef).ifPresent(d -> deleteDocument(d.getId()));
+    }
+
     public List<TopicView> listTopics() {
         return subjectRepository.findAllWithGrade().stream()
                 .map(s -> new TopicView(s.getId(), s.getName(), s.getGrade().getName(), s.getGrade().getDisplayOrder()))

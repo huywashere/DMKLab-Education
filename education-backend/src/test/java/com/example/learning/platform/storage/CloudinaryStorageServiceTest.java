@@ -114,6 +114,48 @@ class CloudinaryStorageServiceTest {
     }
 
     @Test
+    void parsesKeysTheSameWayTheDocumentScannerNamesThem() {
+        assertEquals("image/dmklab/documents/abc_de", service.knowledgeRef("image/upload/dmklab/documents/abc_de.pdf"));
+        assertEquals("raw/dmklab/documents/abc_de.docx", service.knowledgeRef("raw/upload/dmklab/documents/abc_de.docx"));
+        assertNull(service.knowledgeRef("media/k12/abc/file.pdf"));
+        assertNull(service.knowledgeRef("evil/upload/x"));
+    }
+
+    @Test
+    void deleteSendsSignedDestroyAndAcceptsAlreadyGone() {
+        org.springframework.web.client.RestClient.Builder builder = org.springframework.web.client.RestClient.builder();
+        org.springframework.test.web.client.MockRestServiceServer server =
+                org.springframework.test.web.client.MockRestServiceServer.bindTo(builder).build();
+        service = new CloudinaryStorageService(properties, builder.build());
+        service.clock = Clock.fixed(Instant.ofEpochSecond(1_700_000_000L), ZoneOffset.UTC);
+        String signature = CloudinaryStorageService.sign(Map.of("public_id", "dmklab/videos/abc_bai1",
+                "invalidate", "true", "timestamp", "1700000000"), "test-secret", "sha1");
+
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
+                        "https://api.cloudinary.com/v1_1/demo-cloud/video/destroy"))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.content().formDataContains(
+                        Map.of("public_id", "dmklab/videos/abc_bai1", "invalidate", "true",
+                                "api_key", "123456789012345", "signature", signature)))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess("{\"result\":\"ok\"}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
+                        "https://api.cloudinary.com/v1_1/demo-cloud/image/destroy"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess("{\"result\":\"not found\"}",
+                        org.springframework.http.MediaType.APPLICATION_JSON));
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
+                        "https://api.cloudinary.com/v1_1/demo-cloud/image/destroy"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
+
+        service.delete("video/upload/dmklab/videos/abc_bai1.mp4");
+        service.delete("image/upload/dmklab/documents/gone.pdf"); // đã xoá trước đó: không báo lỗi
+        org.springframework.web.server.ResponseStatusException ex = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> service.delete("image/upload/dmklab/documents/x.pdf"));
+        assertEquals(502, ex.getStatusCode().value());
+        server.verify();
+    }
+
+    @Test
     void eagerHlsIsSignedByDefaultOnlyForVideosAndCanBeTurnedOff() {
         properties.getCloudinary().setHlsEager("");
         assertFalse(service.createPresignedUploadUrl("a.mp4", "video/mp4", 10L, "videos")

@@ -1874,6 +1874,18 @@ export const api = {
     return json.data;
   },
 
+  /** Xoá tệp khỏi kho lưu trữ và danh sách; bài đang phát video này sẽ không còn video. */
+  async deleteMediaAsset(assetId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/media/assets/${encodeURIComponent(assetId)}`, {
+      method: "DELETE",
+      headers: this.getAuthHeaders(),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.success) {
+      throw new ApiError(json.message || "Không xoá được tệp.", res.status);
+    }
+  },
+
   async getMediaLessonOptions(): Promise<MediaLessonOption[]> {
     const res = await fetch(`${API_BASE}/admin/media/lessons`, { headers: this.getAuthHeaders() });
     const json = await res.json().catch(() => ({}));

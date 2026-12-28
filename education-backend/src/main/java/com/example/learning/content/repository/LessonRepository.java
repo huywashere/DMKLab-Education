@@ -61,4 +61,7 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
     @Query("SELECT l FROM Lesson l JOIN FETCH l.subject s JOIN FETCH s.grade g "
             + "WHERE l.published = true AND g.code = :gradeCode ORDER BY s.displayOrder, l.displayOrder")
     List<Lesson> findPublishedByGradeCode(@Param("gradeCode") String gradeCode);
+
+    /** Các bài đang phát một trong những URL này (để gỡ video khi xoá tệp gốc). */
+    List<Lesson> findByVideoUrlIn(java.util.Collection<String> videoUrls);
 }

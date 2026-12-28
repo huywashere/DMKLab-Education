@@ -62,6 +62,21 @@ public class MediaController {
         return ResponseEntity.ok(ApiResponse.success("Đã gắn video vào bài học", item));
     }
 
+    @DeleteMapping("/assets/{assetId}")
+    @Operation(summary = "Xoá tệp khỏi kho lưu trữ và danh sách (bài đang dùng video này sẽ không còn video)",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable UUID assetId,
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest http) {
+        MediaDto.AssetItem item = mediaService.delete(assetId);
+        auditService.logAction(principal.getId(), "DELETE_MEDIA_ASSET", "MEDIA_ASSET", item.storageKey(),
+                "Xoá tệp " + item.originalFilename()
+                        + (item.lessonTitle() != null ? " (video của bài " + item.lessonTitle() + ")" : ""),
+                com.example.learning.platform.security.ClientIp.resolve(http));
+        return ResponseEntity.ok(ApiResponse.success("Đã xoá tệp", null));
+    }
+
     @GetMapping("/lessons")
     @Operation(summary = "Danh sách bài học (kể cả chưa xuất bản) để chọn khi gắn video",
             security = @SecurityRequirement(name = "bearerAuth"))

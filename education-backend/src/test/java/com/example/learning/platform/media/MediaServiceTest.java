@@ -1,5 +1,6 @@
 package com.example.learning.platform.media;
 
+import com.example.learning.ai.knowledge.KnowledgeService;
 import com.example.learning.content.entity.Lesson;
 import com.example.learning.content.repository.LessonRepository;
 import com.example.learning.content.service.ContentService;
@@ -25,6 +26,7 @@ class MediaServiceTest {
     private LessonRepository lessons;
     private ContentService contentService;
     private StorageService storage;
+    private KnowledgeService knowledge;
     private MediaService service;
 
     @BeforeEach
@@ -33,7 +35,8 @@ class MediaServiceTest {
         lessons = mock(LessonRepository.class);
         contentService = mock(ContentService.class);
         storage = mock(StorageService.class);
-        service = new MediaService(assets, lessons, contentService, storage, new UploadPolicy(new StorageProperties()));
+        knowledge = mock(KnowledgeService.class);
+        service = new MediaService(assets, lessons, contentService, storage, new UploadPolicy(new StorageProperties()), knowledge);
 
         when(storage.getProviderInfo()).thenReturn(StorageDto.StorageProviderInfo.builder().activeProvider("CLOUDINARY").build());
         when(storage.getPublicUrl(any())).thenAnswer(inv -> "https://cdn.example/" + inv.getArgument(0));
@@ -95,6 +98,60 @@ class MediaServiceTest {
                 () -> service.assignToLesson(assetId, new MediaDto.AssignLessonRequest(UUID.randomUUID(), null)));
         assertEquals(400, ex.getStatusCode().value());
         verify(lessons, never()).save(any());
+    }
+
+    @Test
+    void deletingTheVideoALessonPlaysLeavesTheLessonWithoutVideo() {
+        UUID assetId = UUID.randomUUID();
+        UUID lessonId = UUID.randomUUID();
+        MediaAsset video = MediaAsset.builder().id(assetId).category("VIDEO").storageKey("video/upload/v.mp4")
+                .url("https://cdn/v.mp4").hlsUrl("https://cdn/v.m3u8").lessonId(lessonId).build();
+        Lesson lesson = Lesson.builder().id(lessonId).title("Bài 2").videoUrl("https://cdn/v.m3u8").videoDurationSeconds(6).build();
+        when(assets.findById(assetId)).thenReturn(Optional.of(video));
+        when(lessons.findByVideoUrlIn(List.of("https://cdn/v.m3u8", "https://cdn/v.mp4"))).thenReturn(List.of(lesson));
+
+        assertEquals("Bài 2", service.delete(assetId).lessonTitle());
+
+        var order = inOrder(storage, assets);
+        order.verify(storage).delete("video/upload/v.mp4");
+        order.verify(assets).delete(video);
+        assertNull(lesson.getVideoUrl());
+        assertEquals(0, lesson.getVideoDurationSeconds());
+        verify(contentService).evictContentCaches();
+        verify(knowledge, never()).deleteBySourceRef(any());
+    }
+
+    @Test
+    void deleteLeavesLessonsAloneWhenNoLessonPlaysTheFile() {
+        UUID assetId = UUID.randomUUID();
+        // Bài đã gắn video khác sau đó: không bài nào còn phát URL cũ.
+        when(assets.findById(assetId)).thenReturn(Optional.of(MediaAsset.builder().id(assetId).category("VIDEO")
+                .storageKey("video/upload/old.mp4").url("https://cdn/old.mp4").hlsUrl("https://cdn/old.m3u8")
+                .lessonId(UUID.randomUUID()).build()));
+        when(lessons.findByVideoUrlIn(any())).thenReturn(List.of());
+
+        assertNull(service.delete(assetId).lessonTitle());
+        verify(lessons, never()).save(any());
+        verify(contentService, never()).evictContentCaches();
+    }
+
+    @Test
+    void deletingADocumentAlsoRemovesItFromTheTutorAndStorageFailureChangesNothing() {
+        UUID docId = UUID.randomUUID();
+        MediaAsset doc = MediaAsset.builder().id(docId).category("DOCUMENT").storageKey("image/upload/d/x.pdf").url("u").build();
+        when(assets.findById(docId)).thenReturn(Optional.of(doc));
+        when(storage.knowledgeRef("image/upload/d/x.pdf")).thenReturn("image/d/x");
+
+        service.delete(docId);
+        verify(knowledge).deleteBySourceRef("image/d/x");
+        verify(assets).delete(doc);
+
+        reset(assets, knowledge);
+        when(assets.findById(docId)).thenReturn(Optional.of(doc));
+        doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.BAD_GATEWAY)).when(storage).delete(any());
+        assertThrows(ResponseStatusException.class, () -> service.delete(docId));
+        verify(assets, never()).delete(any());
+        verify(knowledge, never()).deleteBySourceRef(any());
     }
 
     @Test

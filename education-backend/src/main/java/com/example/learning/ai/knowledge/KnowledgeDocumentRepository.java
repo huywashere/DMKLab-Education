@@ -17,6 +17,8 @@ public interface KnowledgeDocumentRepository extends JpaRepository<KnowledgeDocu
 
     boolean existsBySourceRef(String sourceRef);
 
+    Optional<KnowledgeDocument> findFirstBySourceRef(String sourceRef);
+
     @Query("SELECT d.lessonId FROM KnowledgeDocument d WHERE d.sourceType = :sourceType AND d.lessonId IS NOT NULL")
     Set<UUID> findLessonIdsBySourceType(@Param("sourceType") String sourceType);
 }
