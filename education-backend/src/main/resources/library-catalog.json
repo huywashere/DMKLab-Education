@@ -45,5 +45,11 @@
   {"from": 244, "to": 249, "title": "Hoạt động trải nghiệm 3", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 3},
   {"from": 250, "to": 254, "title": "Hoạt động trải nghiệm 4", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 4},
   {"from": 255, "to": 259, "title": "Hoạt động trải nghiệm 5", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 5},
-  {"from": 260, "to": 260, "title": "Hoạt động trải nghiệm, hướng nghiệp 11", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 11}
+  {"from": 260, "to": 262, "title": "Hoạt động trải nghiệm, hướng nghiệp 11", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 11},
+  {"from": 263, "to": 267, "title": "Hoạt động trải nghiệm, hướng nghiệp 12", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 12},
+  {"from": 268, "to": 270, "title": "Hoạt động trải nghiệm, hướng nghiệp 6", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 6},
+  {"from": 271, "to": 274, "title": "Hoạt động trải nghiệm, hướng nghiệp 7", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 7},
+  {"from": 275, "to": 278, "title": "Hoạt động trải nghiệm, hướng nghiệp 8", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 8},
+  {"from": 279, "to": 282, "title": "Hoạt động trải nghiệm, hướng nghiệp 9", "category": "Sách giáo khoa", "subject": "Hoạt động trải nghiệm", "grade": 9},
+  {"from": 283, "to": 289, "title": "Khoa học 4", "category": "Sách giáo khoa", "subject": "Khoa học", "grade": 4}
 ]

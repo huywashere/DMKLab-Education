@@ -61,12 +61,12 @@ class DocumentLibraryControllerTest {
     @Test
     void realCatalogCoversEveryNumberedFileOnceWithAKnownCategory() throws Exception {
         List<CatalogEntry> real = DocumentLibraryController.loadCatalog(new ObjectMapper());
-        int[] seen = new int[261];
+        int[] seen = new int[290];
         for (CatalogEntry e : real) {
             assertTrue(List.of("Sách giáo khoa", "Chuyên đề học tập", "Sách khoa học tiếng Anh").contains(e.category()), e.title());
             for (int n = e.from(); n <= e.to(); n++) seen[n]++;
         }
-        for (int n = 1; n <= 260; n++) assertEquals(1, seen[n], "dmklab-doc-" + n);
+        for (int n = 1; n <= 289; n++) assertEquals(1, seen[n], "dmklab-doc-" + n);
     }
 
     @Test

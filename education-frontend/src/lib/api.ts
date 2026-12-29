@@ -1,4 +1,5 @@
 import { Grade, Subject, Lesson, Question, User } from "@/types";
+import fallbackLibrary from "@/data/library-fallback.json";
 // Danh sách lớp 1–12 cố định: chỉ dùng khi chưa gọi được /grades (không phải nội dung bài học).
 import { MOCK_GRADES } from "./mock-data";
 
@@ -691,6 +692,30 @@ export interface LibraryDocument {
   preview: string | null;
   readByTutor: boolean;
   parts: LibraryPart[];
+}
+
+const LOCAL_LIBRARY: LibraryDocument[] = fallbackLibrary;
+const LOCAL_PART_IDS = new Set(LOCAL_LIBRARY.flatMap((book) => book.parts.map((part) => part.id)));
+
+function mergeLibraryDocuments(live: LibraryDocument[]): LibraryDocument[] {
+  if (live.length === 0) return LOCAL_LIBRARY;
+  const liveParts = new Map(live.flatMap((book) => book.parts.map((part) => [part.id, { book, part }] as const)));
+  const catalogBooks = LOCAL_LIBRARY.flatMap((book) => {
+    const found = book.parts.map((part) => liveParts.get(part.id)).filter((part) => part !== undefined);
+    if (found.length === 0) return [];
+    const parts = found.map(({ part }) => part);
+    const preview = found.map(({ book: source }) => source.preview).find(Boolean) ?? null;
+    return [{
+      ...book,
+      parts,
+      bytes: parts.reduce((total, part) => total + part.bytes, 0),
+      preview,
+      readByTutor: parts.some((part) => part.readByTutor),
+      coverUrl: found[0].book.coverUrl ?? book.coverUrl,
+    }];
+  });
+  const extraBooks = live.filter((book) => book.parts.every((part) => !LOCAL_PART_IDS.has(part.id)));
+  return [...catalogBooks, ...extraBooks];
 }
 
 export interface AiConversationItem {
@@ -1702,10 +1727,18 @@ export const api = {
 
   /** Thư viện công khai: mọi tài liệu PDF trên Cloudinary (không cần đăng nhập). */
   async getLibraryDocuments(): Promise<LibraryDocument[]> {
-    const res = await fetch(`${API_BASE}/public/library`);
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được thư viện tài liệu.");
-    return json.data as LibraryDocument[];
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(`${API_BASE}/public/library`, { signal: controller.signal });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !Array.isArray(json.data)) return LOCAL_LIBRARY;
+      return mergeLibraryDocuments(json.data as LibraryDocument[]);
+    } catch {
+      return LOCAL_LIBRARY;
+    } finally {
+      clearTimeout(timeout);
+    }
   },
 
   /** Học sinh: phiên gia sư gần nhất (gồm câu trả lời của thầy/cô). Lỗi thì trả rỗng. */
