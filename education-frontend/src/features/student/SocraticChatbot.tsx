@@ -69,11 +69,12 @@ const piiWarningFor = (text: string): string | null => {
   return null;
 };
 
-// Học sinh thấy "Gia sư 1, 2…" thay vì tên model kỹ thuật (gemini = Gemini 2.5 Flash, gemini35 = Gemini 3.5 Flash,
-// groq = GPT-OSS 120B, qwen = Qwen 3.8, openai = GPT-4o mini, dmklab = model riêng tự host).
-// Thứ tự khai báo = thứ tự trong ô chọn: gia sư riêng của DMKLab đứng đầu.
+// Gia sư DMKLab là luồng sư phạm, tìm tài liệu và tự chọn model của backend.
+// Một model tự host thật, nếu được cấu hình sau này, xuất hiện riêng với nhãn "Model DMKLab tự host".
+// Các model còn lại có tên dễ hiểu cho học sinh thay vì tên kỹ thuật.
+const DEFAULT_TUTOR_LABEL = "Gia sư DMKLab";
 const MODEL_LABELS: Record<string, string> = {
-  dmklab: "Gia sư DMKLab",
+  dmklab: "Model DMKLab tự host",
   gemini: "Gia sư 1",
   gemini35: "Gia sư 2",
   groq: "Gia sư 3",
@@ -649,11 +650,11 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
               onClick={() => setPickerOpen((o) => !o)}
               aria-haspopup="menu"
               aria-expanded={pickerOpen}
-              aria-label={`Chọn gia sư (đang chọn: ${chosen ? MODEL_LABELS[chosen.id] ?? chosen.id : "Tự động"})`}
+              aria-label={`Chọn gia sư (đang chọn: ${chosen ? MODEL_LABELS[chosen.id] ?? chosen.id : DEFAULT_TUTOR_LABEL})`}
               className="h-9 inline-flex items-center gap-1.5 rounded-full pl-2.5 pr-2 text-xs font-medium text-[#3D3D3D] dark:text-slate-200 hover:bg-[#F3F3F3] dark:hover:bg-slate-800 aria-expanded:bg-[#F3F3F3] dark:aria-expanded:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
             >
               <PiSparkleBold className="w-3.5 h-3.5 text-[#6B6B6B]" />
-              {chosen ? MODEL_LABELS[chosen.id] ?? chosen.id : "Tự động"}
+              {chosen ? MODEL_LABELS[chosen.id] ?? chosen.id : DEFAULT_TUTOR_LABEL}
               <PiCaretDownBold className={`w-3 h-3 text-[#9A9A9A] transition-transform ${pickerOpen ? "rotate-180" : ""}`} />
             </button>
             {pickerOpen && (
@@ -678,9 +679,9 @@ export const SocraticChatbot: React.FC<SocraticChatbotProps> = ({
                       className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-[#F5F5F5] dark:hover:bg-slate-800 focus:outline-none focus-visible:bg-[#F5F5F5] dark:focus-visible:bg-slate-800 cursor-pointer"
                     >
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-medium">{m.id ? MODEL_LABELS[m.id] ?? m.id : "Tự động"}</span>
+                        <span className="block text-sm font-medium">{m.id ? MODEL_LABELS[m.id] ?? m.id : DEFAULT_TUTOR_LABEL}</span>
                         <span className="block text-[11px] text-[#8A8A8A] dark:text-slate-400">
-                          {!m.id ? "Tự chọn theo độ khó câu hỏi" : m.vision ? "Đọc được ảnh đề bài" : "Trả lời nhanh, không đọc ảnh"}
+                          {!m.id ? "Dùng bài học DMKLab, tự chọn model phù hợp" : m.vision ? "Đọc được ảnh đề bài" : "Trả lời nhanh, không đọc ảnh"}
                         </span>
                       </span>
                       {selected && <PiCheckBold className="w-4 h-4 shrink-0" />}
