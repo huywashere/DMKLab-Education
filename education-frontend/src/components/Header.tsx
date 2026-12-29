@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { AiTutorMascot } from "@/features/student/home/AiTutorMascot";
 import { User, Grade, Lesson } from "@/types";
 import {
@@ -137,6 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenArticles,
   onOpenContact,
 }) => {
+  const router = useRouter();
   const { lang, setLang, t } = useLanguage();
   const { theme, toggleTheme, isDark } = useTheme();
   const [activeDropdown, setActiveDropdown] = useState<"products" | "resources" | null>(null);
@@ -145,6 +147,22 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const drawerOpenerRef = useRef<HTMLButtonElement>(null);
+
+  // Chuẩn bị ba trang công khai khi trình duyệt rảnh; lần bấm đầu không phải tải lại toàn bộ ứng dụng.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      router.prefetch("/video");
+      router.prefetch("/books");
+      router.prefetch("/articles");
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [router]);
+
+  const openPublicPage = (path: "/video" | "/books" | "/articles") => {
+    setActiveDropdown(null);
+    setMobileDrawerOpen(false);
+    router.push(path);
+  };
 
   // Menu dọc mở: khoá cuộn trang phía sau và đưa focus vào nút đóng; đóng thì trả focus về nút ☰.
   const drawerWasOpen = useRef(false);
@@ -245,7 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
   const searchError = isSearching ? null : remoteSearch.error;
   const isEn = lang === "en";
   const goTo = (href: string) => () => {
-    window.location.href = href;
+    router.push(href);
   };
   const lessonHit = (lesson: Lesson): SearchHit => {
     const subject = (lesson.subjectName ?? "").toLowerCase();
@@ -372,9 +390,9 @@ export const Header: React.FC<HeaderProps> = ({
   const resourceMenu: MenuDef = {
     columns: [
       [
-        { icon: FileText, label: isEn ? "Articles" : "Bài viết", desc: isEn ? "How to learn better" : "Cách học và ôn thi", onClick: () => onChangeView("articles") },
-        { icon: PlayCircle, label: isEn ? "Video lessons" : "Video bài giảng", desc: isEn ? "Watch by grade" : "Xem theo lớp, theo môn", onClick: () => window.location.assign("/video") },
-        { icon: BookOpenText, label: isEn ? "Documents" : "Tài liệu", desc: isEn ? "Textbooks and files" : "Sách giáo khoa, tài liệu PDF/Word", onClick: () => onChangeView("books") },
+        { icon: FileText, label: isEn ? "Articles" : "Bài viết", desc: isEn ? "How to learn better" : "Cách học và ôn thi", onClick: () => openPublicPage("/articles") },
+        { icon: PlayCircle, label: isEn ? "Video lessons" : "Video bài giảng", desc: isEn ? "Watch by grade" : "Xem theo lớp, theo môn", onClick: () => openPublicPage("/video") },
+        { icon: BookOpenText, label: isEn ? "Documents" : "Tài liệu", desc: isEn ? "Textbooks and files" : "Sách giáo khoa, tài liệu PDF/Word", onClick: () => openPublicPage("/books") },
       ],
       [
         { icon: Building2, label: isEn ? "About us" : "Giới thiệu", desc: isEn ? "Who builds DMKLab" : "Về DMKLab", onClick: () => onChangeView("about") },
@@ -504,9 +522,9 @@ export const Header: React.FC<HeaderProps> = ({
               ))}
               {(
                 [
-                  ["videos", lang === "en" ? "Videos" : "Video", () => window.location.assign("/video")],
-                  ["books", lang === "en" ? "Documents" : "Tài liệu", () => onChangeView("books")],
-                  ["articles", lang === "en" ? "Articles" : "Bài viết", () => onChangeView("articles")],
+                  ["videos", lang === "en" ? "Videos" : "Video", () => openPublicPage("/video")],
+                  ["books", lang === "en" ? "Documents" : "Tài liệu", () => openPublicPage("/books")],
+                  ["articles", lang === "en" ? "Articles" : "Bài viết", () => openPublicPage("/articles")],
                 ] as const
               ).map(([view, label, go]) => (
                 <button
@@ -760,7 +778,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {(
                   [
                     [isEn ? "Ask AI tutor" : "Hỏi gia sư AI", <AiTutorMascot key="m" className="!h-5 !w-5" />, () => onOpenAiChat(), "bg-[#DDF0E9] dark:bg-[#17312A]"],
-                    [isEn ? "Documents" : "Tài liệu", <PiBooksDuotone key="b" className="w-5 h-5 text-[#8A3A22]" />, () => onChangeView("books"), "bg-[#FCE4DB] dark:bg-[#3A2420]"],
+                    [isEn ? "Documents" : "Tài liệu", <PiBooksDuotone key="b" className="w-5 h-5 text-[#8A3A22]" />, () => openPublicPage("/books"), "bg-[#FCE4DB] dark:bg-[#3A2420]"],
                     [isEn ? "Dashboard" : "Bảng điều khiển", <PiChartLineUpDuotone key="d" className="w-5 h-5 text-[#3A2F8F]" />, () => onChangeView("dashboard"), "bg-[#E8E4FC] dark:bg-[#272347]"],
                   ] as const
                 ).map(([label, icon, run, tone]) => (
@@ -993,7 +1011,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
-          onClick={() => window.location.assign("/video")}
+          onClick={() => openPublicPage("/video")}
           aria-current={activeView === "videos" ? "page" : undefined}
           className={`flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold transition cursor-pointer ${
             activeView === "videos" ? "text-[#111111] dark:text-white font-bold" : "text-slate-500 dark:text-slate-400"
@@ -1014,7 +1032,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
-          onClick={() => onChangeView("books")}
+          onClick={() => openPublicPage("/books")}
           aria-current={activeView === "books" ? "page" : undefined}
           className={`flex flex-col items-center justify-center gap-0.5 min-w-14 min-h-11 text-[11px] font-semibold transition cursor-pointer ${
             activeView === "books" ? "text-[#111111] dark:text-white font-bold" : "text-slate-500 dark:text-slate-400"
