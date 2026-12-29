@@ -4,7 +4,17 @@ import type { NextConfig } from "next";
 const LIVE_WS = process.env.NEXT_PUBLIC_LIVE_GATEWAY_WS;
 const LIVE_WS_SRC = LIVE_WS ? `${new URL(LIVE_WS).origin} ` : "";
 
+// Kết nối bản xem trước của nhánh triển khai với backend thử trên Render.
+// Bản production và các nhánh khác vẫn nhận cấu hình riêng từ Vercel.
+const STAGING_API_URL =
+  process.env.VERCEL_ENV === "preview" &&
+  process.env.VERCEL_GIT_COMMIT_REF === "codex/render-backend-staging" &&
+  !process.env.NEXT_PUBLIC_API_URL
+    ? "https://dmklab-backend-staging.onrender.com/api/v1"
+    : undefined;
+
 const nextConfig: NextConfig = {
+  env: STAGING_API_URL ? { NEXT_PUBLIC_API_URL: STAGING_API_URL } : undefined,
   output: process.env.DOCKER_BUILD ? "standalone" : undefined,
   /* Performance & Optimization Options */
   compress: true,
