@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, FileText, Search, Sparkles, X } from "@/components/icons";
 import { api, type LibraryDocument } from "@/lib/api";
+import fallbackLibrary from "@/data/library-fallback.json";
 
 const PAGE = 24;
 const ALL = "Tất cả";
@@ -44,7 +45,8 @@ const countBy = (books: LibraryDocument[], key: (b: LibraryDocument) => string |
 
 /** Thư viện tài liệu: mọi sách đã tải lên Cloudinary, chia theo loại và môn; học sinh đọc ngay trên web (không cần đăng nhập). */
 export function CloudLibrary({ onAskTutor }: { onAskTutor?: (book: LibraryDocument) => void }) {
-  const [books, setBooks] = useState<LibraryDocument[] | null>(null);
+  // Hiện danh mục đã xuất bản ngay; bản mới hơn được lấy từ API đệm ở nền.
+  const [books, setBooks] = useState<LibraryDocument[]>(fallbackLibrary);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
