@@ -47,7 +47,7 @@ const ok = (data: unknown) => ({
 });
 
 async function mockCatalog(page: Page) {
-  await page.route("**/api/v1/catalog/lessons/featured**", (route) => route.fulfill(ok(LESSONS)));
+  await page.route("**/api/public/featured", (route) => route.fulfill(ok(LESSONS)));
   await page.route("**/api/v1/catalog/lessons/search**", (route) => route.fulfill(ok(LESSONS.slice(0, 1))));
   await page.route(/\/api\/v1\/catalog\/lessons\/[0-9a-f-]{36}$/, (route) => {
     const id = route.request().url().split("/").pop();
@@ -73,7 +73,7 @@ test.describe("Phòng học & trình phát Vidstack (dữ liệu danh mục th�
     page.on("pageerror", (err) => pageErrors.push(err.message));
     await mockCatalog(page);
     // Nút "Em là học sinh" mở bài nổi bật đầu tiên: đợi danh sách đó về rồi mới bấm.
-    const featuredLoaded = page.waitForResponse((res) => res.url().includes("/catalog/lessons/featured"));
+    const featuredLoaded = page.waitForResponse((res) => res.url().includes("/api/public/featured"));
     await page.goto("/");
     await featuredLoaded;
   });
@@ -203,8 +203,8 @@ test.describe("Trang chủ: học theo lớp (danh mục giả lập)", () => {
   test.beforeEach(async ({ page }) => {
     perGradeCalls = 0;
     await mockCatalog(page);
-    await page.route(/\/api\/v1\/grades$/, (route) => route.fulfill(ok(GRADES)));
-    await page.route(/\/api\/v1\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
+    await page.route(/\/api\/public\/grades$/, (route) => route.fulfill(ok(GRADES)));
+    await page.route(/\/api\/public\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
     await page.route(/\/api\/v1\/grades\/[^/]+\/subjects$/, (route) => {
       perGradeCalls++;
       return route.abort();
@@ -231,16 +231,16 @@ test.describe("Trang chủ: học theo lớp (danh mục giả lập)", () => {
   });
 
   test("2. Mất kết nối thì báo rõ (không nói lớp chưa có môn) và Thử lại tải được", async ({ page }) => {
-    await page.route(/\/api\/v1\/subjects$/, (route) => route.abort());
+    await page.route(/\/api\/public\/subjects$/, (route) => route.abort());
     await page.goto("/");
     const explorer = page.locator("#chon-lop");
     await explorer.scrollIntoViewIfNeeded();
     await expect(explorer.getByRole("alert")).toContainText("Không kết nối được máy chủ");
     await expect(explorer.getByText(/chưa có môn học nào/)).toHaveCount(0);
 
-    await page.unroute(/\/api\/v1\/subjects$/);
+    await page.unroute(/\/api\/public\/subjects$/);
     await page.unroute(/\/api\/v1\/grades\/[^/]+\/subjects$/);
-    await page.route(/\/api\/v1\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
+    await page.route(/\/api\/public\/subjects$/, (route) => route.fulfill(ok(SUBJECTS)));
     await page.route("**/api/v1/grades/g-5/subjects", (route) => route.fulfill(ok(SUBJECTS)));
     await explorer.getByRole("button", { name: "Thử lại" }).click();
     await expect(explorer.getByRole("button", { name: /Toán 5/ })).toBeVisible();

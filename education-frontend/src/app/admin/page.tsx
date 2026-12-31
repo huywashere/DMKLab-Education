@@ -185,12 +185,11 @@ export default function StandaloneAdminPortalPage() {
     navMenuItems.flatMap((g) => g.items).find((item) => item.key === activeTab)?.label ||
     "Tổng Quan Hệ Thống";
 
-  if (checkingAuth) return <main className="grid min-h-screen place-items-center">Đang kiểm tra quyền quản trị...</main>;
-
   if (!currentUser) return (
     <main className="grid min-h-screen place-items-center bg-slate-100 px-4">
       <form onSubmit={handleLogin} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-lg">
         <h1 className="text-2xl font-bold">Đăng nhập quản trị</h1>
+        {checkingAuth && <p role="status" className="text-sm text-slate-500">Đang kiểm tra phiên đăng nhập; bạn vẫn có thể đăng nhập ngay.</p>}
         {mfaToken ? (
           <label className="block text-sm font-medium">Mã xác thực 2 lớp (6 số từ ứng dụng, hoặc mã dự phòng)
             <input required autoFocus autoComplete="one-time-code" maxLength={9} value={mfaCode} onChange={(event) => setMfaCode(event.target.value)} className="mt-1 w-full rounded-lg border p-2 text-center font-mono tracking-widest" />

@@ -1142,7 +1142,7 @@ export const api = {
       return apiCache.grades;
     }
     try {
-      const res = await fetch(`${API_BASE}/grades`);
+      const res = await fetch("/api/public/grades");
       if (!res.ok) throw new Error("API failed");
       const json = await res.json();
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -1179,7 +1179,7 @@ export const api = {
   async prefetchAllSubjects(gradeIds: string[]): Promise<boolean> {
     if (gradeIds.every((id) => apiCache.subjects.has(id))) return true;
     try {
-      const res = await fetch(`${API_BASE}/subjects`);
+      const res = await fetch("/api/public/subjects");
       if (!res.ok) return false;
       const json = await res.json();
       if (!json.success || !Array.isArray(json.data)) return false;
@@ -1323,10 +1323,10 @@ export const api = {
   },
 
   async getFeaturedLessons(limit = 12): Promise<Lesson[]> {
-    const res = await fetch(`${API_BASE}/catalog/lessons/featured?limit=${limit}`);
+    const res = await fetch("/api/public/featured");
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.success) throw new Error(json.message || "Không tải được danh sách bài học");
-    return (json.data as CatalogLesson[]).map((l) => catalogLessonToLesson(l));
+    return (json.data as CatalogLesson[]).slice(0, limit).map((l) => catalogLessonToLesson(l));
   },
 
   /** Bài học kèm các bài cùng môn (danh sách phát trong phòng học). */
@@ -1730,7 +1730,7 @@ export const api = {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
-      const res = await fetch(`${API_BASE}/public/library`, { signal: controller.signal });
+      const res = await fetch("/api/public/library", { signal: controller.signal });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success || !Array.isArray(json.data)) return LOCAL_LIBRARY;
       return mergeLibraryDocuments(json.data as LibraryDocument[]);
@@ -1772,10 +1772,10 @@ export const api = {
 
   /** Bài viết đã xuất bản, mới nhất trước (không cần đăng nhập). */
   async getArticles(limit = 50): Promise<ArticleSummary[]> {
-    const res = await fetch(`${API_BASE}/public/articles?limit=${limit}`);
+    const res = await fetch("/api/public/articles");
     const json = await res.json().catch(() => null);
     if (!res.ok || !json?.success) throw new Error(json?.message || "Không tải được bài viết.");
-    return json.data as ArticleSummary[];
+    return (json.data as ArticleSummary[]).slice(0, limit);
   },
 
   async getArticle(slug: string): Promise<{ summary: ArticleSummary; content: string }> {
